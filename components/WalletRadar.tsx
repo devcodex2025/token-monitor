@@ -1,0 +1,924 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  SlippageRiskLevel,
+  WalletAuditResponse,
+  WalletSnapshotMap,
+  WalletTokenAuditItem,
+} from '@/types/coingecko';
+import { shortenAddress, validateSolanaAddress } from '@/lib/utils';
+
+interface WalletRadarProps {
+  connectedAddress: string | null;
+  walletName?: string | null;
+  isDemoMode: boolean;
+  initialTokenAddress?: string | null;
+  onConnectWallet: () => void;
+  onDisconnectWallet: () => void;
+  onActivateDemo: () => void;
+  onSelectToken?: (tokenAddress: string) => void;
+}
+
+type SortKey = 'risk' | 'value' | 'liquidity' | 'netflow';
+type AuditMode = 'token' | 'wallet';
+
+const SNAPSHOT_STORAGE_PREFIX = 'walletAuditSnapshot:';
+const SAMPLE_TOKENS = [
+  {
+    label: '$TMR',
+    mint: 'AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS',
+  },
+  {
+    label: 'JUP',
+    mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+  },
+  {
+    label: 'BONK',
+    mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+  },
+];
+
+function formatUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
+  if (value >= 1) return `$${value.toFixed(2)}`;
+  if (value > 0) return `$${value.toFixed(4)}`;
+  return '$0.00';
+}
+
+function formatAmount(amount: number): string {
+  if (!Number.isFinite(amount)) return '0';
+  if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(2)}M`;
+  if (amount >= 1_000) return amount.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (amount >= 1) return amount.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return amount.toLocaleString('en-US', { maximumFractionDigits: 6 });
+}
+
+function getSlippageBadge(risk: SlippageRiskLevel) {
+  switch (risk) {
+    case 'HIGH':
+      return {
+        label: 'High Slippage Risk',
+        classes: 'bg-terminal-danger/15 text-terminal-danger border-terminal-danger/40',
+      };
+    case 'MODERATE':
+      return {
+        label: 'Moderate Slippage',
+        classes: 'bg-terminal-warning/15 text-terminal-warning border-terminal-warning/40',
+      };
+    case 'LOW':
+      return {
+        label: 'Healthy Liquidity',
+        classes: 'bg-terminal-success/15 text-terminal-success border-terminal-success/40',
+      };
+    default:
+      return {
+        label: 'Unindexed / Low Liq',
+        classes: 'bg-terminal-bg text-terminal-muted border-terminal-border',
+      };
+  }
+}
+
+export default function WalletRadar({
+  connectedAddress,
+  walletName,
+  isDemoMode,
+  initialTokenAddress,
+  onConnectWallet,
+  onDisconnectWallet,
+  onActivateDemo,
+  onSelectToken,
+}: WalletRadarProps) {
+  const [auditMode, setAuditMode] = useState<AuditMode>(
+    initialTokenAddress && !isDemoMode && !connectedAddress ? 'token' : 'wallet'
+  );
+  const [manualWalletInput, setManualWalletInput] = useState('');
+  const [scannedManualWallet, setScannedManualWallet] = useState<string | null>(null);
+
+  const [tokenMintInput, setTokenMintInput] = useState(initialTokenAddress || '');
+  const [simulatedUsdInput, setSimulatedUsdInput] = useState('500');
+  const [activeTokenTarget, setActiveTokenTarget] = useState<string | null>(
+    initialTokenAddress || null
+  );
+  const [activeSimulatedUsd, setActiveSimulatedUsd] = useState<number>(500);
+
+  const [audit, setAudit] = useState<WalletAuditResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortKey>('risk');
+  const [hideUnindexed, setHideUnindexed] = useState(false);
+
+  const effectiveWalletAddress = isDemoMode
+    ? null
+    : connectedAddress || scannedManualWallet;
+
+  const runWalletAuditRequest = useCallback(
+    async (refresh = false) => {
+      if (!isDemoMode && !effectiveWalletAddress) {
+        setAudit(null);
+        return;
+      }
+
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        let previousSnapshot: WalletSnapshotMap = {};
+        if (typeof window !== 'undefined') {
+          const storageKey = `${SNAPSHOT_STORAGE_PREFIX}${
+            isDemoMode ? 'demo' : effectiveWalletAddress
+          }`;
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            try {
+              previousSnapshot = JSON.parse(saved);
+            } catch {
+              previousSnapshot = {};
+            }
+          }
+        }
+
+        const res = await fetch('/api/cg/wallet-audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            walletAddress: isDemoMode ? undefined : effectiveWalletAddress,
+            demo: isDemoMode,
+            previousSnapshot,
+            refresh,
+          }),
+        });
+
+        const payload = (await res.json()) as WalletAuditResponse & {
+          error?: string;
+          isTokenMint?: boolean;
+          tokenAddress?: string;
+        };
+        if (!res.ok) {
+          if (payload?.isTokenMint && payload?.tokenAddress) {
+            setScannedManualWallet(null);
+            setTokenMintInput(payload.tokenAddress);
+            setActiveTokenTarget(payload.tokenAddress);
+            setAuditMode('token');
+            return;
+          }
+          throw new Error(payload?.error || 'Failed to audit wallet');
+        }
+
+        setAudit(payload);
+
+        if (typeof window !== 'undefined' && payload.snapshotToSave) {
+          const storageKey = `${SNAPSHOT_STORAGE_PREFIX}${
+            isDemoMode ? 'demo' : payload.walletAddress
+          }`;
+          localStorage.setItem(storageKey, JSON.stringify(payload.snapshotToSave));
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to audit wallet');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [effectiveWalletAddress, isDemoMode]
+  );
+
+  const runTokenAuditRequest = useCallback(
+    async (mintAddress: string, positionUsd: number, refresh = false) => {
+      if (!validateSolanaAddress(mintAddress)) {
+        setError('Please enter a valid Solana token mint address (base58).');
+        return;
+      }
+
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        let previousSnapshot: WalletSnapshotMap = {};
+        if (typeof window !== 'undefined') {
+          const saved = localStorage.getItem(`${SNAPSHOT_STORAGE_PREFIX}token:${mintAddress}`);
+          if (saved) {
+            try {
+              previousSnapshot = JSON.parse(saved);
+            } catch {
+              previousSnapshot = {};
+            }
+          }
+        }
+
+        const res = await fetch('/api/cg/token-audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tokenAddress: mintAddress,
+            simulatedPositionUsd: positionUsd,
+            previousSnapshot,
+            refresh,
+          }),
+        });
+
+        const payload = (await res.json()) as WalletAuditResponse & { error?: string };
+        if (!res.ok) {
+          throw new Error(payload?.error || 'Failed to audit token');
+        }
+
+        setAudit(payload);
+
+        if (typeof window !== 'undefined' && payload.snapshotToSave) {
+          localStorage.setItem(
+            `${SNAPSHOT_STORAGE_PREFIX}token:${mintAddress}`,
+            JSON.stringify(payload.snapshotToSave)
+          );
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to audit token');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (initialTokenAddress) {
+      setTokenMintInput(initialTokenAddress);
+      setActiveTokenTarget(initialTokenAddress);
+      setAuditMode('token');
+    }
+  }, [initialTokenAddress]);
+
+  useEffect(() => {
+    if (isDemoMode || connectedAddress) {
+      setAuditMode('wallet');
+    }
+  }, [isDemoMode, connectedAddress]);
+
+  useEffect(() => {
+    if (auditMode === 'wallet') {
+      if (isDemoMode || effectiveWalletAddress) {
+        runWalletAuditRequest(false);
+      } else {
+        setAudit(null);
+      }
+    } else if (auditMode === 'token') {
+      if (activeTokenTarget) {
+        runTokenAuditRequest(activeTokenTarget, activeSimulatedUsd, false);
+      } else {
+        setAudit(null);
+      }
+    }
+  }, [
+    auditMode,
+    isDemoMode,
+    effectiveWalletAddress,
+    activeTokenTarget,
+    activeSimulatedUsd,
+    runWalletAuditRequest,
+    runTokenAuditRequest,
+  ]);
+
+  const handleManualWalletSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = manualWalletInput.trim();
+    if (!validateSolanaAddress(trimmed)) {
+      setError('Please enter a valid Solana wallet address.');
+      return;
+    }
+    setError(null);
+    if (isDemoMode) {
+      onDisconnectWallet();
+    }
+    setScannedManualWallet(trimmed);
+    setAuditMode('wallet');
+  };
+
+  const handleTokenAuditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = tokenMintInput.trim();
+    if (!validateSolanaAddress(trimmed)) {
+      setError('Please enter a valid Solana token mint address.');
+      return;
+    }
+    const parsedUsd = Number(simulatedUsdInput);
+    setError(null);
+    setActiveSimulatedUsd(
+      Number.isFinite(parsedUsd) && parsedUsd >= 0 ? parsedUsd : 500
+    );
+    setActiveTokenTarget(trimmed);
+    setAuditMode('token');
+  };
+
+  const handleSampleTokenClick = (mint: string) => {
+    const parsedUsd = Number(simulatedUsdInput);
+    setError(null);
+    setTokenMintInput(mint);
+    setActiveSimulatedUsd(
+      Number.isFinite(parsedUsd) && parsedUsd >= 0 ? parsedUsd : 500
+    );
+    setActiveTokenTarget(mint);
+    setAuditMode('token');
+  };
+
+  const sortedTokens = useMemo(() => {
+    if (!audit) return [];
+    const list = hideUnindexed
+      ? audit.tokens.filter((t) => t.totalReserveInUsd > 0 || t.pools.length > 0)
+      : [...audit.tokens];
+
+    return list.sort((a: WalletTokenAuditItem, b: WalletTokenAuditItem) => {
+      switch (sortBy) {
+        case 'value':
+          return b.positionUsd - a.positionUsd;
+        case 'liquidity':
+          return b.totalReserveInUsd - a.totalReserveInUsd;
+        case 'netflow':
+          return b.netFlow24h.buyRatioPct - a.netFlow24h.buyRatioPct;
+        case 'risk':
+        default:
+          if (b.riskScore !== a.riskScore) return b.riskScore - a.riskScore;
+          return b.positionUsd - a.positionUsd;
+      }
+    });
+  }, [audit, hideUnindexed, sortBy]);
+
+  const hasActiveWalletTarget =
+    auditMode === 'wallet' && (isDemoMode || Boolean(effectiveWalletAddress));
+  const hasActiveTokenTarget = auditMode === 'token' && Boolean(activeTokenTarget);
+
+  return (
+    <div className="terminal-panel overflow-hidden flex flex-col">
+      {/* Header + Mode Switcher */}
+      <div className="p-4 border-b border-terminal-border/70 bg-terminal-bg/40 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold text-white">
+                Wallet &amp; Token Radar
+              </h2>
+              {auditMode === 'wallet' && isDemoMode && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-terminal-warning/15 text-terminal-warning border border-terminal-warning/40 font-semibold">
+                  DEMO WALLET
+                </span>
+              )}
+              {auditMode === 'wallet' && !isDemoMode && connectedAddress && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-terminal-success/15 text-terminal-success border border-terminal-success/40 font-semibold">
+                  {walletName || 'Connected'}
+                </span>
+              )}
+              {auditMode === 'wallet' && !isDemoMode && !connectedAddress && scannedManualWallet && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/40 font-semibold">
+                  Read-Only Wallet
+                </span>
+              )}
+              {auditMode === 'token' && activeTokenTarget && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-terminal-success/15 text-terminal-success border border-terminal-success/40 font-semibold">
+                  Single Token Audit (No Wallet)
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-terminal-muted mt-1">
+              Check liquidity depth, slippage risk, cross-DEX pool migration, CoinGecko listing status, and 24h net flow — either for your whole wallet or any single token without a wallet.
+            </p>
+          </div>
+
+          {/* Mode Toggle */}
+          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-terminal-bg border border-terminal-border self-start">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setAuditMode('token');
+              }}
+              className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors ${
+                auditMode === 'token'
+                  ? 'bg-terminal-success text-white'
+                  : 'text-terminal-muted hover:text-white'
+              }`}
+            >
+              Check Any Token (No Wallet)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setAuditMode('wallet');
+              }}
+              className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors ${
+                auditMode === 'wallet'
+                  ? 'bg-terminal-success text-white'
+                  : 'text-terminal-muted hover:text-white'
+              }`}
+            >
+              Wallet Scanner
+            </button>
+          </div>
+        </div>
+
+        {/* Interactive Controls for Chosen Mode */}
+        {auditMode === 'token' ? (
+          <form
+            onSubmit={handleTokenAuditSubmit}
+            className="p-3 rounded-lg bg-terminal-bg/60 border border-terminal-border/70 space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <div className="md:col-span-7">
+                <label className="block text-[11px] uppercase tracking-wider text-terminal-muted mb-1">
+                  Solana Token Mint Address
+                </label>
+                <input
+                  type="text"
+                  value={tokenMintInput}
+                  onChange={(e) => setTokenMintInput(e.target.value)}
+                  placeholder="Paste any Solana token mint address..."
+                  className="terminal-input w-full py-2 text-xs font-mono"
+                />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block text-[11px] uppercase tracking-wider text-terminal-muted mb-1">
+                  Test Trade Size (USD)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={simulatedUsdInput}
+                  onChange={(e) => setSimulatedUsdInput(e.target.value)}
+                  placeholder="500"
+                  className="terminal-input w-full py-2 text-xs font-mono"
+                />
+              </div>
+              <div className="md:col-span-2 flex items-end">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="terminal-button-primary w-full py-2 px-3 text-xs"
+                >
+                  {isLoading ? 'Checking...' : 'Check Token'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-terminal-muted">Quick examples:</span>
+              {SAMPLE_TOKENS.map((sample) => (
+                <button
+                  key={sample.mint}
+                  type="button"
+                  onClick={() => handleSampleTokenClick(sample.mint)}
+                  className="px-2.5 py-1 rounded bg-terminal-panel hover:bg-terminal-border/40 border border-terminal-border text-terminal-text font-mono text-[11px] transition-colors"
+                >
+                  {sample.label}
+                </button>
+              ))}
+            </div>
+          </form>
+        ) : (
+          <div className="p-3 rounded-lg bg-terminal-bg/60 border border-terminal-border/70 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+            <form
+              onSubmit={handleManualWalletSubmit}
+              className="flex-1 flex flex-col sm:flex-row gap-2"
+            >
+              <div className="flex-1">
+                <label className="block text-[11px] uppercase tracking-wider text-terminal-muted mb-1">
+                  Paste Any Solana Wallet Address (Read-Only, No Extension Needed)
+                </label>
+                <input
+                  type="text"
+                  value={manualWalletInput}
+                  onChange={(e) => setManualWalletInput(e.target.value)}
+                  placeholder="Enter a public Solana wallet address..."
+                  className="terminal-input w-full py-2 text-xs font-mono"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="terminal-button-secondary px-4 py-2 text-xs self-end whitespace-nowrap"
+              >
+                Scan Address
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onConnectWallet}
+                className="terminal-button-primary px-3.5 py-2 text-xs whitespace-nowrap"
+              >
+                {connectedAddress ? 'Switch Wallet' : 'Connect Wallet'}
+              </button>
+              <button
+                type="button"
+                onClick={onActivateDemo}
+                className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap"
+              >
+                Try Demo Wallet
+              </button>
+              {(isDemoMode || connectedAddress || scannedManualWallet) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScannedManualWallet(null);
+                    onDisconnectWallet();
+                  }}
+                  className="px-3 py-2 rounded text-xs border border-terminal-danger/40 text-terminal-danger hover:bg-terminal-danger/10 transition-colors"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Summary KPIs + Sort Controls */}
+      {audit && (hasActiveWalletTarget || hasActiveTokenTarget) && (
+        <div className="p-4 border-b border-terminal-border/60 bg-terminal-bg/30 space-y-3">
+          {auditMode === 'wallet' && (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
+                <div className="text-[11px] text-terminal-muted">Scanned Tokens</div>
+                <div className="text-base font-bold text-white font-mono">
+                  {audit.summary.totalSplAccounts}
+                  <span className="text-xs font-normal text-terminal-muted ml-1">
+                    ({audit.summary.enrichedTokens} indexed)
+                  </span>
+                </div>
+              </div>
+              <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
+                <div className="text-[11px] text-terminal-muted">Est. Value</div>
+                <div className="text-base font-bold text-terminal-success font-mono">
+                  {formatUsd(audit.summary.totalPositionUsd)}
+                </div>
+              </div>
+              <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
+                <div className="text-[11px] text-terminal-muted">High Slippage Risk</div>
+                <div
+                  className={`text-base font-bold font-mono ${
+                    audit.summary.highSlippageCount > 0
+                      ? 'text-terminal-danger'
+                      : 'text-terminal-success'
+                  }`}
+                >
+                  {audit.summary.highSlippageCount}
+                </div>
+              </div>
+              <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
+                <div className="text-[11px] text-terminal-muted">New Pool / Migration</div>
+                <div className="text-base font-bold text-terminal-warning font-mono">
+                  {audit.summary.newPoolAlertCount} / {audit.summary.liquidityMigrationCount}
+                </div>
+              </div>
+              <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
+                <div className="text-[11px] text-terminal-muted">CoinGecko Listed</div>
+                <div className="text-base font-bold text-white font-mono">
+                  {audit.summary.coingeckoListedCount}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {auditMode === 'wallet' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-terminal-muted">Sort by:</span>
+                {(
+                  [
+                    ['risk', 'Risk & Migration'],
+                    ['value', 'Position USD'],
+                    ['liquidity', 'Pool Liquidity'],
+                    ['netflow', '24h Buy Flow'],
+                  ] as Array<[SortKey, string]>
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSortBy(key)}
+                    className={`px-2.5 py-1 rounded border text-xs transition-colors ${
+                      sortBy === key
+                        ? 'bg-terminal-success/15 text-terminal-success border-terminal-success/40'
+                        : 'bg-terminal-panel text-terminal-muted border-terminal-border hover:text-terminal-text'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-terminal-muted cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={hideUnindexed}
+                  onChange={(e) => setHideUnindexed(e.target.checked)}
+                  className="rounded border-terminal-border bg-terminal-bg text-terminal-success focus:ring-0"
+                />
+                Hide tokens without DEX pools
+              </label>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Body */}
+      <div className="p-4 space-y-3">
+        {error && (
+          <div className="p-4 rounded-md bg-terminal-danger/10 border border-terminal-danger/30 text-sm text-terminal-danger flex items-center justify-between gap-3">
+            <span>{error}</span>
+            {(hasActiveWalletTarget || hasActiveTokenTarget) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (auditMode === 'token' && activeTokenTarget) {
+                    runTokenAuditRequest(
+                      activeTokenTarget,
+                      Number(simulatedUsdInput) || 500,
+                      true
+                    );
+                  } else {
+                    runWalletAuditRequest(true);
+                  }
+                }}
+                className="px-3 py-1 rounded bg-terminal-danger/20 hover:bg-terminal-danger/30 text-xs font-semibold"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
+
+        {isLoading && (
+          <div className="py-14 text-center space-y-3">
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-terminal-success border-t-transparent" />
+            <p className="text-sm text-terminal-muted">
+              {auditMode === 'token'
+                ? 'Fetching CoinGecko Onchain pool depth, DEX migration & 24h net flow...'
+                : 'Scanning SPL & Token-2022 balances and cross-DEX liquidity pools...'}
+            </p>
+          </div>
+        )}
+
+        {!isLoading && !hasActiveWalletTarget && !hasActiveTokenTarget && !error && (
+          <div className="py-12 text-center space-y-3">
+            <p className="text-sm text-terminal-text font-medium">
+              {auditMode === 'token'
+                ? 'Paste any Solana token mint address above or click a quick example ($TMR, JUP, BONK) to audit it without a wallet.'
+                : 'Connect Phantom / Solflare / Backpack, paste any public Solana wallet address, or click "Try Demo Wallet".'}
+            </p>
+            <p className="text-xs text-terminal-muted">
+              Each token card shows Liquidity Health (slippage check), Pool Migration Feed across DEXes, 24h Net Flow, and 1-click Jupiter swap links.
+            </p>
+          </div>
+        )}
+
+        {!isLoading && audit && (hasActiveWalletTarget || hasActiveTokenTarget) && sortedTokens.length === 0 && (
+          <div className="py-12 text-center text-sm text-terminal-muted">
+            No matching SPL tokens found.
+          </div>
+        )}
+
+        {!isLoading &&
+          (hasActiveWalletTarget || hasActiveTokenTarget) &&
+          sortedTokens.map((token) => {
+            const slippage = getSlippageBadge(token.slippageRisk);
+            const totalFlow = token.netFlow24h.buys + token.netFlow24h.sells;
+            const buyPct = totalFlow > 0 ? Math.round(token.netFlow24h.buyRatioPct) : 50;
+
+            return (
+              <div
+                key={token.mint}
+                className={`rounded-lg border p-4 bg-terminal-bg/50 space-y-3 ${
+                  token.slippageRisk === 'HIGH'
+                    ? 'border-terminal-danger/40'
+                    : token.migration.hasLiquidityMigration || token.migration.hasNewPoolAlert
+                      ? 'border-terminal-warning/40'
+                      : 'border-terminal-border/70'
+                }`}
+              >
+                {/* Token Header Row */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {token.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={token.imageUrl}
+                        alt={token.symbol}
+                        className="h-10 w-10 rounded-full object-cover border border-terminal-border flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="h-10 w-10 rounded-full bg-terminal-panel border border-terminal-border flex items-center justify-center text-xs font-bold text-terminal-success flex-shrink-0">
+                        {token.symbol.slice(0, 3)}
+                      </div>
+                    )}
+
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-white text-base">
+                          {token.symbol}
+                        </span>
+                        <span className="text-xs text-terminal-muted truncate max-w-[180px]">
+                          {token.name}
+                        </span>
+                        {token.coingeckoListed ? (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-semibold">
+                            CoinGecko Listed
+                          </span>
+                        ) : (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-terminal-panel text-terminal-muted border border-terminal-border">
+                            Onchain Only
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-mono text-terminal-muted flex flex-wrap items-center gap-2 mt-0.5">
+                        <span>{shortenAddress(token.mint, 5)}</span>
+                        <span>·</span>
+                        <span>
+                          Price: <strong className="text-terminal-text">{formatUsd(token.priceUsd)}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          {auditMode === 'token' ? 'Test Position' : 'Balance'}:{' '}
+                          <strong className="text-terminal-text">
+                            {formatAmount(token.uiAmount)}
+                          </strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Value: <strong className="text-white">{formatUsd(token.positionUsd)}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* One-click Solana Actions */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={token.jupiterSwapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded bg-terminal-success/20 hover:bg-terminal-success/30 text-terminal-success border border-terminal-success/40 text-xs font-semibold transition-colors"
+                    >
+                      Swap / Exit via Jupiter ↗
+                    </a>
+                    {token.primaryPoolUrl && (
+                      <a
+                        href={token.primaryPoolUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded bg-terminal-panel hover:bg-terminal-border/40 text-terminal-text border border-terminal-border text-xs transition-colors"
+                      >
+                        Open Pool ↗
+                      </a>
+                    )}
+                    {onSelectToken && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectToken(token.mint)}
+                        className="px-3 py-1.5 rounded bg-terminal-bg hover:bg-terminal-border/40 text-terminal-muted hover:text-white border border-terminal-border text-xs transition-colors"
+                      >
+                        Monitor Live
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* 3 Analytical Modules Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-terminal-border/40">
+                  {/* 1. Liquidity Health */}
+                  <div className="p-3 rounded-md bg-terminal-panel/60 border border-terminal-border/60 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                        Liquidity Health
+                      </span>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${slippage.classes}`}
+                      >
+                        {slippage.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-terminal-muted">Total Reserve:</span>
+                      <span className="font-mono text-white font-semibold">
+                        {formatUsd(token.totalReserveInUsd)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-terminal-muted">Position / Pool Depth:</span>
+                      <span className="font-mono text-terminal-text">
+                        {token.positionShareOfPoolPct !== null
+                          ? `${token.positionShareOfPoolPct.toFixed(3)}%`
+                          : '—'}
+                      </span>
+                    </div>
+                    {token.slippageWarning && (
+                      <p className="text-[11px] text-terminal-warning pt-0.5">
+                        {token.slippageWarning}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 2. Pool Migration Feed */}
+                  <div className="p-3 rounded-md bg-terminal-panel/60 border border-terminal-border/60 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                        Pool Migration Feed
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {token.migration.hasNewPoolAlert && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-terminal-warning/20 text-terminal-warning border border-terminal-warning/40 font-semibold">
+                            New Pool Alert
+                          </span>
+                        )}
+                        {token.migration.hasLiquidityMigration && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-semibold">
+                            Migration
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {token.migration.dexes.length > 0 ? (
+                        token.migration.dexes.map((dex) => (
+                          <span
+                            key={dex}
+                            className="text-[10px] px-2 py-0.5 rounded bg-terminal-bg border border-terminal-border text-terminal-text"
+                          >
+                            {dex}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-terminal-muted">No active DEX pools</span>
+                      )}
+                    </div>
+
+                    {token.migration.migrationReasons.length > 0 ? (
+                      <ul className="text-[11px] text-terminal-warning space-y-0.5">
+                        {token.migration.migrationReasons.slice(0, 2).map((reason) => (
+                          <li key={reason}>• {reason}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[11px] text-terminal-muted">
+                        {token.pools.length} pool(s) tracked across Solana DEXes
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 3. 24h Net Flow */}
+                  <div className="p-3 rounded-md bg-terminal-panel/60 border border-terminal-border/60 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                        24h Net Flow
+                      </span>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${
+                          token.netFlow24h.sentiment === 'Accumulating'
+                            ? 'bg-terminal-success/15 text-terminal-success border-terminal-success/40'
+                            : token.netFlow24h.sentiment === 'Distributing'
+                              ? 'bg-terminal-danger/15 text-terminal-danger border-terminal-danger/40'
+                              : 'bg-terminal-bg text-terminal-muted border-terminal-border'
+                        }`}
+                      >
+                        {token.netFlow24h.sentiment}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <span className="text-terminal-success">
+                        {token.netFlow24h.buys} Buys ({token.netFlow24h.buyers} buyers)
+                      </span>
+                      <span className="text-terminal-danger">
+                        {token.netFlow24h.sells} Sells
+                      </span>
+                    </div>
+
+                    <div className="h-2 w-full rounded-full overflow-hidden bg-terminal-bg border border-terminal-border/60 flex">
+                      <div
+                        className="bg-terminal-success transition-all duration-300"
+                        style={{ width: `${buyPct}%` }}
+                      />
+                      <div
+                        className="bg-terminal-danger transition-all duration-300"
+                        style={{ width: `${100 - buyPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+      </div>
+
+      {/* Attribution Footer */}
+      <div className="px-4 py-3 border-t border-terminal-border/60 bg-terminal-bg/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-terminal-muted">
+        <span>Market &amp; Onchain Data powered by CoinGecko API</span>
+        {audit && (
+          <span className="font-mono text-[11px]">
+            Source: {audit.meta.dataSource}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

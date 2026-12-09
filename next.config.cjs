@@ -15,7 +15,9 @@ const nextConfig = {
       'img.raydium.io', 
       'cryptologos.cc', 
       'static.okx.com', 
-      'jup.ag'
+      'jup.ag',
+      'coin-images.coingecko.com',
+      'assets.coingecko.com'
     ],
     remotePatterns: [
       { protocol: 'https', hostname: 'ipfs.io' },
@@ -29,7 +31,9 @@ const nextConfig = {
       { protocol: 'https', hostname: 'img.raydium.io' },
       { protocol: 'https', hostname: 'cryptologos.cc' },
       { protocol: 'https', hostname: 'static.okx.com' },
-      { protocol: 'https', hostname: 'jup.ag' }
+      { protocol: 'https', hostname: 'jup.ag' },
+      { protocol: 'https', hostname: 'coin-images.coingecko.com' },
+      { protocol: 'https', hostname: 'assets.coingecko.com' }
     ],
   },
   webpack: (config) => {

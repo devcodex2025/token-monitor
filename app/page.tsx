@@ -1,11 +1,15 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { validateSolanaAddress } from '@/lib/utils';
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useWalletModal } from '@solana/wallet-adapter-react-ui';
+import { validateSolanaAddress, shortenAddress } from '@/lib/utils';
 import TokenInput from '@/components/TokenInput';
 import DateRangePicker from '@/components/DateRangePicker';
 import TransactionFeed from '@/components/TransactionFeed';
 import StatusBar from '@/components/StatusBar';
+import EarlyRadar from '@/components/EarlyRadar';
+import WalletRadar from '@/components/WalletRadar';
 import { RateLimitInfo, Transaction, TokenMonitorConfig } from '@/types';
 import { 
   TRANSACTION_TYPES, 
@@ -23,6 +27,14 @@ interface TokenInfo {
 }
 
 export default function Home() {
+  const { publicKey, connected, disconnect, wallet } = useWallet();
+  const { setVisible: setWalletModalVisible } = useWalletModal();
+
+  const [activeTab, setActiveTab] = useState<'live' | 'early-radar' | 'wallet-radar'>('live');
+  const [isDemoWalletMode, setIsDemoWalletMode] = useState(false);
+  const [pendingWalletTabSwitch, setPendingWalletTabSwitch] = useState(false);
+  const [auditTokenAddress, setAuditTokenAddress] = useState<string | null>(null);
+
   const [config, setConfig] = useState<TokenMonitorConfig>({
     tokenAddress: '',
     mode: 'live',
@@ -588,6 +600,62 @@ export default function Home() {
   }, [transactions]);
 
   useEffect(() => {
+    if (connected && publicKey) {
+      setIsDemoWalletMode(false);
+      if (pendingWalletTabSwitch) {
+        setActiveTab('wallet-radar');
+        setPendingWalletTabSwitch(false);
+      }
+    }
+  }, [connected, publicKey, pendingWalletTabSwitch]);
+
+  const handleConnectWalletClick = () => {
+    if (connected && publicKey) {
+      setIsDemoWalletMode(false);
+      setActiveTab('wallet-radar');
+    } else {
+      setPendingWalletTabSwitch(true);
+      setWalletModalVisible(true);
+    }
+  };
+
+  const handleActivateDemoWallet = () => {
+    setIsDemoWalletMode(true);
+    setActiveTab('wallet-radar');
+  };
+
+  const handleDisconnectWallet = async () => {
+    if (isDemoWalletMode) {
+      setIsDemoWalletMode(false);
+      return;
+    }
+    try {
+      await disconnect();
+    } catch (err) {
+      console.error('Failed to disconnect wallet:', err);
+    }
+  };
+
+  const handleSelectTokenFromRadar = (tokenAddress: string) => {
+    setConfig((prev) => ({ ...prev, tokenAddress }));
+    setActiveTab('live');
+  };
+
+  const handleAuditTokenFromRadar = (tokenAddress: string) => {
+    setIsDemoWalletMode(false);
+    setAuditTokenAddress(tokenAddress);
+    setActiveTab('wallet-radar');
+  };
+
+  const handleOpenTokenAuditWithoutWallet = () => {
+    setIsDemoWalletMode(false);
+    if (config.tokenAddress && validateSolanaAddress(config.tokenAddress)) {
+      setAuditTokenAddress(config.tokenAddress);
+    }
+    setActiveTab('wallet-radar');
+  };
+
+  useEffect(() => {
     return () => {
       if (wsRef.current) {
         wsRef.current.close();
@@ -656,7 +724,125 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Interactive Wallet & Token Audit Banner (Feature 2 Trigger) */}
+        <div className="terminal-panel p-4 md:p-5 border-terminal-success/30 bg-gradient-to-r from-terminal-panel via-terminal-panel to-terminal-success/5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-terminal-success/15 text-terminal-success border border-terminal-success/30">
+                Wallet &amp; Token Liquidity Audit
+              </span>
+              {connected && publicKey && (
+                <span className="text-xs font-mono text-terminal-success">
+                  Connected: {shortenAddress(publicKey.toBase58(), 5)}
+                </span>
+              )}
+            </div>
+            <p className="text-sm md:text-base font-medium text-white">
+              Want to check tokens in your wallet — or any single token without a wallet — for liquidity risks &amp; new pools?
+            </p>
+            <p className="text-xs text-terminal-muted">
+              Supports Phantom, Solflare &amp; Backpack, read-only wallet addresses, demo mode, or direct token mint audit.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleConnectWalletClick}
+              className="terminal-button-primary px-4 py-2 text-xs md:text-sm flex items-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+              {connected && publicKey ? 'Open My Wallet Radar' : 'Connect Wallet'}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenTokenAuditWithoutWallet}
+              className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap"
+            >
+              Check Token (No Wallet)
+            </button>
+            <button
+              type="button"
+              onClick={handleActivateDemoWallet}
+              className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap"
+            >
+              Try Demo Wallet
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-terminal-border/60 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('live')}
+            className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
+              activeTab === 'live'
+                ? 'bg-terminal-success text-white shadow-md shadow-terminal-success/20'
+                : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-white'
+            }`}
+          >
+            <span>Live Monitor</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('early-radar')}
+            className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
+              activeTab === 'early-radar'
+                ? 'bg-terminal-success text-white shadow-md shadow-terminal-success/20'
+                : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-white'
+            }`}
+          >
+            <span>Early Radar</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/25 font-mono">
+              Accumulation
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('wallet-radar')}
+            className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
+              activeTab === 'wallet-radar'
+                ? 'bg-terminal-success text-white shadow-md shadow-terminal-success/20'
+                : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-white'
+            }`}
+          >
+            <span>Wallet &amp; Token Radar</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/25 font-mono">
+              Liquidity &amp; Pools
+            </span>
+            {(connected || isDemoWalletMode) && (
+              <span className="h-2 w-2 rounded-full bg-emerald-300" />
+            )}
+          </button>
+        </div>
+
+        {activeTab === 'early-radar' ? (
+          <div className="pb-24">
+            <EarlyRadar
+              onSelectToken={handleSelectTokenFromRadar}
+              onAuditToken={handleAuditTokenFromRadar}
+            />
+          </div>
+        ) : activeTab === 'wallet-radar' ? (
+          <div className="pb-24">
+            <WalletRadar
+              connectedAddress={publicKey ? publicKey.toBase58() : null}
+              walletName={wallet?.adapter?.name || null}
+              isDemoMode={isDemoWalletMode}
+              initialTokenAddress={auditTokenAddress}
+              onConnectWallet={handleConnectWalletClick}
+              onDisconnectWallet={handleDisconnectWallet}
+              onActivateDemo={handleActivateDemoWallet}
+              onSelectToken={handleSelectTokenFromRadar}
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Control Panel */}
           <div className="lg:col-span-1 space-y-6">
             <div className="terminal-panel p-5 space-y-6 sticky top-6">
@@ -835,6 +1021,7 @@ export default function Home() {
             />
           </div>
         </div>
+        )}
 
         {/* Fixed Status Bar */}
         <div className="fixed bottom-0 left-0 right-0 z-50 bg-terminal-bg border-t border-terminal-border shadow-lg shadow-black/50">
