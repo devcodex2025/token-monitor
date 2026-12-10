@@ -756,6 +756,41 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           </div>
         </div>
 
+        {/* Tokenized Stocks Entry Point */}
+        <section
+          aria-labelledby="tokenized-stocks-heading"
+          className="terminal-panel p-4 md:p-5 border-[#2c74bd]/40 bg-gradient-to-r from-[#101827] via-[#101827] to-[#153861]/50 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
+        >
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-[#1d63bd]/20 text-[#75baff] border border-[#2c74bd]/40">
+                Tokenized Assets
+              </span>
+              <span className="text-xs text-terminal-muted">Verified Solana listings</span>
+            </div>
+            <p id="tokenized-stocks-heading" className="text-sm md:text-base font-medium text-white">
+              Explore tokenized stocks and ETFs by issuer, mint address, market price, liquidity, and 24h activity.
+            </p>
+            <p className="text-xs text-terminal-muted">
+              Browse individual assets or open the Stock Demo Portfolio for paper trading.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+            <a
+              href="/stocks"
+              className="terminal-button-primary px-4 py-2 text-xs md:text-sm"
+            >
+              Explore Tokenized Stocks
+            </a>
+            <a
+              href="/portfolios/stocks"
+              className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap"
+            >
+              Stock Demo Portfolio
+            </a>
+          </div>
+        </section>
+
         {/* Interactive Wallet & Token Audit Banner (Feature 2 Trigger) */}
         <section
           id="wallet-radar"
