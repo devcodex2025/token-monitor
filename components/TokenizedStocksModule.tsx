@@ -39,22 +39,19 @@ export default function TokenizedStocksModule() {
   const [watching, setWatching] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    const controller = new AbortController();
     setLoading(true);
     setError(null);
     Promise.all([
       fetch('/api/stocks/overview?refresh=false', {
         cache: 'no-store',
-        signal: controller.signal,
       }),
       fetch(
         `/api/stocks?q=${encodeURIComponent(search)}&category=${encodeURIComponent(category)}&sort=${sort}&limit=100`,
-        { cache: 'no-store', signal: controller.signal }
+        { cache: 'no-store' }
       ),
       fetch('/api/stocks/watchlist', {
         headers: { 'x-guest-watchlist-id': GUEST_WATCHLIST_ID },
         cache: 'no-store',
-        signal: controller.signal,
       }),
     ])
       .then(async ([overviewResponse, stocksResponse, watchlistResponse]) => {
@@ -78,14 +75,20 @@ export default function TokenizedStocksModule() {
         );
       })
       .catch((err) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
         setError(err instanceof Error ? err.message : 'Unable to load tokenized stocks');
       })
       .finally(() => setLoading(false));
-    return () => controller.abort();
   }, [search, category, sort]);
 
   const filteredCount = useMemo(() => assets.length, [assets]);
+  const topAssets = useMemo(
+    () =>
+      assets
+        .filter((asset) => asset.marketCapUsd !== null)
+        .sort((a, b) => (b.marketCapUsd || 0) - (a.marketCapUsd || 0))
+        .slice(0, 10),
+    [assets]
+  );
 
   const toggleWatchlist = async (asset: TokenizedStock) => {
     const isWatching = watching.has(asset.mintAddress);
@@ -159,6 +162,59 @@ export default function TokenizedStocksModule() {
               <div className="mt-2 text-lg font-semibold text-white">{value}</div>
             </div>
           ))}
+        </section>
+
+        <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
+          <div className="flex items-center justify-between border-b border-[#1b2b3f] px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Top 10 by Market Capitalization</h2>
+              <p className="mt-1 text-[11px] text-[#718096]">Verified Solana tokenized assets with source-reported market data</p>
+            </div>
+            <Link href="/stocks/analytics" className="text-xs text-[#69aefa] hover:text-[#91c3ff]">
+              Full analytics
+            </Link>
+          </div>
+          {loading ? (
+            <div className="p-8 text-center text-xs text-[#718096]">Loading market rankings…</div>
+          ) : topAssets.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#718096]">No complete market-cap rankings are currently available.</div>
+          ) : (
+            <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
+              {topAssets.map((asset, index) => (
+                <Link
+                  key={asset.mintAddress}
+                  href={`/stocks/${asset.mintAddress}`}
+                  className="group rounded-lg border border-[#1b2b3f] bg-[#0b1320] p-3 transition hover:border-[#2c74bd] hover:bg-[#111e30]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#26364b] bg-[#101827] text-[10px] font-bold text-[#75baff]">
+                      {index + 1}
+                    </span>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={asset.logoUrl || ''}
+                      alt=""
+                      className="h-10 w-10 rounded-full border border-[#26364b] bg-[#101827] object-cover"
+                      onError={(event) => {
+                        event.currentTarget.src =
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
+                      }}
+                    />
+                  </div>
+                  <div className="mt-3 truncate text-sm font-semibold text-white group-hover:text-[#75baff]">
+                    {asset.companyName}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono text-[#69aefa]">{asset.tokenTicker}</span>
+                    <span className="font-mono text-white">{formatUsd(asset.marketCapUsd)}</span>
+                  </div>
+                  <div className="mt-2 text-[10px] text-[#718096]">
+                    Volume {formatUsd(asset.volume24hUsd)}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-4">
@@ -243,7 +299,8 @@ export default function TokenizedStocksModule() {
                             alt=""
                             className="h-8 w-8 rounded-full border border-[#26364b] bg-[#0a101a] object-cover"
                             onError={(event) => {
-                              event.currentTarget.style.display = 'none';
+                              event.currentTarget.src =
+                                `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
                             }}
                           />
                           <span>

@@ -162,6 +162,11 @@ See [SMART_MONEY.md](guides/SMART_MONEY.md).
 
 ## Verified validation completed
 
+- Homepage feature grid links to live monitor, early radar, wallet radar,
+  Smart Money, market analytics, tokenized stocks, demo portfolios,
+  watchlists, stock comparison, new listings, issuers and stock analytics.
+- Tokenized Stocks overview includes live KPI cards, Top-10 market-cap ranking,
+  searchable/sortable table data and local logo fallback/proxy endpoints.
 - TypeScript project check passes.
 - Wallet nonce/challenge and signature authentication was exercised with a
   generated Solana keypair.

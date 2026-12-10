@@ -300,7 +300,7 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
       change7dPct: null,
       change30dPct: null,
       listingDate: null,
-      logoUrl: `https://xstocks-metadata.backed.fi/logos/tokens/${symbol}.png`,
+      logoUrl: `/api/stocks/logo/${encodeURIComponent(symbol)}`,
       issuerLogoUrl: backedIssuer.logoUrl,
       officialDocumentationUrl: `${backedIssuer.documentationUrl}/${coin.id.replace(/-xstock$/, '-xstock')}`,
       solscanUrl: `https://solscan.io/token/${mint}`,

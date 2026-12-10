@@ -791,6 +791,129 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           </div>
         </section>
 
+        <section aria-label="Platform features" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              label: 'Live Monitor',
+              description: 'Real-time Solana transaction feed',
+              action: () => setActiveTab('live'),
+              href: null,
+              accent: 'text-[#75baff]',
+            },
+            {
+              label: 'Early Radar',
+              description: 'Accumulation and new pool signals',
+              action: () => setActiveTab('early-radar'),
+              href: null,
+              accent: 'text-[#63d7a0]',
+            },
+            {
+              label: 'Wallet Radar',
+              description: 'Wallet and token risk audit',
+              action: () => setActiveTab('wallet-radar'),
+              href: null,
+              accent: 'text-[#75baff]',
+            },
+            {
+              label: 'Smart Money',
+              description: 'Tracked KOL wallets and shared trades',
+              action: () => setActiveTab('smart-money'),
+              href: null,
+              accent: 'text-[#63d7a0]',
+            },
+            {
+              label: 'Market Analytics',
+              description: 'Discovery, events and market intelligence',
+              action: () => setActiveTab('analytics'),
+              href: null,
+              accent: 'text-[#75baff]',
+            },
+            {
+              label: 'Tokenized Stocks',
+              description: 'Stocks, ETFs and verified Solana mints',
+              action: null,
+              href: '/stocks',
+              accent: 'text-[#75baff]',
+            },
+            {
+              label: 'Demo Portfolios',
+              description: 'Stock and crypto paper trading',
+              action: null,
+              href: '/portfolios',
+              accent: 'text-[#e1bf67]',
+            },
+            {
+              label: 'Watchlists',
+              description: 'Saved tokens and tokenized assets',
+              action: null,
+              href: '/watchlist',
+              accent: 'text-[#63d7a0]',
+            },
+            {
+              label: 'Compare Assets',
+              description: 'Compare tokenized representations',
+              action: null,
+              href: '/stocks/compare',
+              accent: 'text-[#75baff]',
+            },
+            {
+              label: 'New Listings',
+              description: 'Recently verified tokenized stock listings',
+              action: null,
+              href: '/stocks/new',
+              accent: 'text-[#63d7a0]',
+            },
+            {
+              label: 'Issuers',
+              description: 'Verified tokenization issuers',
+              action: null,
+              href: '/stocks/issuers',
+              accent: 'text-[#75baff]',
+            },
+            {
+              label: 'Stock Analytics',
+              description: 'Rankings, performance and market coverage',
+              action: null,
+              href: '/stocks/analytics',
+              accent: 'text-[#e1bf67]',
+            },
+            {
+              label: 'My Account',
+              description: 'Personal dashboard and account settings',
+              action: null,
+              href: '/account',
+              accent: 'text-[#75baff]',
+            },
+          ].map((feature) =>
+            feature.href ? (
+              <a
+                key={feature.label}
+                href={feature.href}
+                className="group rounded-lg border border-terminal-border/70 bg-terminal-panel p-4 transition hover:border-terminal-success/50 hover:bg-terminal-success/5"
+              >
+                <div className={`text-sm font-semibold ${feature.accent}`}>{feature.label}</div>
+                <p className="mt-1 text-xs leading-5 text-terminal-muted">{feature.description}</p>
+                <span className="mt-3 block text-[11px] text-terminal-success opacity-0 transition group-hover:opacity-100">
+                  Open feature →
+                </span>
+              </a>
+            ) : (
+              <button
+                key={feature.label}
+                type="button"
+                onClick={feature.action || undefined}
+                className="group rounded-lg border border-terminal-border/70 bg-terminal-panel p-4 text-left transition hover:border-terminal-success/50 hover:bg-terminal-success/5"
+              >
+                <div className={`text-sm font-semibold ${feature.accent}`}>{feature.label}</div>
+                <p className="mt-1 text-xs leading-5 text-terminal-muted">{feature.description}</p>
+                <span className="mt-3 block text-[11px] text-terminal-success opacity-0 transition group-hover:opacity-100">
+                  Open feature →
+                </span>
+              </button>
+            )
+          )}
+        </section>
+
         {/* Interactive Wallet & Token Audit Banner (Feature 2 Trigger) */}
         <section
           id="wallet-radar"
