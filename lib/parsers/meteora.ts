@@ -44,7 +44,7 @@ export class MeteoraParser extends BaseParser {
           
           // Check Hex Discriminators
           try {
-            const buffer = bs58.decode(ix.data);
+            const buffer = Buffer.from(bs58.decode(ix.data));
             const discriminator = buffer.slice(0, 8).toString('hex');
             
             if (discriminator === MeteoraParser.HEX_DISCRIMINATORS.ADD_LIQUIDITY_ONE_SIDE || 

@@ -1,0 +1,200 @@
+# Token Monitor Feature Registry and Changelog
+
+This document is the living implementation registry for Token Monitor. It must
+be updated for every future feature, route, API, data-provider integration,
+authentication change, or database migration.
+
+## Update policy
+
+For every completed change, add or update an entry containing:
+
+1. Feature name.
+2. Implementation status.
+3. User-facing routes.
+4. Backend routes or services.
+5. Real data sources and provider credentials.
+6. Database/storage changes.
+7. Automated tests and verification evidence.
+8. Explicit unresolved dependencies.
+
+Do not mark a feature complete if it relies on a mock, fabricated price,
+fabricated identity, unverified mint, or incomplete acceptance criterion.
+When a provider or credential is unavailable, record a visible unavailable state
+and an exact dependency, not a success-shaped fallback.
+
+## Demo Portfolio System
+
+**Status:** Implemented core system; additional provider-dependent and advanced
+features are explicitly limited below.
+
+### Authentication
+
+- Google OAuth through NextAuth.
+- Solana wallet authentication by signed nonce/challenge.
+- Internal user IDs are stored separately from Google subjects and Solana wallet addresses.
+- Private endpoints require an authenticated user and portfolio ownership.
+- Public pages remain accessible without authentication.
+
+**Required environment variables**
+
+- `NEXTAUTH_SECRET`
+- `NEXTAUTH_URL`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+
+Google sign-in is unavailable until real Google OAuth credentials are configured.
+Solana wallet sign-in works without a third-party auth provider.
+
+### Routes
+
+- `/portfolios`
+- `/portfolios/stocks`
+- `/portfolios/crypto`
+- `/portfolios/stocks/history`
+- `/portfolios/crypto/history`
+- `/portfolios/stocks/analytics`
+- `/portfolios/crypto/analytics`
+
+All portfolio pages display explicit `DEMO / PAPER TRADING` labels.
+
+### Backend APIs
+
+- `GET /api/demo-portfolios`
+- `POST /api/demo-portfolios`
+- `GET /api/demo-portfolios/:id`
+- `GET /api/demo-portfolios/:id/positions`
+- `GET /api/demo-portfolios/:id/orders`
+- `POST /api/demo-portfolios/:id/orders`
+- `POST /api/demo-portfolios/:id/orders/:orderId/cancel`
+- `POST /api/demo-portfolios/:id/quote`
+- `GET /api/demo-portfolios/:id/trades`
+- `GET /api/demo-portfolios/:id/analytics`
+- `GET /api/demo-portfolios/:id/history`
+- `GET /api/demo-portfolios/:id/events`
+- `GET /api/demo-portfolios/:id/export`
+- `POST /api/demo-portfolios/:id/reset`
+- `POST /api/demo-portfolios/process-orders`
+
+### Portfolio accounting
+
+- Two independent portfolio types: `stocks` and `crypto`.
+- Default virtual capital is $100,000.
+- Supported initialization presets are $1,000, $5,000, $10,000, $25,000,
+  $50,000, $100,000 and $1,000,000.
+- Virtual USD balances are stored as integer cents.
+- Token quantities are stored as fixed eight-decimal units.
+- Initial release uses weighted-average cost basis.
+- Purchase fees increase cost basis.
+- Sale fees reduce proceeds.
+- The append-only ledger records funding, purchases and sales.
+- Realized PnL is calculated from net sale proceeds minus allocated cost basis.
+- Unrealized PnL is position market value minus remaining cost basis.
+
+### Market execution
+
+- Market buys and sells execute through the shared server-side engine.
+- A trade quote includes source and timestamp.
+- Stale or unavailable quotes reject execution.
+- Buy/sell operations are idempotent by portfolio and idempotency key.
+- The engine validates user ownership, portfolio status, asset eligibility,
+  quantity, virtual cash, existing positions and reservation limits.
+- No private keys, wallet transaction signatures, real USDC, SOL transfer,
+  leverage, margin or short selling are used.
+
+### Supported order types
+
+- Market orders.
+- Limit buy/sell orders.
+- Stop-loss sell orders.
+- Take-profit sell orders.
+- Cancelled pending orders release virtual reservations.
+- Expired pending orders release reservations.
+- Pending orders are processed by the server-side worker and process API.
+
+### Stock portfolio
+
+- Uses the existing verified Tokenized Stocks registry.
+- Assets are identified by canonical Solana mint address.
+- Stock discovery, issuer data and GeckoTerminal pool links are reused.
+- Traditional reference prices and premium/discount remain unavailable until a
+  licensed or verified provider is configured.
+
+### Crypto portfolio
+
+- Uses existing Solana token discovery and market quote services.
+- Verified tokenized stock/ETF mints are excluded from crypto trading.
+- Low-liquidity or unavailable executable quotes are not silently substituted
+  with stale prices.
+
+### Persistence
+
+SQLite database files are stored under `data/`:
+
+- `data/auth.sqlite`
+- `data/demo-portfolios.sqlite`
+- `data/stocks.sqlite`
+
+Tables include authenticated users, nonce challenges, portfolios, sessions,
+balances, positions, orders, trades, append-only ledger entries, snapshots,
+settings, alerts and activity events.
+
+## Existing modules
+
+### Tokenized Stocks
+
+- `/stocks`
+- `/stocks/[mintAddress]`
+- `/stocks/new`
+- `/stocks/issuers`
+- `/stocks/issuers/[slug]`
+- `/stocks/analytics`
+- `/stocks/compare`
+
+Data sources: official xStocks registry, CoinGecko/GeckoTerminal, Solana RPC.
+
+See [TOKENIZED_STOCKS.md](guides/TOKENIZED_STOCKS.md).
+
+### Smart Money / KOL Wallet Tracker
+
+- Integrated Smart Money tab in the main application shell.
+
+See [SMART_MONEY.md](guides/SMART_MONEY.md).
+
+## Verified validation completed
+
+- TypeScript project check passes.
+- Wallet nonce/challenge and signature authentication was exercised with a
+  generated Solana keypair.
+- Authenticated users can initialize independent stock and crypto portfolios.
+- Authenticated private portfolio APIs reject unauthenticated access.
+- Buy and sell market trades were exercised with real CoinGecko/GeckoTerminal
+  price paths and persistent SQLite ledger/trades.
+- Position quantity, cost basis and realized PnL were checked.
+- Limit order creation and cancellation were exercised.
+- Server order processor route and worker are present.
+- Portfolio watchlist/reset/export APIs are present.
+
+## Explicit unresolved dependencies
+
+- Real Google OAuth credentials are not configured in the repository.
+- Licensed traditional stock reference prices are not configured.
+- Traditional benchmark providers and benchmark history are unavailable.
+- Corporate-action and token redenomination providers are unavailable.
+- Holder concentration and authoritative mint/freeze authority feeds require
+  additional provider-specific verification.
+- Cross-device account synchronization is implemented through server sessions,
+  but Google provider setup is environment-dependent.
+- Optional copy-trading strategies, public portfolio sharing and leaderboards
+  are not core release features.
+
+## Future feature additions
+
+When adding a future feature:
+
+1. Implement the behavior and tests.
+2. Update this file in the same change.
+3. Add routes/APIs to the appropriate section.
+4. Add provider/data-source attribution.
+5. Add database/schema changes.
+6. Change status only after verification.
+7. Record unresolved external dependencies explicitly.

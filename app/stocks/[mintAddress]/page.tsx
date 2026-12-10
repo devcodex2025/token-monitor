@@ -1,0 +1,245 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Fragment } from 'react';
+import DashboardShell from '@/components/DashboardShell';
+import type { TokenizedStock } from '@/types/tokenizedStocks';
+
+interface MarketRow {
+  dexName: string;
+  poolAddress: string;
+  pair: string;
+  priceUsd: number | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  url: string;
+}
+
+function valueOrNa(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return 'N/A';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(2)}K`;
+  return `$${value.toFixed(2)}`;
+}
+
+export default function StockDetailPage({
+  params,
+}: {
+  params: { mintAddress: string };
+}) {
+  const [asset, setAsset] = useState<TokenizedStock | null>(null);
+  const [markets, setMarkets] = useState<MarketRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [watching, setWatching] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      fetch(`/api/stocks/${params.mintAddress}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      }),
+      fetch('/api/stocks/watchlist', {
+        cache: 'no-store',
+        headers: { 'x-guest-watchlist-id': 'tm_stock_guest_browser' },
+        signal: controller.signal,
+      }),
+    ])
+      .then(async ([assetResponse, watchlistResponse]) => {
+        const payload = await assetResponse.json();
+        const watchlistPayload = await watchlistResponse.json();
+        if (!assetResponse.ok) throw new Error(payload.error || 'Unable to load asset');
+        setAsset(payload.asset);
+        setMarkets(payload.markets || []);
+        setWatching(
+          (watchlistPayload.items || []).some(
+            (item: { mintAddress: string }) =>
+              item.mintAddress === params.mintAddress
+          )
+        );
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(err instanceof Error ? err.message : 'Unable to load asset');
+      })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [params.mintAddress]);
+
+  const toggleWatchlist = async () => {
+    if (!asset) return;
+    const response = await fetch('/api/stocks/watchlist', {
+      method: watching ? 'DELETE' : 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-guest-watchlist-id': 'tm_stock_guest_browser',
+      },
+      body: JSON.stringify({
+        mintAddress: asset.mintAddress,
+        name: asset.companyName,
+      }),
+    });
+    if (response.ok) setWatching((current) => !current);
+  };
+
+  return (
+    <DashboardShell title="Tokenized Stock">
+      <main className="min-h-screen p-4 md:p-6">
+        <div className="mx-auto max-w-[1500px] space-y-5">
+          {loading ? (
+            <div className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-10 text-center text-sm text-[#718096]">
+              Loading verified asset…
+            </div>
+          ) : error ? (
+            <div role="alert" className="rounded-lg border border-[#713842] bg-[#24151a] p-4 text-sm text-[#f4a6a6]">
+              {error}
+            </div>
+          ) : asset ? (
+            <>
+              <header className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-5">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div className="flex items-center gap-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={asset.logoUrl || ''}
+                      alt=""
+                      className="h-14 w-14 rounded-full border border-[#26364b] bg-[#0a101a] object-cover"
+                    />
+                    <div>
+                      <p className="text-xs text-[#59a7ff]">{asset.underlyingTicker} · {asset.tokenTicker}</p>
+                      <h1 className="mt-1 text-2xl font-bold text-white">{asset.companyName}</h1>
+                      <p className="mt-1 text-sm text-[#8e9db1]">{asset.issuer.name}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleWatchlist}
+                    className={`rounded-md border px-3 py-2 text-xs ${
+                      watching
+                        ? 'border-[#318b68] text-[#63d7a0]'
+                        : 'border-[#2b4f78] text-[#75baff]'
+                    }`}
+                  >
+                    {watching ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                  </button>
+                </div>
+              </header>
+
+              <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  ['Token price', valueOrNa(asset.tokenPriceUsd)],
+                  ['Market cap', valueOrNa(asset.marketCapUsd)],
+                  ['24H volume', valueOrNa(asset.volume24hUsd)],
+                  ['DEX liquidity', valueOrNa(asset.liquidityUsd)],
+                  ['Underlying reference', 'N/A'],
+                  ['Premium / discount', 'Unavailable'],
+                  ['Holders', 'N/A'],
+                  ['24H change', asset.change24hPct === null ? 'N/A' : `${asset.change24hPct.toFixed(2)}%`],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
+                    <div className="text-[10px] uppercase text-[#718096]">{label}</div>
+                    <div className="mt-2 font-mono text-lg text-white">{value}</div>
+                  </div>
+                ))}
+              </section>
+
+              <section className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-5">
+                  <h2 className="font-semibold text-white">Price &amp; Reference Data</h2>
+                  <div className="mt-4 h-56 rounded-md border border-[#1b2b3f] bg-[#0a101a] p-4">
+                    <div className="flex h-full items-center justify-center text-center text-sm text-[#718096]">
+                      Interactive history chart unavailable:
+                      <br />
+                      historical and traditional reference feeds are not configured.
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-5">
+                  <h2 className="font-semibold text-white">Token Information</h2>
+                  <dl className="mt-4 grid grid-cols-[140px_1fr] gap-y-3 text-xs">
+                    {[
+                      ['Blockchain', 'Solana'],
+                      ['Mint', asset.mintAddress],
+                      ['Category', asset.category],
+                      ['Backing model', asset.backingModel],
+                      ['Verification', asset.verificationStatus],
+                      ['Listing date', asset.listingDate ? new Date(asset.listingDate).toLocaleString() : 'N/A'],
+                      ['Redemption', 'See issuer documentation'],
+                      ['Official docs', asset.officialDocumentationUrl || 'N/A'],
+                    ].map(([label, value]) => (
+                      <Fragment key={label}>
+                        <dt className="text-[#718096]">{label}</dt>
+                        <dd className="break-all text-[#aab8ca]">{value}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                </div>
+              </section>
+
+              <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
+                <div className="border-b border-[#1b2b3f] px-4 py-3">
+                  <h2 className="font-semibold text-white">Trading Markets</h2>
+                </div>
+                {markets.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-[#718096]">
+                    No verified liquidity pools were returned by the current provider.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[900px] text-left text-xs">
+                      <thead className="border-b border-[#1b2b3f] text-[10px] uppercase text-[#718096]">
+                        <tr>
+                          <th className="p-3">DEX</th>
+                          <th className="p-3">Pair</th>
+                          <th className="p-3 text-right">Price</th>
+                          <th className="p-3 text-right">Liquidity</th>
+                          <th className="p-3 text-right">24H volume</th>
+                          <th className="p-3">Pool</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {markets.map((market) => (
+                          <tr key={market.poolAddress} className="border-b border-[#1b2b3f]/60">
+                            <td className="p-3 text-[#aab8ca]">{market.dexName}</td>
+                            <td className="p-3 text-white">{market.pair}</td>
+                            <td className="p-3 text-right">{valueOrNa(market.priceUsd)}</td>
+                            <td className="p-3 text-right">{valueOrNa(market.liquidityUsd)}</td>
+                            <td className="p-3 text-right">{valueOrNa(market.volume24hUsd)}</td>
+                            <td className="p-3">
+                              <a href={market.url} target="_blank" rel="noreferrer" className="text-[#69aefa]">
+                                GeckoTerminal
+                              </a>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-5">
+                <h2 className="font-semibold text-[#e1bf67]">Smart Money</h2>
+                <p className="mt-2 text-sm text-[#b2a98f]">
+                  Current-holding and confirmed purchase/sale attribution requires a supplied
+                  token-holder and transaction dataset. No wallet activity is fabricated.
+                  N/A until verified onchain attribution is available.
+                </p>
+              </section>
+
+              <footer className="flex flex-wrap gap-4 text-xs text-[#718096]">
+                <a href={asset.coingeckoUrl} target="_blank" rel="noreferrer" className="text-[#69aefa]">CoinGecko</a>
+                <a href={asset.geckoterminalUrl} target="_blank" rel="noreferrer" className="text-[#69aefa]">GeckoTerminal</a>
+                <a href={asset.solscanUrl} target="_blank" rel="noreferrer" className="text-[#69aefa]">Solscan</a>
+                {asset.officialDocumentationUrl && (
+                  <a href={asset.officialDocumentationUrl} target="_blank" rel="noreferrer" className="text-[#69aefa]">Official Documentation</a>
+                )}
+              </footer>
+            </>
+          ) : null}
+        </div>
+      </main>
+    </DashboardShell>
+  );
+}

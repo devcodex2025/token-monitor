@@ -29,7 +29,7 @@ export class BagsParser extends BaseParser {
       for (const ix of bagsInstructions) {
         if (ix.data) {
           try {
-            const buffer = bs58.decode(ix.data);
+            const buffer = Buffer.from(bs58.decode(ix.data));
             const discriminator = buffer.slice(0, 8).toString('hex');
             
             if (discriminator === BagsParser.HEX_DISCRIMINATORS.CREATE_POOL) {

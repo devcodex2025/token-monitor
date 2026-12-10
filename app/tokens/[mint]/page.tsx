@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
+import { calculatePriceDivergencePct } from '@/lib/crossDex';
 
 interface PoolMetric {
   poolAddress: string;
@@ -10,6 +11,7 @@ interface PoolMetric {
   dexName: string;
   reserveInUsd: number;
   volume24hUsd: number;
+  priceUsd: number;
   buys24h: number;
   sells24h: number;
   priceChange24hPct: number;
@@ -43,6 +45,7 @@ interface IntelligencePayload {
   token: TokenMetric | null;
   pools: unknown[];
   ohlcv: [number, number, number, number, number, number][];
+  selectedPeriod: OhlcvPeriod;
   periods: Record<string, string>;
   meta: {
     source: string;
@@ -52,12 +55,25 @@ interface IntelligencePayload {
   };
 }
 
+type OhlcvPeriod = '12h' | '7d' | '30d';
+
+const OHLCV_PERIODS: Array<{ value: OhlcvPeriod; label: string }> = [
+  { value: '12h', label: '12h' },
+  { value: '7d', label: '7d' },
+  { value: '30d', label: '30d' },
+];
+
 function formatUsd(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A';
   if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
   if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
   if (value > 0) return `$${value.toFixed(4)}`;
   return '$0.00';
+}
+
+function formatDivergence(priceUsd: number, referencePriceUsd: number) {
+  const divergencePct = calculatePriceDivergencePct(priceUsd, referencePriceUsd);
+  return divergencePct === null ? 'N/A' : `${divergencePct.toFixed(2)}%`;
 }
 
 export default function TokenDetailPage({
@@ -69,42 +85,57 @@ export default function TokenDetailPage({
   const [data, setData] = useState<IntelligencePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [period, setPeriod] = useState<OhlcvPeriod>('12h');
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
         const response = await fetch(
-          `/api/cg/token-intelligence/${encodeURIComponent(mint)}`
+          `/api/cg/token-intelligence/${encodeURIComponent(mint)}?period=${period}`
         );
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Failed to load token');
-        setData(payload);
+        if (active) setData(payload);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Failed to load token');
+        if (active) {
+          setError(cause instanceof Error ? cause.message : 'Failed to load token');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    load();
-  }, [mint]);
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [mint, period]);
 
   const chart = useMemo(() => {
     if (!data?.ohlcv.length) return null;
-    const closes = data.ohlcv.map((candle) => Number(candle[4])).filter(Number.isFinite);
-    if (closes.length < 2) return null;
+    const candles = data.ohlcv
+      .map((candle) => ({
+        time: Number(candle[0]),
+        close: Number(candle[4]),
+      }))
+      .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close));
+    if (candles.length < 2) return null;
+    const closes = candles.map((candle) => candle.close);
     const max = Math.max(...closes);
     const min = Math.min(...closes);
     const range = max - min || 1;
-    return closes.map((close, index) => ({
+    return candles.map(({ close, time }, index) => ({
       index,
       height: 12 + ((close - min) / range) * 88,
       close,
+      time,
     }));
   }, [data]);
 
   const token = data?.token;
+  const referencePool = token?.pools.find((pool) => pool.priceUsd > 0) || null;
 
   return (
     <DashboardShell title="Token Intelligence">
@@ -126,6 +157,18 @@ export default function TokenDetailPage({
             <div className="flex gap-2">
               <Link href="/analytics/discovery" className="terminal-button-secondary text-xs">
                 Discovery
+              </Link>
+              <Link
+                href={`/share/token/${encodeURIComponent(mint)}`}
+                className="terminal-button-secondary text-xs"
+              >
+                Share Research
+              </Link>
+              <Link
+                href={`/embed/token/${encodeURIComponent(mint)}`}
+                className="terminal-button-secondary text-xs"
+              >
+                Embed
               </Link>
               <Link href="/" className="terminal-button-primary text-xs">
                 Monitor Live
@@ -169,18 +212,37 @@ export default function TokenDetailPage({
 
             <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="terminal-panel p-4 lg:col-span-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-white">12h Hourly OHLCV</h2>
-                  <span className="text-xs text-terminal-muted">
-                    Primary pool · close/volume unavailable if omitted
-                  </span>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="font-bold text-white">{period} OHLCV</h2>
+                    <span className="text-xs text-terminal-muted">
+                      Primary pool · {data.periods[period] || 'availability unknown'}
+                    </span>
+                  </div>
+                  <div className="flex gap-1" aria-label="OHLCV period">
+                    {OHLCV_PERIODS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={period === option.value}
+                        onClick={() => setPeriod(option.value)}
+                        className={`rounded border px-3 py-1.5 text-xs ${
+                          period === option.value
+                            ? 'border-terminal-success/50 bg-terminal-success/10 text-terminal-success'
+                            : 'border-terminal-border text-terminal-muted hover:text-white'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {chart ? (
                   <div className="mt-5 flex h-52 items-end gap-1 border-b border-terminal-border">
                     {chart.map((bar) => (
                       <div
                         key={bar.index}
-                        title={`${bar.close}`}
+                        title={`${new Date(bar.time * 1000).toLocaleString()} · ${formatUsd(bar.close)}`}
                         className="min-w-[8px] flex-1 rounded-t bg-terminal-success/70"
                         style={{ height: `${bar.height}%` }}
                       />
@@ -188,7 +250,7 @@ export default function TokenDetailPage({
                   </div>
                 ) : (
                   <div className="mt-4 rounded border border-terminal-border p-8 text-center text-sm text-terminal-muted">
-                    12h OHLCV is unavailable for this token/pool sample.
+                    {period} OHLCV is unavailable for this token/pool sample.
                   </div>
                 )}
               </div>
@@ -226,13 +288,18 @@ export default function TokenDetailPage({
 
             <section className="terminal-panel overflow-x-auto">
               <h2 className="p-4 font-bold text-white">Cross-pool liquidity</h2>
+              <p className="px-4 pb-3 text-xs text-terminal-muted">
+                USD price divergence is normalized against the highest-liquidity pool.
+              </p>
               {token.pools.length > 0 ? (
-                <table className="w-full min-w-[800px] text-left text-sm">
+                <table className="w-full min-w-[1000px] text-left text-sm">
                   <thead className="border-y border-terminal-border text-[11px] uppercase tracking-wider text-terminal-muted">
                     <tr>
                       <th className="p-3">DEX / Pool</th>
                       <th className="p-3">Reserve</th>
                       <th className="p-3">24h Volume</th>
+                      <th className="p-3">USD Price</th>
+                      <th className="p-3">Divergence vs Primary</th>
                       <th className="p-3">24h Change</th>
                       <th className="p-3">Buys / Sells</th>
                     </tr>
@@ -255,6 +322,14 @@ export default function TokenDetailPage({
                         </td>
                         <td className="p-3 font-mono">{formatUsd(pool.reserveInUsd)}</td>
                         <td className="p-3 font-mono">{formatUsd(pool.volume24hUsd)}</td>
+                        <td className="p-3 font-mono">
+                          {pool.priceUsd > 0 ? formatUsd(pool.priceUsd) : 'N/A'}
+                        </td>
+                        <td className="p-3 font-mono">
+                          {referencePool && pool.priceUsd > 0
+                            ? formatDivergence(pool.priceUsd, referencePool.priceUsd)
+                            : 'N/A'}
+                        </td>
                         <td className="p-3 font-mono">
                           {Number.isFinite(pool.priceChange24hPct)
                             ? `${pool.priceChange24hPct.toFixed(2)}%`

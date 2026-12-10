@@ -3,6 +3,7 @@ import axios from 'axios';
 import { validateSolanaAddress } from '@/lib/utils';
 import {
   fetchSolanaPoolOhlcvHour,
+  fetchSolanaPoolOhlcvDay,
   fetchSolanaTokenPools,
   resolveCoinGeckoConfig,
 } from '@/lib/coingecko';
@@ -27,6 +28,14 @@ export async function GET(
 
   try {
     const refresh = req.nextUrl.searchParams.get('refresh') === '1';
+    const requestedPeriod = req.nextUrl.searchParams.get('period') || '12h';
+    if (!['12h', '7d', '30d'].includes(requestedPeriod)) {
+      return NextResponse.json(
+        { error: 'period must be one of: 12h, 7d, 30d.' },
+        { status: 400 }
+      );
+    }
+
     const audit = await runSingleTokenAudit({
       tokenAddress: mint,
       simulatedPositionUsd: 0,
@@ -40,10 +49,23 @@ export async function GET(
 
     let ohlcv: Awaited<ReturnType<typeof fetchSolanaPoolOhlcvHour>> | null = null;
     if (primaryPoolAddress) {
-      ohlcv = await fetchSolanaPoolOhlcvHour(primaryPoolAddress, 12, 1, refresh).catch(
-        () => null
-      );
+      if (requestedPeriod === '12h') {
+        ohlcv = await fetchSolanaPoolOhlcvHour(
+          primaryPoolAddress,
+          12,
+          1,
+          refresh
+        ).catch(() => null);
+      } else {
+        ohlcv = await fetchSolanaPoolOhlcvDay(
+          primaryPoolAddress,
+          requestedPeriod === '7d' ? 7 : 30,
+          1,
+          refresh
+        ).catch(() => null);
+      }
     }
+    const ohlcvCandles = ohlcv?.data?.attributes?.ohlcv_list || [];
 
     const config = resolveCoinGeckoConfig();
     const generatedAt = Date.now();
@@ -51,18 +73,27 @@ export async function GET(
       mint,
       token,
       pools: pools?.data || token?.pools || [],
-      ohlcv: ohlcv?.data?.attributes?.ohlcv_list || [],
+      ohlcv: ohlcvCandles,
+      selectedPeriod: requestedPeriod,
       periods: {
-        '1h': token?.netFlow24h ? 'available-in-pool-metrics' : 'unavailable',
-        '24h': 'available',
-        '7d': 'unavailable',
-        '30d': 'unavailable',
+        '12h': requestedPeriod === '12h'
+          ? ohlcvCandles.length > 0 ? 'available' : 'unavailable'
+          : 'not-requested',
+        '7d': requestedPeriod === '7d'
+          ? ohlcvCandles.length > 0 ? 'available' : 'unavailable'
+          : 'not-requested',
+        '30d': requestedPeriod === '30d'
+          ? ohlcvCandles.length > 0 ? 'available' : 'unavailable'
+          : 'not-requested',
       },
       meta: {
         source: config.dataSource,
         generatedAt,
         stale: false,
-        coverage: 'Primary pool when available; 12-hour hourly OHLCV',
+        coverage:
+          requestedPeriod === '12h'
+            ? 'Primary pool when available; 12 hourly OHLCV candles requested'
+            : `Primary pool when available; ${requestedPeriod} daily OHLCV candles requested`,
       },
     });
   } catch (error) {

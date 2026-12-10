@@ -240,6 +240,7 @@ export interface WalletTokenPoolInfo {
   poolCreatedAt: string | null;
   reserveInUsd: number;
   volume24hUsd: number;
+  priceUsd: number;
   priceChange24hPct: number;
   buys24h: number;
   sells24h: number;
@@ -308,7 +309,14 @@ export interface WalletTokenAuditItem {
   pools: WalletTokenPoolInfo[];
   primaryPoolUrl: string | null;
   jupiterSwapUrl: string;
-  riskScore: number; // Higher = needs more attention (slippage risk, distribution, or active migration)
+  riskScore: number;
+  riskScoreBreakdown: {
+    liquidity: number;
+    migration: number;
+    newPool: number;
+    distribution: number;
+    positionSize: number;
+  };
 }
 
 export interface WalletAuditResponse {

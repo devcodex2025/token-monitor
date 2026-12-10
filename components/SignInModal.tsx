@@ -1,7 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
+import { useWallet } from '@solana/wallet-adapter-react';
+import { signIn } from 'next-auth/react';
+import bs58 from 'bs58';
 
 export default function SignInModal({
   open,
@@ -13,6 +16,62 @@ export default function SignInModal({
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const { setVisible } = useWalletModal();
+  const { connected, publicKey, signMessage } = useWallet();
+  const walletSignAttempted = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      walletSignAttempted.current = false;
+      return;
+    }
+    if (
+      !connected ||
+      !publicKey ||
+      !signMessage ||
+      walletSignAttempted.current
+    ) {
+      return;
+    }
+    walletSignAttempted.current = true;
+    const authenticateWallet = async () => {
+      try {
+        setMessage('Waiting for your wallet signature...');
+        const address = publicKey.toBase58();
+        const challengeResponse = await fetch('/api/auth/wallet-challenge', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ address }),
+        });
+        const challenge = await challengeResponse.json();
+        if (!challengeResponse.ok) {
+          throw new Error(challenge.error || 'Unable to create authentication challenge');
+        }
+        const signatureBytes = await signMessage(
+          new TextEncoder().encode(challenge.message)
+        );
+        const result = await signIn('wallet', {
+          address,
+          nonce: challenge.nonce,
+          signature: bs58.encode(signatureBytes),
+          redirect: false,
+          callbackUrl: window.location.pathname,
+        });
+        if (result?.error) {
+          throw new Error('Wallet signature could not be verified');
+        }
+        setMessage('Wallet authentication successful.');
+        window.location.assign(window.location.pathname);
+      } catch (error) {
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : 'Wallet authentication failed'
+        );
+        walletSignAttempted.current = false;
+      }
+    };
+    void authenticateWallet();
+  }, [open, connected, publicKey, signMessage]);
 
   if (!open) return null;
 
@@ -45,12 +104,15 @@ export default function SignInModal({
         <div className="mt-6 space-y-2.5">
           <button
             type="button"
-            disabled
-            className="flex w-full items-center justify-between rounded-lg border border-[#26374d] px-4 py-3 text-sm text-[#738198] opacity-70"
-            title="Google authentication is not configured"
+            onClick={() =>
+              void signIn('google', {
+                callbackUrl: window.location.pathname,
+              })
+            }
+            className="flex w-full items-center justify-between rounded-lg border border-[#26374d] px-4 py-3 text-sm text-white"
           >
             <span>Continue with Google</span>
-            <span className="text-[10px]">Unavailable</span>
+            <span className="text-[10px] text-[#91a0b5]">OAuth</span>
           </button>
           <form
             onSubmit={(event) => {

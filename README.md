@@ -26,6 +26,9 @@ A real-time transaction tracker for Solana tokens, powered by **Helius Webhooks*
 - **Data Source**: Powered by [Helius Webhooks](https://docs.helius.dev/webhooks-and-websockets/webhooks)
 - **Early Radar**: CoinGecko-powered Solana pool scoring for early accumulation signals, volume acceleration, buy pressure, and low price drift
 - **Wallet & Token Radar**: Wallet or single-token liquidity audits, cross-DEX pool migration alerts, slippage risk, 24-hour net flow, and Jupiter actions
+- **Smart Money Tracker**: RPC-checked public wallet candidates, source-attributed metrics, wallet-owned Helius swaps, and a local watchlist
+- **Tokenized Stocks**: Verified Solana xStocks discovery, market table, stock detail, issuers, listings, analytics, and SQLite-backed watchlists/alerts
+- **Demo Portfolios**: Authenticated virtual stock and crypto portfolios with real market quotes, simulated trades, PnL, history and CSV exports
 - **Wallet-free demo**: A built-in demo wallet and direct mint-address audit allow the full feature set to be tested without installing a browser wallet
 
 > Detailed feature specifications are available in [docs/coingecko-update/FEATURES.md](docs/coingecko-update/FEATURES.md).
@@ -34,15 +37,31 @@ A real-time transaction tracker for Solana tokens, powered by **Helius Webhooks*
 
 - `/analytics` — covered Solana market analytics shell
 - `/analytics/discovery` — real new/trending pool discovery table
-- `/tokens/:mint` — token overview, primary-pool OHLCV, pool liquidity, and 24h flow
+- `/tokens/:mint` — token overview, 12h/7d/30d primary-pool OHLCV, pool liquidity, and 24h flow
 - `/api/analytics/discovery` — discovery JSON endpoint
 - `/api/cg/token-intelligence/:mint` — token intelligence JSON endpoint
+- `/compare` — shareable comparison of 2–4 Solana token mints
+- `/share/token/:mint` — shareable token snapshot with Open Graph image and CSV/JSON exports
+- `/api/v1/analytics/discovery` and `/api/v1/tokens/:mint` — versioned public read-only API
+- `/embed/discovery` and `/embed/token/:mint` — iframe-ready discovery and token widgets
 - `/analytics/stocks` — tokenized assets UI with verified-mapping and unavailable-feed states
 - `/analytics/stocks/divergence` — equity divergence state and methodology
 - `/analytics/stocks/after-hours` — after-hours research availability state
 - `/watchlist` — guest/local watchlist fallback
 - `/account` — personal dashboard shell
+- Smart Money tracker — integrated application tab; see [the source and coverage notes](docs/guides/SMART_MONEY.md)
 
+### Analytics CLI
+
+Print current discovery candidates as machine-readable JSON:
+
+```bash
+npm run analytics -- discovery --json
+npm run analytics -- discovery --json --min-liquidity 25000 --max-liquidity 300000
+```
+
+See [docs/guides/PUBLIC_API.md](docs/guides/PUBLIC_API.md) for the public API contract, response coverage, and examples.
+See [docs/guides/PUBLIC_API.md](docs/guides/PUBLIC_API.md#discovery-widget) for the iframe embed snippet.
 
 ## 🎥 Introduction to Token Monitor web application
 

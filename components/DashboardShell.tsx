@@ -29,7 +29,14 @@ const navSections = [
   {
     label: 'TOKENIZED ASSETS',
     items: [
-      ['Stocks & ETFs', '/analytics/stocks'],
+      ['Tokenized Stocks', '/stocks'],
+      ['Market Overview', '/stocks'],
+      ['All Stocks', '/stocks'],
+      ['New Listings', '/stocks/new'],
+      ['Issuers', '/stocks/issuers'],
+      ['Market Analytics', '/stocks/analytics'],
+      ['Compare Assets', '/stocks/compare'],
+      ['Watchlist', '/watchlist'],
       ['Price Divergence', '/analytics/stocks/divergence'],
       ['After-Hours', '/analytics/stocks/after-hours'],
       ['Adoption', '/analytics/stocks/adoption'],
@@ -48,6 +55,7 @@ const navSections = [
     label: 'PERSONAL ACCOUNT',
     items: [
       ['My Dashboard', '/account'],
+      ['Demo Portfolios', '/portfolios'],
       ['Watchlists', '/watchlist'],
       ['Settings', '/account/settings'],
     ],

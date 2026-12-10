@@ -238,6 +238,7 @@ export function evaluateTokenAudit(params: {
     const dexName = dexesById.get(dexId)?.attributes?.name || formatDexName(dexId);
     const reserveInUsd = toFiniteNumber(pAttrs.reserve_in_usd, 0);
     const volume24hUsd = toFiniteNumber(pAttrs.volume_usd?.h24, 0);
+    const priceUsd = toFiniteNumber(pAttrs.base_token_price_usd, 0);
     const priceChange24hPct = toFiniteNumber(pAttrs.price_change_percentage?.h24, 0);
     const h24Tx = pAttrs.transactions?.h24;
 
@@ -261,6 +262,7 @@ export function evaluateTokenAudit(params: {
       poolCreatedAt: pAttrs.pool_created_at || null,
       reserveInUsd,
       volume24hUsd,
+      priceUsd,
       priceChange24hPct,
       buys24h: Math.max(0, Number(h24Tx?.buys) || 0),
       sells24h: Math.max(0, Number(h24Tx?.sells) || 0),
@@ -384,16 +386,24 @@ export function evaluateTokenAudit(params: {
       ? volume24hFromToken
       : pools.reduce((s, p) => s + p.volume24hUsd, 0);
 
-  // Risk / attention score for default sorting
-  let riskScore = 0;
-  if (slippageRisk === 'HIGH') riskScore += 50;
-  else if (slippageRisk === 'MODERATE') riskScore += 25;
-  else if (slippageRisk === 'UNKNOWN') riskScore += 15;
-
-  if (hasLiquidityMigration) riskScore += 30;
-  if (hasNewPoolAlert) riskScore += 20;
-  if (sentiment === 'Distributing') riskScore += 20;
-  if (positionUsd >= 100) riskScore += 10;
+  const riskScoreBreakdown = {
+    liquidity:
+      slippageRisk === 'HIGH'
+        ? 45
+        : slippageRisk === 'MODERATE'
+          ? 25
+          : slippageRisk === 'UNKNOWN'
+            ? 15
+            : 0,
+    migration: hasLiquidityMigration ? 25 : 0,
+    newPool: hasNewPoolAlert ? 15 : 0,
+    distribution: sentiment === 'Distributing' ? 10 : 0,
+    positionSize: positionUsd >= 100 ? 5 : 0,
+  };
+  const riskScore = Object.values(riskScoreBreakdown).reduce(
+    (total, factor) => total + factor,
+    0
+  );
 
   return {
     mint: holding.mint,
@@ -436,6 +446,7 @@ export function evaluateTokenAudit(params: {
     primaryPoolUrl: primaryPool?.geckoTerminalUrl || null,
     jupiterSwapUrl: `https://jup.ag/swap?sell=${holding.mint}&buy=So11111111111111111111111111111111111111112`,
     riskScore,
+    riskScoreBreakdown,
   };
 }
 

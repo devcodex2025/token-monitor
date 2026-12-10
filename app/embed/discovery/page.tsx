@@ -1,0 +1,124 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { AccumulationSignalItem } from '@/types/coingecko';
+
+interface DiscoveryWidgetResponse {
+  data: {
+    candidates: AccumulationSignalItem[];
+  };
+  meta: {
+    generatedAt: number;
+    dataSource: string;
+  };
+}
+
+function formatUsd(value: number) {
+  if (!Number.isFinite(value)) return 'N/A';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
+  return `$${value.toFixed(0)}`;
+}
+
+export default function DiscoveryWidgetPage() {
+  const [data, setData] = useState<DiscoveryWidgetResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/v1/analytics/discovery')
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || 'Failed to load discovery widget.');
+        }
+        setData(payload as DiscoveryWidgetResponse);
+      })
+      .catch((cause) => {
+        setError(cause instanceof Error ? cause.message : 'Failed to load discovery widget.');
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <main className="min-h-screen bg-[#0b111c] p-3 font-sans text-[#e5eaf3]">
+      <section className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#1d2a3d] bg-[#101827]">
+        <header className="flex items-start justify-between gap-3 border-b border-[#1d2a3d] p-4">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#59a7ff]">
+              Token Monitor · Solana
+            </p>
+            <h1 className="mt-1 text-lg font-bold text-white">Token Discovery</h1>
+          </div>
+          <a
+            href="/analytics/discovery"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 rounded border border-[#245184] px-2.5 py-1.5 text-xs text-[#79bfff] hover:bg-[#142b45]"
+          >
+            Open dashboard ↗
+          </a>
+        </header>
+
+        {loading && (
+          <div className="p-8 text-center text-sm text-[#8e9db1]">
+            Loading current onchain candidates…
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="m-4 rounded border border-[#703b45] bg-[#2a161d] p-3 text-sm text-[#f09aa6]">
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && data && (
+          <>
+            {data.data.candidates.length > 0 ? (
+              <ul className="divide-y divide-[#1d2a3d]">
+                {data.data.candidates.slice(0, 5).map((candidate) => (
+                  <li
+                    key={candidate.tokenAddress}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <a
+                      href={`/tokens/${candidate.tokenAddress}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-w-0"
+                    >
+                      <span className="block truncate text-sm font-semibold text-white">
+                        {candidate.tokenSymbol}
+                      </span>
+                      <span className="mt-0.5 block truncate font-mono text-[10px] text-[#8290a4]">
+                        {candidate.tokenAddress}
+                      </span>
+                    </a>
+                    <div className="shrink-0 text-right">
+                      <div className="text-xs font-semibold text-[#60d394]">
+                        {candidate.accumulationScore}/100
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-[#8290a4]">
+                        {formatUsd(candidate.metrics.reserveInUsd)} liquidity
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="p-8 text-center text-sm text-[#8e9db1]">
+                No candidates are available in the current provider sample.
+              </p>
+            )}
+            <footer className="flex flex-wrap justify-between gap-2 border-t border-[#1d2a3d] px-4 py-2.5 text-[10px] text-[#8290a4]">
+              <span>
+                {data.meta.dataSource} · {new Date(data.meta.generatedAt).toLocaleString()}
+              </span>
+              <span>Market &amp; Onchain Data powered by CoinGecko API</span>
+            </footer>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

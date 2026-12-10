@@ -3,11 +3,20 @@
 ## [1.1.0] - 2026-12-10
 
 ### v3 Dashboard Shell
+- Added authenticated Demo Portfolio System with stock/crypto paper trading, SQLite ledger, market/limit/stop/take-profit orders, history, analytics, resets and CSV exports
+- Added `/stocks` Tokenized Stocks module with live xStocks discovery, market data, individual assets, issuers, listings, analytics, comparison and watchlist integration
 - Added dark fintech sidebar, global search, header sign-in, and responsive dashboard navigation
+- Added the Smart Money / KOL Wallet Tracker tab with verified candidate sources, watchlist, and wallet-attributed activity
 - Added the sign-in modal with honest provider availability states
 - Added tokenized stock, divergence, and after-hours routes
 - Added guest watchlist and account dashboard routes
 - Added `/reports` no-fabrication fallback until a validated report snapshot exists
+- Added token comparison with shareable mint URLs and cross-pool USD price divergence
+- Added 7d/30d daily OHLCV selection alongside 12h hourly token history
+- Added current-sample rule-based market events and a heuristic wallet attention score with visible factors
+- Added versioned public discovery/events/token APIs and a JSON analytics CLI
+- Added iframe-ready discovery and single-token widgets
+- Added server-rendered share pages with Open Graph images and CSV/JSON snapshot exports
 
 ### Hackathon P0 Foundation
 - Added `/analytics` market intelligence landing page

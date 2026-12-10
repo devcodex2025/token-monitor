@@ -836,6 +836,12 @@ export default function WalletRadar({
             const slippage = getSlippageBadge(token.slippageRisk);
             const totalFlow = token.netFlow24h.buys + token.netFlow24h.sells;
             const buyPct = totalFlow > 0 ? Math.round(token.netFlow24h.buyRatioPct) : 50;
+            const riskScoreClass =
+              token.riskScore >= 70
+                ? 'border-terminal-danger/40 bg-terminal-danger/10 text-terminal-danger'
+                : token.riskScore >= 40
+                  ? 'border-terminal-warning/40 bg-terminal-warning/10 text-terminal-warning'
+                  : 'border-terminal-success/40 bg-terminal-success/10 text-terminal-success';
 
             return (
               <div
@@ -881,6 +887,12 @@ export default function WalletRadar({
                             Onchain Only
                           </span>
                         )}
+                        <span
+                          title={`Heuristic attention score, not a probability. Liquidity ${token.riskScoreBreakdown.liquidity}, migration ${token.riskScoreBreakdown.migration}, new pool ${token.riskScoreBreakdown.newPool}, distribution ${token.riskScoreBreakdown.distribution}, position size ${token.riskScoreBreakdown.positionSize}.`}
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${riskScoreClass}`}
+                        >
+                          Attention {token.riskScore}/100
+                        </span>
                       </div>
                       <div className="text-xs font-mono text-terminal-muted flex flex-wrap items-center gap-2 mt-0.5">
                         <span>{shortenAddress(token.mint, 5)}</span>

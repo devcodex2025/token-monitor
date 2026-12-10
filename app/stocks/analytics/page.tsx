@@ -1,0 +1,91 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import DashboardShell from '@/components/DashboardShell';
+import type { TokenizedStock } from '@/types/tokenizedStocks';
+
+interface AnalyticsPayload {
+  topGainers: TokenizedStock[];
+  topLosers: TokenizedStock[];
+  mostTraded: TokenizedStock[];
+  largestByMarketCap: TokenizedStock[];
+  mostLiquid: TokenizedStock[];
+  coverageLimitations: string[];
+  error?: string;
+}
+
+function value(asset: TokenizedStock, field: 'volume24hUsd' | 'marketCapUsd' | 'liquidityUsd'): string {
+  const value = asset[field];
+  if (value === null) return 'N/A';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(2)}K`;
+  return `$${value.toFixed(2)}`;
+}
+
+function Table({ title, assets, metric }: { title: string; assets: TokenizedStock[]; metric?: 'volume24hUsd' | 'marketCapUsd' | 'liquidityUsd' }) {
+  return (
+    <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
+      <div className="border-b border-[#1b2b3f] px-4 py-3 text-sm font-semibold text-white">{title}</div>
+      {assets.length === 0 ? (
+        <div className="p-8 text-center text-xs text-[#718096]">N/A — no verified source coverage.</div>
+      ) : (
+        <div className="divide-y divide-[#1b2b3f]/60">
+          {assets.map((asset) => (
+            <Link key={asset.mintAddress} href={`/stocks/${asset.mintAddress}`} className="flex items-center justify-between px-4 py-3 text-xs hover:bg-[#111e30]">
+              <span className="text-[#aab8ca]">{asset.companyName} <span className="text-[#718096]">{asset.tokenTicker}</span></span>
+              <span className="font-mono text-white">
+                {metric ? value(asset, metric) : asset.change24hPct === null ? 'N/A' : `${asset.change24hPct.toFixed(2)}%`}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function StockAnalyticsPage() {
+  const [payload, setPayload] = useState<AnalyticsPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/stocks/analytics', { cache: 'no-store' })
+      .then(async (response) => {
+        const next = await response.json();
+        if (!response.ok) throw new Error(next.error || 'Unable to load analytics');
+        setPayload(next);
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load analytics'));
+  }, []);
+
+  return (
+    <DashboardShell title="Stock Market Analytics">
+      <main className="min-h-screen p-4 md:p-6">
+        <div className="mx-auto max-w-[1500px] space-y-5">
+          <header>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#59a7ff]">Market Analytics</p>
+            <h1 className="mt-1 text-2xl font-bold text-white">Tokenized Equity Rankings</h1>
+          </header>
+          {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
+          {payload?.coverageLimitations?.length ? (
+            <div className="rounded-lg border border-[#503f20] bg-[#18150e] p-4 text-xs text-[#b2a98f]">
+              {payload.coverageLimitations.map((item) => <p key={item}>{item}</p>)}
+            </div>
+          ) : null}
+          {payload ? (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <Table title="Top gainers · 24H" assets={payload.topGainers} />
+              <Table title="Top losers · 24H" assets={payload.topLosers} />
+              <Table title="Most traded · 24H" assets={payload.mostTraded} metric="volume24hUsd" />
+              <Table title="Largest market cap" assets={payload.largestByMarketCap} metric="marketCapUsd" />
+              <Table title="Most liquid" assets={payload.mostLiquid} metric="liquidityUsd" />
+            </div>
+          ) : (
+            <div className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-10 text-center text-sm text-[#718096]">Loading market analytics…</div>
+          )}
+        </div>
+      </main>
+    </DashboardShell>
+  );
+}

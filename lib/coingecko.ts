@@ -217,6 +217,24 @@ export async function fetchSolanaPoolOhlcvHour(
   return data;
 }
 
+export async function fetchSolanaPoolOhlcvDay(
+  poolAddress: string,
+  limit = 30,
+  aggregate = 1,
+  bypassCache = false
+): Promise<CgOhlcvResponse> {
+  const cfg = resolveCoinGeckoConfig();
+  const url = `${cfg.onchainBaseUrl}/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/day?aggregate=${aggregate}&limit=${limit}`;
+  const { data } = await fetchJsonWithCache<CgOhlcvResponse>(
+    `cg:${cfg.dataSource}:ohlcv_day:${poolAddress}:${aggregate}:${limit}`,
+    url,
+    cfg.headers,
+    RADAR_CACHE_TTL_MS,
+    bypassCache
+  );
+  return data;
+}
+
 export async function fetchSolanaTokensMulti(
   addresses: string[],
   bypassCache = false

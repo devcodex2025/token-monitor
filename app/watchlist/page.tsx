@@ -9,10 +9,17 @@ interface WatchlistItem {
   addedAt: string;
 }
 
+interface StockWatchlistItem {
+  mintAddress: string;
+  name: string | null;
+  createdAt: number;
+}
+
 const STORAGE_KEY = 'tm_guest_watchlist_v1';
 
 export default function WatchlistPage() {
   const [items, setItems] = useState<WatchlistItem[]>([]);
+  const [stockItems, setStockItems] = useState<StockWatchlistItem[]>([]);
   const [assetId, setAssetId] = useState('');
   const [note, setNote] = useState('');
 
@@ -23,6 +30,18 @@ export default function WatchlistPage() {
     } catch {
       setItems([]);
     }
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/stocks/watchlist', {
+      headers: { 'x-guest-watchlist-id': 'tm_stock_guest_browser' },
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (response.ok) setStockItems(payload.items || []);
+      })
+      .catch(() => setStockItems([]));
   }, []);
 
   const save = (next: WatchlistItem[]) => {
@@ -131,6 +150,52 @@ export default function WatchlistPage() {
                   ))}
                 </tbody>
               </table>
+            )}
+          </section>
+          <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
+            <div className="border-b border-[#1b2b3f] px-4 py-3">
+              <span className="text-sm font-semibold text-white">Tokenized Stocks</span>
+              <span className="ml-2 rounded bg-[#18345a] px-2 py-0.5 text-xs text-[#78aff2]">
+                {stockItems.length}
+              </span>
+            </div>
+            {stockItems.length === 0 ? (
+              <div className="p-8 text-center text-sm text-[#718096]">
+                No verified tokenized stocks in this watchlist.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#1b2b3f]/60">
+                {stockItems.map((item) => (
+                  <div key={item.mintAddress} className="flex items-center justify-between gap-3 p-3 text-sm">
+                    <div className="min-w-0">
+                      <a href={`/stocks/${item.mintAddress}`} className="block truncate text-[#69aefa]">
+                        {item.name || 'Verified tokenized stock'}
+                      </a>
+                      <div className="mt-1 truncate font-mono text-[11px] text-[#718096]">{item.mintAddress}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        fetch('/api/stocks/watchlist', {
+                          method: 'DELETE',
+                          headers: {
+                            'content-type': 'application/json',
+                            'x-guest-watchlist-id': 'tm_stock_guest_browser',
+                          },
+                          body: JSON.stringify({ mintAddress: item.mintAddress }),
+                        }).then(() =>
+                          setStockItems((current) =>
+                            current.filter((entry) => entry.mintAddress !== item.mintAddress)
+                          )
+                        );
+                      }}
+                      className="text-xs text-[#e47575]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </section>
         </div>

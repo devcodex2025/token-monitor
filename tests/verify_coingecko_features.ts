@@ -10,6 +10,9 @@ import {
   scorePoolAccumulation,
 } from '../lib/accumulationRadar';
 import { evaluateTokenAudit } from '../lib/walletAudit';
+import { calculatePriceDivergencePct } from '../lib/crossDex';
+import { detectMarketEvents } from '../lib/marketEvents';
+import { buildTokenSnapshotCsv } from '../lib/tokenExport';
 import { CgOhlcvTuple, CgPoolResource, CgTokenResource } from '../types/coingecko';
 
 function runCoinGeckoConfigAndCacheTests() {
@@ -143,6 +146,12 @@ function runAccumulationRadarTests() {
   });
   assert.equal(washResult.criteria.liquiditySafety, false);
   assert.equal(washResult.passedAllCriteria, false);
+
+  const detectedEvents = detectMarketEvents([strongResult, pumpedResult], 123);
+  assert.ok(detectedEvents.some((event) => event.type === 'strong_accumulation'));
+  assert.ok(detectedEvents.some((event) => event.type === 'volume_acceleration'));
+  assert.ok(detectedEvents.some((event) => event.type === 'price_extension'));
+  assert.ok(detectedEvents.every((event) => event.observedAt === 123));
 }
 
 function runWalletAuditTests() {
@@ -175,6 +184,7 @@ function runWalletAuditTests() {
         name: 'ALPHA / SOL',
         pool_created_at: new Date(nowMs - 10 * 3600 * 1000).toISOString(), // 10h ago -> New Pool Alert
         reserve_in_usd: '30000',
+        base_token_price_usd: '1.05',
         volume_usd: { h24: '90000' },
         price_change_percentage: { h24: '12' },
         transactions: {
@@ -193,6 +203,7 @@ function runWalletAuditTests() {
         name: 'ALPHA / USDC',
         pool_created_at: new Date(nowMs - 20 * 24 * 3600 * 1000).toISOString(),
         reserve_in_usd: '10000',
+        base_token_price_usd: '1.00',
         volume_usd: { h24: '5000' },
         price_change_percentage: { h24: '2' },
         transactions: {
@@ -240,6 +251,17 @@ function runWalletAuditTests() {
   assert.equal(highRiskAudit.migration.hasLiquidityMigration, true);
   assert.equal(highRiskAudit.netFlow24h.sentiment, 'Accumulating');
   assert.deepEqual(highRiskAudit.migration.dexes, ['Raydium', 'Orca']);
+  assert.equal(highRiskAudit.riskScore, 90);
+  assert.equal(highRiskAudit.riskScoreBreakdown.liquidity, 45);
+  const csv = buildTokenSnapshotCsv(
+    { ...highRiskAudit, name: 'Alpha, "Gem"', symbol: '=HYPERLINK("https://x","x")' },
+    'geckoterminal-public',
+    nowMs
+  );
+  assert.ok(csv.includes('"Alpha, ""Gem"""'));
+  assert.ok(csv.includes(`"'=HYPERLINK(""https://x"",""x"")"`));
+  assert.ok(csv.endsWith('\r\n'));
+  assert.equal(highRiskAudit.pools[0].priceUsd, 1.05);
 
   // Low slippage case: 50 USD in a 30,000 USD pool => 0.167%
   const lowRiskAudit = evaluateTokenAudit({
@@ -257,9 +279,17 @@ function runWalletAuditTests() {
     nowMs,
   });
   assert.equal(lowRiskAudit.slippageRisk, 'LOW');
+  assert.equal(lowRiskAudit.riskScore, 40);
+}
+
+function runCrossDexTests() {
+  assert.ok(Math.abs((calculatePriceDivergencePct(1.05, 1) ?? 0) - 5) < 1e-10);
+  assert.equal(calculatePriceDivergencePct(0, 1), null);
+  assert.equal(calculatePriceDivergencePct(1, Number.NaN), null);
 }
 
 runCoinGeckoConfigAndCacheTests();
 runAccumulationRadarTests();
 runWalletAuditTests();
+runCrossDexTests();
 console.log('All CoinGecko Accumulation Radar & Wallet Audit unit tests passed!');
