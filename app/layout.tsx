@@ -6,8 +6,9 @@ import SolanaWalletProvider from '@/components/SolanaWalletProvider';
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 
 export const metadata: Metadata = {
-  title: 'Pump.fun Token Monitor',
-  description: 'Real-time token transaction monitoring for Pump.fun',
+  title: 'Token Monitor — Live Trades, Early Radar & Wallet Radar',
+  description:
+    'Real-time Solana token monitoring, early accumulation signals, and wallet liquidity risk audits.',
   icons: {
     icon: '/favicon.ico',
   },

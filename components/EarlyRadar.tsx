@@ -266,6 +266,80 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
           </div>
         )}
 
+        {!isLoading && !data && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                  Accumulation Score
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-success/30 bg-terminal-success/10 text-terminal-success">
+                  0–100
+                </span>
+              </div>
+              <p className="text-xs leading-5 text-terminal-text">
+                Combined score for buyer imbalance, volume acceleration, and price stability.
+              </p>
+              <p className="text-[11px] leading-4 text-terminal-muted">
+                Higher scores indicate stronger accumulation conditions inside the selected
+                $15K–$500K liquidity corridor.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                  Buy Pressure &amp; Volume
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-border bg-terminal-panel text-terminal-muted">
+                  1h / 6h
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded border border-terminal-border/60 bg-terminal-panel/60 p-2">
+                  <div className="text-terminal-muted">1h buy pressure</div>
+                  <div className="mt-1 font-mono text-terminal-success">Buys vs sells</div>
+                </div>
+                <div className="rounded border border-terminal-border/60 bg-terminal-panel/60 p-2">
+                  <div className="text-terminal-muted">3h / 9h volume</div>
+                  <div className="mt-1 font-mono text-terminal-success">Volume surge</div>
+                </div>
+              </div>
+              <p className="text-[11px] leading-4 text-terminal-muted">
+                Shows whether buyers and trading volume are increasing before a potential breakout.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                  Price &amp; Liquidity Safety
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-warning/30 bg-terminal-warning/10 text-terminal-warning">
+                  Risk filters
+                </span>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-terminal-muted">6h price drift</span>
+                  <span className="font-mono text-terminal-text">-5% to +25%</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-terminal-muted">24h volume / liquidity</span>
+                  <span className="font-mono text-terminal-text">&lt; 15x</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-terminal-muted">Minimum liquidity</span>
+                  <span className="font-mono text-terminal-text">$15K</span>
+                </div>
+              </div>
+              <p className="text-[11px] leading-4 text-terminal-muted">
+                Filters out already-pumped tokens and potentially washed-volume pools.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="space-y-3">
           {displayedItems.map((item) => {
             const { metrics } = item;

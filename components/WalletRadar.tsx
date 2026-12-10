@@ -37,6 +37,25 @@ const SAMPLE_TOKENS = [
     label: 'BONK',
     mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
   },
+  {
+    label: 'PYTH',
+    mint: 'HZ1JovNiVvRoW89o5b9CknFZqUu8XQ3S4P5Qqg9JhVNs',
+  },
+];
+
+const SAMPLE_WALLETS = [
+  {
+    label: 'Demo Wallet',
+    address: 'vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg',
+  },
+  {
+    label: 'Active Trader',
+    address: 'kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95',
+  },
+  {
+    label: 'Multi-Asset Wallet',
+    address: '7UhjbynicBP8rqcobwsAJDfRMjwgHSgdxcYNJmLwxfms',
+  },
 ];
 
 function formatUsd(value: number | null | undefined): string {
@@ -110,9 +129,11 @@ export default function WalletRadar({
   const [sortBy, setSortBy] = useState<SortKey>('risk');
   const [hideUnindexed, setHideUnindexed] = useState(false);
 
+  // A manually pasted read-only address is an explicit user choice and must
+  // take precedence over an already connected wallet.
   const effectiveWalletAddress = isDemoMode
     ? null
-    : connectedAddress || scannedManualWallet;
+    : scannedManualWallet || connectedAddress;
 
   const runWalletAuditRequest = useCallback(
     async (refresh = false) => {
@@ -301,9 +322,13 @@ export default function WalletRadar({
       return;
     }
     const parsedUsd = Number(simulatedUsdInput);
+    if (!Number.isFinite(parsedUsd) || parsedUsd < 0 || parsedUsd > 10_000_000) {
+      setError('Test trade size must be between $0 and $10,000,000.');
+      return;
+    }
     setError(null);
     setActiveSimulatedUsd(
-      Number.isFinite(parsedUsd) && parsedUsd >= 0 ? parsedUsd : 500
+      parsedUsd
     );
     setActiveTokenTarget(trimmed);
     setAuditMode('token');
@@ -311,13 +336,27 @@ export default function WalletRadar({
 
   const handleSampleTokenClick = (mint: string) => {
     const parsedUsd = Number(simulatedUsdInput);
+    if (!Number.isFinite(parsedUsd) || parsedUsd < 0 || parsedUsd > 10_000_000) {
+      setError('Test trade size must be between $0 and $10,000,000.');
+      return;
+    }
     setError(null);
     setTokenMintInput(mint);
     setActiveSimulatedUsd(
-      Number.isFinite(parsedUsd) && parsedUsd >= 0 ? parsedUsd : 500
+      parsedUsd
     );
     setActiveTokenTarget(mint);
     setAuditMode('token');
+  };
+
+  const handleSampleWalletClick = (address: string) => {
+    setError(null);
+    if (isDemoMode) {
+      onDisconnectWallet();
+    }
+    setManualWalletInput(address);
+    setScannedManualWallet(address);
+    setAuditMode('wallet');
   };
 
   const sortedTokens = useMemo(() => {
@@ -441,6 +480,7 @@ export default function WalletRadar({
                 <input
                   type="number"
                   min="0"
+                  max="10000000"
                   step="50"
                   value={simulatedUsdInput}
                   onChange={(e) => setSimulatedUsdInput(e.target.value)}
@@ -501,6 +541,18 @@ export default function WalletRadar({
             </form>
 
             <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-terminal-muted">Public sample wallets:</span>
+              {SAMPLE_WALLETS.map((sample) => (
+                <button
+                  key={sample.address}
+                  type="button"
+                  onClick={() => handleSampleWalletClick(sample.address)}
+                  className="px-2.5 py-1 rounded bg-terminal-panel hover:bg-terminal-border/40 border border-terminal-border text-terminal-text text-[11px] transition-colors"
+                  title={sample.address}
+                >
+                  {sample.label}
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={onConnectWallet}
@@ -659,15 +711,116 @@ export default function WalletRadar({
         )}
 
         {!isLoading && !hasActiveWalletTarget && !hasActiveTokenTarget && !error && (
-          <div className="py-12 text-center space-y-3">
-            <p className="text-sm text-terminal-text font-medium">
-              {auditMode === 'token'
-                ? 'Paste any Solana token mint address above or click a quick example ($TMR, JUP, BONK) to audit it without a wallet.'
-                : 'Connect Phantom / Solflare / Backpack, paste any public Solana wallet address, or click "Try Demo Wallet".'}
-            </p>
-            <p className="text-xs text-terminal-muted">
-              Each token card shows Liquidity Health (slippage check), Pool Migration Feed across DEXes, 24h Net Flow, and 1-click Jupiter swap links.
-            </p>
+          <div className="py-8 space-y-5">
+            <div className="text-center space-y-2">
+              <p className="text-sm text-terminal-text font-medium">
+                {auditMode === 'token'
+                  ? 'Paste any Solana token mint address above or click a quick example ($TMR, JUP, BONK) to audit it without a wallet.'
+                  : 'Connect Phantom / Solflare / Backpack, paste any public Solana wallet address, or click "Try Demo Wallet".'}
+              </p>
+              <p className="text-xs text-terminal-muted">
+                Choose a source above to unlock live data for every token card.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                    Liquidity Health
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-border bg-terminal-panel text-terminal-muted">
+                    Awaiting scan
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-terminal-muted">Total reserve</span>
+                  <span className="font-mono text-terminal-text">USD</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-terminal-muted">Position / pool depth</span>
+                  <span className="font-mono text-terminal-text">Slippage risk</span>
+                </div>
+                <p className="text-[11px] leading-4 text-terminal-muted">
+                  See pool depth and whether a test position could create high slippage.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                    Pool Migration Feed
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-warning/30 bg-terminal-warning/10 text-terminal-warning">
+                    Cross-DEX
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {['Raydium', 'Orca', 'Meteora', 'PumpSwap'].map((dex) => (
+                    <span
+                      key={dex}
+                      className="text-[10px] px-2 py-0.5 rounded bg-terminal-panel border border-terminal-border text-terminal-text"
+                    >
+                      {dex}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-[11px] leading-4 text-terminal-muted">
+                  Track new pools, liquidity migration, launchpad graduation, and active DEXes.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                    24h Net Flow
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-border bg-terminal-panel text-terminal-muted">
+                    Buy / Sell
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-terminal-success">Accumulating</span>
+                  <span className="text-terminal-danger">Distributing</span>
+                </div>
+                <div className="h-2 w-full rounded-full overflow-hidden bg-terminal-bg border border-terminal-border/60 flex">
+                  <div className="w-1/2 bg-terminal-success/70" />
+                  <div className="w-1/2 bg-terminal-danger/70" />
+                </div>
+                <p className="text-[11px] leading-4 text-terminal-muted">
+                  Compare 24h buys and sells, buyer counts, and the resulting wallet sentiment.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-panel/40 px-4 py-3">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                    Curated watch targets
+                  </div>
+                  <p className="mt-1 text-xs text-terminal-muted">
+                    Start with an indexed token or a verified public SPL holder profile.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    ['$TMR', 'Project token'],
+                    ['JUP', 'DEX ecosystem'],
+                    ['BONK', 'High-activity memecoin'],
+                    ['PYTH', 'Oracle ecosystem'],
+                  ].map(([label, reason]) => (
+                    <span
+                      key={label}
+                      className="rounded-md border border-terminal-border bg-terminal-bg px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="font-mono font-semibold text-terminal-text">{label}</span>
+                      <span className="ml-1.5 text-terminal-muted">{reason}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         )}
 

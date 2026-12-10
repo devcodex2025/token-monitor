@@ -1,0 +1,293 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import DashboardShell from '@/components/DashboardShell';
+
+interface PoolMetric {
+  poolAddress: string;
+  poolName: string;
+  dexName: string;
+  reserveInUsd: number;
+  volume24hUsd: number;
+  buys24h: number;
+  sells24h: number;
+  priceChange24hPct: number;
+  geckoTerminalUrl: string;
+}
+
+interface TokenMetric {
+  mint: string;
+  name: string;
+  symbol: string;
+  imageUrl: string | null;
+  priceUsd: number;
+  marketCapUsd: number | null;
+  fdvUsd: number | null;
+  totalReserveInUsd: number;
+  volume24hUsd: number;
+  pools: PoolMetric[];
+  migration: {
+    hasNewPoolAlert: boolean;
+    hasLiquidityMigration: boolean;
+  };
+  netFlow24h: {
+    buys: number;
+    sells: number;
+    sentiment: string;
+  };
+}
+
+interface IntelligencePayload {
+  mint: string;
+  token: TokenMetric | null;
+  pools: unknown[];
+  ohlcv: [number, number, number, number, number, number][];
+  periods: Record<string, string>;
+  meta: {
+    source: string;
+    generatedAt: number;
+    stale: boolean;
+    coverage: string;
+  };
+}
+
+function formatUsd(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
+  if (value > 0) return `$${value.toFixed(4)}`;
+  return '$0.00';
+}
+
+export default function TokenDetailPage({
+  params,
+}: {
+  params: { mint: string };
+}) {
+  const mint = params.mint;
+  const [data, setData] = useState<IntelligencePayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch(
+          `/api/cg/token-intelligence/${encodeURIComponent(mint)}`
+        );
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Failed to load token');
+        setData(payload);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Failed to load token');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [mint]);
+
+  const chart = useMemo(() => {
+    if (!data?.ohlcv.length) return null;
+    const closes = data.ohlcv.map((candle) => Number(candle[4])).filter(Number.isFinite);
+    if (closes.length < 2) return null;
+    const max = Math.max(...closes);
+    const min = Math.min(...closes);
+    const range = max - min || 1;
+    return closes.map((close, index) => ({
+      index,
+      height: 12 + ((close - min) / range) * 88,
+      close,
+    }));
+  }, [data]);
+
+  const token = data?.token;
+
+  return (
+    <DashboardShell title="Token Intelligence">
+      <main className="min-h-screen p-4 md:p-6">
+      <div className="mx-auto max-w-[1500px] space-y-5">
+        <header className="terminal-panel p-5">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-terminal-success">
+                Token Intelligence
+              </p>
+              <h1 className="mt-1 text-2xl font-bold text-white">
+                {token ? `${token.symbol} · ${token.name}` : 'Solana Token'}
+              </h1>
+              <p className="mt-1 max-w-2xl break-all font-mono text-xs text-terminal-muted">
+                {mint}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Link href="/analytics/discovery" className="terminal-button-secondary text-xs">
+                Discovery
+              </Link>
+              <Link href="/" className="terminal-button-primary text-xs">
+                Monitor Live
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        {error && (
+          <div className="rounded-lg border border-terminal-danger/40 bg-terminal-danger/10 p-4 text-sm text-terminal-danger">
+            {error}
+          </div>
+        )}
+
+        {loading && (
+          <div className="terminal-panel py-16 text-center text-sm text-terminal-muted">
+            Loading verified token and pool metrics...
+          </div>
+        )}
+
+        {!loading && token && (
+          <>
+            <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
+              {[
+                ['Price USD', formatUsd(token.priceUsd)],
+                ['Market Cap', formatUsd(token.marketCapUsd)],
+                ['FDV', formatUsd(token.fdvUsd)],
+                ['Liquidity', formatUsd(token.totalReserveInUsd)],
+                ['24h Volume', formatUsd(token.volume24hUsd)],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="terminal-panel p-4">
+                  <div className="text-[11px] uppercase tracking-wider text-terminal-muted">
+                    {label}
+                  </div>
+                  <div className="mt-1 font-mono text-base font-bold text-white">
+                    {value}
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="terminal-panel p-4 lg:col-span-2">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-bold text-white">12h Hourly OHLCV</h2>
+                  <span className="text-xs text-terminal-muted">
+                    Primary pool · close/volume unavailable if omitted
+                  </span>
+                </div>
+                {chart ? (
+                  <div className="mt-5 flex h-52 items-end gap-1 border-b border-terminal-border">
+                    {chart.map((bar) => (
+                      <div
+                        key={bar.index}
+                        title={`${bar.close}`}
+                        className="min-w-[8px] flex-1 rounded-t bg-terminal-success/70"
+                        style={{ height: `${bar.height}%` }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded border border-terminal-border p-8 text-center text-sm text-terminal-muted">
+                    12h OHLCV is unavailable for this token/pool sample.
+                  </div>
+                )}
+              </div>
+
+              <div className="terminal-panel p-4">
+                <h2 className="font-bold text-white">Flow &amp; Events</h2>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-terminal-muted">24h buys</dt>
+                    <dd className="font-mono text-terminal-success">
+                      {token.netFlow24h.buys}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-terminal-muted">24h sells</dt>
+                    <dd className="font-mono text-terminal-danger">
+                      {token.netFlow24h.sells}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-terminal-muted">Sentiment</dt>
+                    <dd className="text-terminal-text">{token.netFlow24h.sentiment}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-terminal-muted">New pool alert</dt>
+                    <dd>{token.migration.hasNewPoolAlert ? 'Yes' : 'No'}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-terminal-muted">Migration</dt>
+                    <dd>{token.migration.hasLiquidityMigration ? 'Detected' : 'Not detected'}</dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+
+            <section className="terminal-panel overflow-x-auto">
+              <h2 className="p-4 font-bold text-white">Cross-pool liquidity</h2>
+              {token.pools.length > 0 ? (
+                <table className="w-full min-w-[800px] text-left text-sm">
+                  <thead className="border-y border-terminal-border text-[11px] uppercase tracking-wider text-terminal-muted">
+                    <tr>
+                      <th className="p-3">DEX / Pool</th>
+                      <th className="p-3">Reserve</th>
+                      <th className="p-3">24h Volume</th>
+                      <th className="p-3">24h Change</th>
+                      <th className="p-3">Buys / Sells</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {token.pools.map((pool) => (
+                      <tr key={pool.poolAddress} className="border-b border-terminal-border/50">
+                        <td className="p-3">
+                          <a
+                            href={pool.geckoTerminalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-terminal-success"
+                          >
+                            {pool.dexName} ↗
+                          </a>
+                          <div className="mt-1 max-w-[220px] truncate font-mono text-[11px] text-terminal-muted">
+                            {pool.poolName}
+                          </div>
+                        </td>
+                        <td className="p-3 font-mono">{formatUsd(pool.reserveInUsd)}</td>
+                        <td className="p-3 font-mono">{formatUsd(pool.volume24hUsd)}</td>
+                        <td className="p-3 font-mono">
+                          {Number.isFinite(pool.priceChange24hPct)
+                            ? `${pool.priceChange24hPct.toFixed(2)}%`
+                            : 'N/A'}
+                        </td>
+                        <td className="p-3 font-mono">
+                          {pool.buys24h} / {pool.sells24h}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="p-8 text-center text-sm text-terminal-muted">
+                  No indexed DEX pools were returned for this mint.
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {data?.meta && (
+          <footer className="flex flex-wrap justify-between gap-2 text-xs text-terminal-muted">
+            <span>
+              Source: {data.meta.source} · Updated{' '}
+              {new Date(data.meta.generatedAt).toLocaleString()}
+            </span>
+            <span>Coverage: {data.meta.coverage}</span>
+            <span>Market &amp; Onchain Data powered by CoinGecko API</span>
+          </footer>
+        )}
+      </div>
+      </main>
+    </DashboardShell>
+  );
+}

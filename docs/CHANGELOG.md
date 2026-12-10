@@ -1,5 +1,41 @@
 # Changelog - Token Monitor Optimization
 
+## [1.1.0] - 2026-12-10
+
+### v3 Dashboard Shell
+- Added dark fintech sidebar, global search, header sign-in, and responsive dashboard navigation
+- Added the sign-in modal with honest provider availability states
+- Added tokenized stock, divergence, and after-hours routes
+- Added guest watchlist and account dashboard routes
+- Added `/reports` no-fabrication fallback until a validated report snapshot exists
+
+### Hackathon P0 Foundation
+- Added `/analytics` market intelligence landing page
+- Added `/analytics/discovery` with real onchain discovery candidates and filters
+- Added `/tokens/:mint` token detail foundation with 12-hour OHLCV and pool/liquidity data
+- Added discovery and token intelligence server API routes
+- Added `IMPLEMENTATION_STATUS.md` for F01–F22 feature tracking
+
+### Added
+- **Long-Tail Accumulation Radar**
+  - Early Solana pool discovery across new and trending pools
+  - Buy pressure, volume acceleration, price drift, and liquidity safety scoring
+  - Strict signal and evaluated-candidate views
+  - Direct actions to monitor live, audit pools, open GeckoTerminal, and swap through Jupiter
+- **Wallet & Token Radar**
+  - Phantom, Solflare, Backpack, and read-only wallet support
+  - Wallet-free demo mode and direct Solana token mint audit
+  - Liquidity, slippage, pool migration, CoinGecko listing, and 24-hour net-flow analysis
+- **CoinGecko server integration**
+  - CoinGecko Pro/Demo and GeckoTerminal fallback data sources
+  - Server-side API keys, bounded caching, refresh controls, and API error handling
+  - Unit coverage for accumulation scoring and wallet audit calculations
+
+### Improved
+- Unified navigation for Live Monitor, Early Radar, and Wallet & Token Radar
+- Responsive wallet/token controls and keyboard focus states
+- Public and server-side Solana RPC environment configuration
+
 ## [2.0.0] - 2025-12-21
 
 ### 🚀 Major Performance Improvements

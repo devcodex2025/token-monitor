@@ -10,6 +10,7 @@ import TransactionFeed from '@/components/TransactionFeed';
 import StatusBar from '@/components/StatusBar';
 import EarlyRadar from '@/components/EarlyRadar';
 import WalletRadar from '@/components/WalletRadar';
+import SignInModal from '@/components/SignInModal';
 import { RateLimitInfo, Transaction, TokenMonitorConfig } from '@/types';
 import { 
   TRANSACTION_TYPES, 
@@ -34,6 +35,7 @@ export default function Home() {
   const [isDemoWalletMode, setIsDemoWalletMode] = useState(false);
   const [pendingWalletTabSwitch, setPendingWalletTabSwitch] = useState(false);
   const [auditTokenAddress, setAuditTokenAddress] = useState<string | null>(null);
+  const [signInOpen, setSignInOpen] = useState(false);
 
   const [config, setConfig] = useState<TokenMonitorConfig>({
     tokenAddress: '',
@@ -609,6 +611,19 @@ export default function Home() {
     }
   }, [connected, publicKey, pendingWalletTabSwitch]);
 
+  useEffect(() => {
+    const syncTabFromHash = () => {
+      if (window.location.hash === '#early-radar') {
+        setActiveTab('early-radar');
+      } else if (window.location.hash === '#wallet-radar') {
+        setActiveTab('wallet-radar');
+      }
+    };
+    syncTabFromHash();
+    window.addEventListener('hashchange', syncTabFromHash);
+    return () => window.removeEventListener('hashchange', syncTabFromHash);
+  }, []);
+
   const handleConnectWalletClick = () => {
     if (connected && publicKey) {
       setIsDemoWalletMode(false);
@@ -691,7 +706,15 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-terminal-panel border border-terminal-border text-xs font-medium text-terminal-muted transition-colors duration-300">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSignInOpen(true)}
+              className="rounded-md border border-[#1d64a8] bg-[#153861] px-3 py-2 text-xs font-semibold text-[#79bfff]"
+            >
+              Sign In
+            </button>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-terminal-panel border border-terminal-border text-xs font-medium text-terminal-muted transition-colors duration-300">
             <span className="relative flex h-2 w-2">
               <span
                 className={`absolute inline-flex h-full w-full rounded-full opacity-75 transition-all duration-500 ${
@@ -721,11 +744,16 @@ export default function Home() {
                     ? 'System ready to start'
                     : 'System Offline'}
             </span>
+            </div>
           </div>
         </div>
 
         {/* Interactive Wallet & Token Audit Banner (Feature 2 Trigger) */}
-        <div className="terminal-panel p-4 md:p-5 border-terminal-success/30 bg-gradient-to-r from-terminal-panel via-terminal-panel to-terminal-success/5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <section
+          id="wallet-radar"
+          aria-labelledby="wallet-audit-heading"
+          className="terminal-panel p-4 md:p-5 border-terminal-success/30 bg-gradient-to-r from-terminal-panel via-terminal-panel to-terminal-success/5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
+        >
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-terminal-success/15 text-terminal-success border border-terminal-success/30">
@@ -737,7 +765,7 @@ export default function Home() {
                 </span>
               )}
             </div>
-            <p className="text-sm md:text-base font-medium text-white">
+            <p id="wallet-audit-heading" className="text-sm md:text-base font-medium text-white">
               Want to check tokens in your wallet — or any single token without a wallet — for liquidity risks &amp; new pools?
             </p>
             <p className="text-xs text-terminal-muted">
@@ -771,12 +799,18 @@ export default function Home() {
               Try Demo Wallet
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-terminal-border/60 pb-3">
+        <div
+          role="tablist"
+          aria-label="Application sections"
+          className="flex flex-wrap items-center gap-2 border-b border-terminal-border/60 pb-3"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'live'}
             onClick={() => setActiveTab('live')}
             className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
               activeTab === 'live'
@@ -789,6 +823,8 @@ export default function Home() {
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'early-radar'}
             onClick={() => setActiveTab('early-radar')}
             className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
               activeTab === 'early-radar'
@@ -804,6 +840,8 @@ export default function Home() {
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'wallet-radar'}
             onClick={() => setActiveTab('wallet-radar')}
             className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
               activeTab === 'wallet-radar'
@@ -819,6 +857,12 @@ export default function Home() {
               <span className="h-2 w-2 rounded-full bg-emerald-300" />
             )}
           </button>
+          <a
+            href="/analytics"
+            className="px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-white"
+          >
+            Analytics
+          </a>
         </div>
 
         {activeTab === 'early-radar' ? (
@@ -1145,6 +1189,7 @@ export default function Home() {
           </div>
         </footer>
       </div>
+      <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
     </main>
   );
 }

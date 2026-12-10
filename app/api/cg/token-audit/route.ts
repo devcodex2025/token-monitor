@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const tokenAddress = String(body?.tokenAddress || '').trim();
+    const simulatedPositionUsd = Number(body?.simulatedPositionUsd ?? 500);
 
     if (!tokenAddress) {
       return NextResponse.json(
@@ -25,7 +26,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const simulatedPositionUsd = Number(body?.simulatedPositionUsd ?? 500);
+    if (
+      !Number.isFinite(simulatedPositionUsd) ||
+      simulatedPositionUsd < 0 ||
+      simulatedPositionUsd > 10_000_000
+    ) {
+      return NextResponse.json(
+        { error: 'Test trade size must be between $0 and $10,000,000' },
+        { status: 400 }
+      );
+    }
     const previousSnapshot: WalletSnapshotMap =
       body?.previousSnapshot && typeof body.previousSnapshot === 'object'
         ? body.previousSnapshot

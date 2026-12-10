@@ -24,6 +24,24 @@ A real-time transaction tracker for Solana tokens, powered by **Helius Webhooks*
   - 🖥️ **Web Dashboard**: Cyberpunk-styled UI with sound alerts and animations
   - 📟 **CLI Mode**: Lightweight terminal interface
 - **Data Source**: Powered by [Helius Webhooks](https://docs.helius.dev/webhooks-and-websockets/webhooks)
+- **Early Radar**: CoinGecko-powered Solana pool scoring for early accumulation signals, volume acceleration, buy pressure, and low price drift
+- **Wallet & Token Radar**: Wallet or single-token liquidity audits, cross-DEX pool migration alerts, slippage risk, 24-hour net flow, and Jupiter actions
+- **Wallet-free demo**: A built-in demo wallet and direct mint-address audit allow the full feature set to be tested without installing a browser wallet
+
+> Detailed feature specifications are available in [docs/coingecko-update/FEATURES.md](docs/coingecko-update/FEATURES.md).
+
+### Hackathon analytics routes
+
+- `/analytics` — covered Solana market analytics shell
+- `/analytics/discovery` — real new/trending pool discovery table
+- `/tokens/:mint` — token overview, primary-pool OHLCV, pool liquidity, and 24h flow
+- `/api/analytics/discovery` — discovery JSON endpoint
+- `/api/cg/token-intelligence/:mint` — token intelligence JSON endpoint
+- `/analytics/stocks` — tokenized assets UI with verified-mapping and unavailable-feed states
+- `/analytics/stocks/divergence` — equity divergence state and methodology
+- `/analytics/stocks/after-hours` — after-hours research availability state
+- `/watchlist` — guest/local watchlist fallback
+- `/account` — personal dashboard shell
 
 
 ## 🎥 Introduction to Token Monitor web application
