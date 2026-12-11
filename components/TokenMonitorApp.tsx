@@ -932,7 +932,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               )}
             </div>
             <p id="wallet-audit-heading" className="text-sm md:text-base font-medium text-white">
-              Want to check tokens in your wallet — or any single token without a wallet — for liquidity risks &amp; new pools?
+              Want to check wallet balances, trades, transfers and PnL — or audit any token for liquidity risks &amp; new pools?
             </p>
             <p className="text-xs text-terminal-muted">
               Supports Phantom, Solflare &amp; Backpack, read-only wallet addresses, demo mode, or direct token mint audit.

@@ -140,6 +140,48 @@ settings, alerts and activity events.
 
 ## Existing modules
 
+### CoinGecko Solana wallet profile
+
+**Status:** Implemented API integration; provider-plan availability is
+explicitly reported.
+
+User-facing route:
+
+- `Wallet & Token Radar` — public wallet address, connected wallet or demo
+  wallet in the wallet mode.
+
+UI views:
+
+- Liquidity Overview
+- Balances
+- Trades
+- Transfers
+- PnL
+
+Backend route:
+
+- `POST /api/cg/wallet-profile`
+
+Provider endpoints:
+
+- `GET /onchain/wallets/{address}/balances?networks=solana`
+- `GET /onchain/networks/solana/wallets/{address}/trades`
+- `GET /onchain/networks/solana/wallets/{address}/transfers`
+- `GET /onchain/wallets/{address}/pnl?networks=solana`
+
+Data behavior:
+
+- Balances use USD value, full-precision balance fallback and 10-second refresh
+  cadence.
+- Trades and transfers use no cache and cursor pagination.
+- PnL provides total/per-token realized and unrealized profit and loss,
+  average execution prices and buy/sell counts.
+- Native SOL transfers are not included by the documented transfer endpoint.
+- Every endpoint independently reports unavailable, plan, authentication or
+  rate-limit states.
+- This functionality is available only with a CoinGecko API plan that includes
+  wallet endpoints (Analyst or higher according to provider plan metadata).
+
 ### UI/UX specification
 
 - Canonical interface specification:

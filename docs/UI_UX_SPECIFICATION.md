@@ -230,6 +230,31 @@ Early Radar presents discovery candidates and evaluated signal quality.
 - Keep a heuristic score labeled as heuristic until a statistically validated
   methodology exists.
 
+### CoinGecko wallet profile
+
+Wallet scans include five views:
+
+- **Liquidity Overview** — existing SPL and Token-2022 holding/risk audit.
+- **Balances** — Solana token holdings, full precision/raw balance fallback,
+  USD price, 24-hour price change and matching USD value.
+- **Trades** — recent Solana swaps with DEX, kind, USD volume, execution time
+  and transaction hash.
+- **Transfers** — incoming and outgoing token transfers with amount, direction,
+  counterparties and transaction hash.
+- **PnL** — total and per-token realized/unrealized PnL, average buy/sell
+  prices, trade counts and total buy/sell USD.
+
+The profile requests the Solana network explicitly and treats balances/PnL
+and trades/transfers as separate provider calls. These endpoints are
+provider-plan dependent. An unavailable endpoint must show its exact missing
+dependency and must not block other wallet-profile views.
+
+- Balances refresh at a 10-second server cache cadence.
+- PnL uses a bounded server cache.
+- Trades and transfers are requested without caching and use cursor pagination.
+- Native SOL is not included in the documented token-transfer endpoint and must
+  remain an explicit limitation.
+
 ## 8. Analytics and discovery
 
 ### Discovery table

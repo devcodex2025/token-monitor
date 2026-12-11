@@ -340,3 +340,124 @@ export interface WalletAuditResponse {
     dataSource: 'coingecko-pro' | 'coingecko-demo' | 'geckoterminal-public';
   };
 }
+
+export interface WalletBalanceItem {
+  network: string;
+  address: string;
+  tokenType: string;
+  name: string | null;
+  symbol: string | null;
+  decimals: number | null;
+  coingeckoCoinId: string | null;
+  balanceRaw: string;
+  balance: string | null;
+  priceUsd: string | null;
+  valueUsd: string | null;
+  h24PriceChangePercentage: string | null;
+  totalReserveInUsd: string | null;
+}
+
+export interface WalletBalancesResponse {
+  walletAddress: string;
+  totalValueUsd: string | null;
+  totalHoldings: number;
+  networks: Array<{
+    network: string;
+    valueUsd: string | null;
+    holdings: number;
+    lastUpdatedAt: string | null;
+  }>;
+  balances: WalletBalanceItem[];
+  meta: {
+    cached: boolean;
+    generatedAt: number;
+  };
+}
+
+export interface WalletTradeItem {
+  id: string;
+  poolAddress: string;
+  poolDex: string;
+  blockNumber: number | null;
+  blockTimestamp: string | null;
+  txHash: string;
+  txFromAddress: string;
+  kind: 'buy' | 'sell' | string;
+  fromTokenAddress: string;
+  toTokenAddress: string;
+  fromTokenAmount: string | null;
+  toTokenAmount: string | null;
+  priceFromUsd: string | null;
+  priceToUsd: string | null;
+  volumeUsd: string | null;
+  isAnomalous: boolean;
+}
+
+export interface WalletTransferItem {
+  id: string;
+  blockNumber: number | null;
+  txHash: string;
+  direction: 'in' | 'out' | string;
+  tokenAddress: string;
+  amountRaw: string;
+  amount: string | null;
+  blockTimestamp: string | null;
+  fromAddress: string;
+  toAddress: string;
+  name: string | null;
+  symbol: string | null;
+  decimals: number | null;
+}
+
+export interface WalletPnlTokenItem {
+  network: string;
+  address: string;
+  name: string | null;
+  symbol: string | null;
+  decimals: number | null;
+  realizedPnlUsd: string | null;
+  unrealizedPnlUsd: string | null;
+  averageBuyPriceUsd: string | null;
+  averageSellPriceUsd: string | null;
+  totalBuyCount: number;
+  totalSellCount: number;
+  totalBuyTokenAmount: string | null;
+  totalSellTokenAmount: string | null;
+  totalBuyUsd: string | null;
+  totalSellUsd: string | null;
+}
+
+export interface WalletProfileEndpointState<T> {
+  data: T | null;
+  status: 'ready' | 'unavailable';
+  error: string | null;
+  httpStatus: number | null;
+}
+
+export interface WalletProfileResponse {
+  walletAddress: string;
+  isDemo: boolean;
+  dataSource: 'coingecko-pro' | 'coingecko-demo';
+  generatedAt: number;
+  balances: WalletProfileEndpointState<WalletBalancesResponse>;
+  trades: WalletProfileEndpointState<{
+    trades: WalletTradeItem[];
+    nextCursor: string | null;
+  }>;
+  transfers: WalletProfileEndpointState<{
+    transfers: WalletTransferItem[];
+    nextCursor: string | null;
+  }>;
+  pnl: WalletProfileEndpointState<{
+    totalRealizedPnlUsd: string | null;
+    totalUnrealizedPnlUsd: string | null;
+    totalTokens: number;
+    networks: Array<{
+      network: string;
+      realizedPnlUsd: string | null;
+      unrealizedPnlUsd: string | null;
+      tokens: number;
+    }>;
+    tokenStats: WalletPnlTokenItem[];
+  }>;
+}

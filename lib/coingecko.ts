@@ -338,3 +338,85 @@ export async function fetchSimpleTokenPricesSolana(
 
   return merged;
 }
+
+export async function fetchSolanaWalletBalances(
+  walletAddress: string,
+  bypassCache = false
+): Promise<{ data: unknown }> {
+  const cfg = resolveCoinGeckoConfig();
+  if (cfg.dataSource === 'geckoterminal-public') {
+    throw Object.assign(new Error('CoinGecko Analyst-plan wallet endpoints require an API key'), {
+      status: 401,
+    });
+  }
+  const url = `${cfg.onchainBaseUrl}/wallets/${encodeURIComponent(walletAddress)}/balances?networks=solana&sort=value_usd_desc&per_page=100`;
+  const { data } = await fetchJsonWithCache<{ data: unknown }>(
+    `cg:${cfg.dataSource}:wallet_balances:${walletAddress}`,
+    url,
+    cfg.headers,
+    10 * 1000,
+    bypassCache
+  );
+  return data;
+}
+
+export async function fetchSolanaWalletTrades(
+  walletAddress: string,
+  cursor?: string
+): Promise<{ data: unknown }> {
+  const cfg = resolveCoinGeckoConfig();
+  if (cfg.dataSource === 'geckoterminal-public') {
+    throw Object.assign(new Error('CoinGecko Analyst-plan wallet endpoints require an API key'), {
+      status: 401,
+    });
+  }
+  const params = new URLSearchParams({ per_page: '100' });
+  if (cursor) params.set('cursor', cursor);
+  const url = `${cfg.onchainBaseUrl}/networks/solana/wallets/${encodeURIComponent(walletAddress)}/trades?${params.toString()}`;
+  const response = await axios.get<{ data: unknown }>(url, {
+    headers: cfg.headers,
+    timeout: 15000,
+  });
+  return response.data;
+}
+
+export async function fetchSolanaWalletTransfers(
+  walletAddress: string,
+  cursor?: string
+): Promise<{ data: unknown }> {
+  const cfg = resolveCoinGeckoConfig();
+  if (cfg.dataSource === 'geckoterminal-public') {
+    throw Object.assign(new Error('CoinGecko Analyst-plan wallet endpoints require an API key'), {
+      status: 401,
+    });
+  }
+  const params = new URLSearchParams({ per_page: '100' });
+  if (cursor) params.set('cursor', cursor);
+  const url = `${cfg.onchainBaseUrl}/networks/solana/wallets/${encodeURIComponent(walletAddress)}/transfers?${params.toString()}`;
+  const response = await axios.get<{ data: unknown }>(url, {
+    headers: cfg.headers,
+    timeout: 15000,
+  });
+  return response.data;
+}
+
+export async function fetchSolanaWalletPnl(
+  walletAddress: string,
+  bypassCache = false
+): Promise<{ data: unknown }> {
+  const cfg = resolveCoinGeckoConfig();
+  if (cfg.dataSource === 'geckoterminal-public') {
+    throw Object.assign(new Error('CoinGecko Analyst-plan wallet endpoints require an API key'), {
+      status: 401,
+    });
+  }
+  const url = `${cfg.onchainBaseUrl}/wallets/${encodeURIComponent(walletAddress)}/pnl?networks=solana&sort=realized_pnl_usd_desc&per_page=300`;
+  const { data } = await fetchJsonWithCache<{ data: unknown }>(
+    `cg:${cfg.dataSource}:wallet_pnl:${walletAddress}`,
+    url,
+    cfg.headers,
+    60 * 1000,
+    bypassCache
+  );
+  return data;
+}

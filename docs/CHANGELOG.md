@@ -2,6 +2,14 @@
 
 ## [1.1.0] - 2026-12-10
 
+### Wallet Data by CoinGecko
+- Added a Solana wallet profile for balances, trades, transfers and PnL.
+- Added provider-backed USD holdings, 24-hour balance changes and realized/
+  unrealized PnL views.
+- Added uncached trade/transfer retrieval with cursor pagination.
+- Added explicit unavailable states for missing Analyst-plan wallet access.
+- Documented native-SOL transfer coverage limitations.
+
 ### v3 Dashboard Shell
 - Added authenticated Demo Portfolio System with stock/crypto paper trading, SQLite ledger, market/limit/stop/take-profit orders, history, analytics, resets and CSV exports
 - Added `/stocks` Tokenized Stocks module with live xStocks discovery, market data, individual assets, issuers, listings, analytics, comparison and watchlist integration

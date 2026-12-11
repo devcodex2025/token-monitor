@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   SlippageRiskLevel,
   WalletAuditResponse,
+  WalletProfileResponse,
   WalletSnapshotMap,
   WalletTokenAuditItem,
 } from '@/types/coingecko';
@@ -22,6 +23,7 @@ interface WalletRadarProps {
 
 type SortKey = 'risk' | 'value' | 'liquidity' | 'netflow';
 type AuditMode = 'token' | 'wallet';
+type WalletDataTab = 'overview' | 'balances' | 'trades' | 'transfers' | 'pnl';
 
 const SNAPSHOT_STORAGE_PREFIX = 'walletAuditSnapshot:';
 const SAMPLE_TOKENS = [
@@ -73,6 +75,20 @@ function formatAmount(amount: number): string {
   if (amount >= 1_000) return amount.toLocaleString('en-US', { maximumFractionDigits: 2 });
   if (amount >= 1) return amount.toLocaleString('en-US', { maximumFractionDigits: 4 });
   return amount.toLocaleString('en-US', { maximumFractionDigits: 6 });
+}
+
+function formatUsdString(value: string | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return '—';
+  const absolute = Math.abs(parsed);
+  const formatted =
+    absolute >= 1_000_000
+      ? `$${(absolute / 1_000_000).toFixed(2)}M`
+      : absolute >= 1_000
+        ? `$${(absolute / 1_000).toFixed(2)}K`
+        : `$${absolute.toFixed(2)}`;
+  return parsed < 0 ? `-${formatted}` : formatted;
 }
 
 function getSlippageBadge(risk: SlippageRiskLevel) {
@@ -128,6 +144,11 @@ export default function WalletRadar({
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('risk');
   const [hideUnindexed, setHideUnindexed] = useState(false);
+  const [walletDataTab, setWalletDataTab] =
+    useState<WalletDataTab>('overview');
+  const [walletProfile, setWalletProfile] =
+    useState<WalletProfileResponse | null>(null);
+  const [walletProfileLoading, setWalletProfileLoading] = useState(false);
 
   // A manually pasted read-only address is an explicit user choice and must
   // take precedence over an already connected wallet.
@@ -299,6 +320,70 @@ export default function WalletRadar({
     runTokenAuditRequest,
   ]);
 
+  useEffect(() => {
+    if (auditMode !== 'wallet' || (!isDemoMode && !effectiveWalletAddress)) {
+      setWalletProfile(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setWalletProfileLoading(true);
+    fetch('/api/cg/wallet-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        demo: isDemoMode,
+        walletAddress: isDemoMode ? undefined : effectiveWalletAddress,
+      }),
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        const payload = (await response.json()) as
+          WalletProfileResponse & { error?: string };
+        if (!response.ok) {
+          throw new Error(payload.error || 'Unable to load CoinGecko wallet data');
+        }
+        setWalletProfile(payload);
+      })
+      .catch((fetchError) => {
+        if (fetchError instanceof DOMException && fetchError.name === 'AbortError') return;
+        setWalletProfile({
+          walletAddress: isDemoMode ? 'demo' : effectiveWalletAddress || '',
+          isDemo: isDemoMode,
+          dataSource: 'coingecko-pro',
+          generatedAt: Date.now(),
+          balances: {
+            data: null,
+            status: 'unavailable',
+            error: fetchError instanceof Error ? fetchError.message : 'Unable to load balances',
+            httpStatus: null,
+          },
+          trades: {
+            data: null,
+            status: 'unavailable',
+            error: fetchError instanceof Error ? fetchError.message : 'Unable to load trades',
+            httpStatus: null,
+          },
+          transfers: {
+            data: null,
+            status: 'unavailable',
+            error: fetchError instanceof Error ? fetchError.message : 'Unable to load transfers',
+            httpStatus: null,
+          },
+          pnl: {
+            data: null,
+            status: 'unavailable',
+            error: fetchError instanceof Error ? fetchError.message : 'Unable to load PnL',
+            httpStatus: null,
+          },
+        });
+      })
+      .finally(() => setWalletProfileLoading(false));
+
+    return () => controller.abort();
+  }, [auditMode, isDemoMode, effectiveWalletAddress]);
+
   const handleManualWalletSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = manualWalletInput.trim();
@@ -417,7 +502,7 @@ export default function WalletRadar({
               )}
             </div>
             <p className="text-xs text-terminal-muted mt-1">
-              Check liquidity depth, slippage risk, cross-DEX pool migration, CoinGecko listing status, and 24h net flow — either for your whole wallet or any single token without a wallet.
+              Check liquidity depth, slippage risk, cross-DEX pool migration, CoinGecko listing status, 24h net flow, balances, trades, transfers, and realized/unrealized PnL — either for your whole wallet or any single token without a wallet.
             </p>
           </div>
 
@@ -672,6 +757,41 @@ export default function WalletRadar({
         </div>
       )}
 
+      {auditMode === 'wallet' && hasActiveWalletTarget && (
+        <div className="px-4 pt-3 border-b border-terminal-border/60 bg-terminal-bg/20">
+          <div
+            role="tablist"
+            aria-label="Wallet data views"
+            className="flex gap-1 overflow-x-auto"
+          >
+            {(
+              [
+                ['overview', 'Liquidity Overview'],
+                ['balances', 'Balances'],
+                ['trades', 'Trades'],
+                ['transfers', 'Transfers'],
+                ['pnl', 'PnL'],
+              ] as Array<[WalletDataTab, string]>
+            ).map(([tab, label]) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={walletDataTab === tab}
+                onClick={() => setWalletDataTab(tab)}
+                className={`whitespace-nowrap px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
+                  walletDataTab === tab
+                    ? 'border-terminal-success text-terminal-success'
+                    : 'border-transparent text-terminal-muted hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Body */}
       <div className="p-4 space-y-3">
         {error && (
@@ -824,13 +944,232 @@ export default function WalletRadar({
           </div>
         )}
 
-        {!isLoading && audit && (hasActiveWalletTarget || hasActiveTokenTarget) && sortedTokens.length === 0 && (
+        {!isLoading && walletDataTab === 'overview' && audit && (hasActiveWalletTarget || hasActiveTokenTarget) && sortedTokens.length === 0 && (
           <div className="py-12 text-center text-sm text-terminal-muted">
             No matching SPL tokens found.
           </div>
         )}
 
         {!isLoading &&
+          auditMode === 'wallet' &&
+          walletDataTab !== 'overview' &&
+          hasActiveWalletTarget &&
+          (() => {
+            const endpoint =
+              walletDataTab === 'balances'
+                ? walletProfile?.balances
+                : walletDataTab === 'trades'
+                  ? walletProfile?.trades
+                  : walletDataTab === 'transfers'
+                    ? walletProfile?.transfers
+                    : walletProfile?.pnl;
+
+            if (walletProfileLoading) {
+              return (
+                <div className="py-10 text-center text-xs text-terminal-muted">
+                  Loading CoinGecko Solana wallet {walletDataTab}...
+                </div>
+              );
+            }
+            if (!endpoint) {
+              return (
+                <div className="py-10 text-center text-xs text-terminal-muted">
+                  CoinGecko wallet data is not loaded yet.
+                </div>
+              );
+            }
+            if (endpoint.status === 'unavailable') {
+              return (
+                <div className="rounded-lg border border-terminal-warning/30 bg-terminal-warning/10 p-4">
+                  <div className="text-sm font-semibold text-terminal-warning">
+                    {walletDataTab.charAt(0).toUpperCase() + walletDataTab.slice(1)} unavailable
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-terminal-muted">
+                    {endpoint.error}
+                  </p>
+                  <p className="mt-2 text-[11px] text-terminal-muted">
+                    Native SOL balances and native SOL transfers are not covered by this endpoint.
+                  </p>
+                </div>
+              );
+            }
+
+            if (walletDataTab === 'balances' && walletProfile?.balances.data) {
+              const balances = walletProfile.balances.data;
+              return (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div className="terminal-panel p-3">
+                      <div className="text-[11px] text-terminal-muted">Total Value</div>
+                      <div className="mt-1 text-lg font-bold text-white">
+                        {formatUsdString(balances.totalValueUsd)}
+                      </div>
+                    </div>
+                    <div className="terminal-panel p-3">
+                      <div className="text-[11px] text-terminal-muted">Matching Holdings</div>
+                      <div className="mt-1 text-lg font-bold text-white">
+                        {balances.totalHoldings.toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
+                    <table className="w-full text-xs">
+                      <thead className="bg-terminal-panel text-terminal-muted">
+                        <tr>
+                          <th className="p-3 text-left">Token</th>
+                          <th className="p-3 text-right">Balance</th>
+                          <th className="p-3 text-right">Price</th>
+                          <th className="p-3 text-right">24h</th>
+                          <th className="p-3 text-right">USD Value</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {balances.balances.map((balance) => (
+                          <tr key={`${balance.network}:${balance.address}`} className="border-t border-terminal-border/50">
+                            <td className="p-3">
+                              <div className="font-semibold text-white">{balance.symbol || balance.name || shortenAddress(balance.address, 5)}</div>
+                              <div className="mt-0.5 max-w-[220px] truncate font-mono text-[10px] text-terminal-muted">{balance.address}</div>
+                            </td>
+                            <td className="p-3 text-right font-mono text-terminal-text">{balance.balance ?? balance.balanceRaw}</td>
+                            <td className="p-3 text-right font-mono">{formatUsdString(balance.priceUsd)}</td>
+                            <td className="p-3 text-right font-mono">
+                              {balance.h24PriceChangePercentage === null ? '—' : `${Number(balance.h24PriceChangePercentage).toFixed(2)}%`}
+                            </td>
+                            <td className="p-3 text-right font-mono font-semibold text-white">{formatUsdString(balance.valueUsd)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            }
+
+            if (walletDataTab === 'trades' && walletProfile?.trades.data) {
+              const trades = walletProfile.trades.data;
+              return (
+                <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
+                  <table className="w-full text-xs">
+                    <thead className="bg-terminal-panel text-terminal-muted">
+                      <tr>
+                        <th className="p-3 text-left">Time</th>
+                        <th className="p-3 text-left">DEX</th>
+                        <th className="p-3 text-left">Kind</th>
+                        <th className="p-3 text-right">Volume</th>
+                        <th className="p-3 text-left">Transaction</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trades.trades.map((trade) => (
+                        <tr key={trade.id} className="border-t border-terminal-border/50">
+                          <td className="p-3 whitespace-nowrap">{trade.blockTimestamp ? new Date(trade.blockTimestamp).toLocaleString() : '—'}</td>
+                          <td className="p-3">{trade.poolDex}</td>
+                          <td className={`p-3 font-semibold ${trade.kind === 'buy' ? 'text-terminal-success' : trade.kind === 'sell' ? 'text-terminal-danger' : 'text-terminal-text'}`}>{trade.kind}</td>
+                          <td className="p-3 text-right font-mono">{formatUsdString(trade.volumeUsd)}</td>
+                          <td className="p-3 font-mono text-terminal-muted">{shortenAddress(trade.txHash, 6)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {trades.nextCursor && (
+                    <div className="border-t border-terminal-border/60 p-3 text-[11px] text-terminal-muted">
+                      More trades are available. Refresh to restart cursor pagination.
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (walletDataTab === 'transfers' && walletProfile?.transfers.data) {
+              const transfers = walletProfile.transfers.data;
+              return (
+                <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
+                  <table className="w-full text-xs">
+                    <thead className="bg-terminal-panel text-terminal-muted">
+                      <tr>
+                        <th className="p-3 text-left">Time</th>
+                        <th className="p-3 text-left">Direction</th>
+                        <th className="p-3 text-left">Token</th>
+                        <th className="p-3 text-right">Amount</th>
+                        <th className="p-3 text-left">Counterparty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {transfers.transfers.map((transfer) => (
+                        <tr key={transfer.id} className="border-t border-terminal-border/50">
+                          <td className="p-3 whitespace-nowrap">{transfer.blockTimestamp ? new Date(transfer.blockTimestamp).toLocaleString() : '—'}</td>
+                          <td className={`p-3 font-semibold ${transfer.direction === 'in' ? 'text-terminal-success' : 'text-terminal-danger'}`}>{transfer.direction}</td>
+                          <td className="p-3">{transfer.symbol || transfer.name || shortenAddress(transfer.tokenAddress, 5)}</td>
+                          <td className="p-3 text-right font-mono">{transfer.amount ?? transfer.amountRaw}</td>
+                          <td className="p-3 font-mono text-terminal-muted">{shortenAddress(transfer.direction === 'in' ? transfer.fromAddress : transfer.toAddress, 5)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {transfers.nextCursor && (
+                    <div className="border-t border-terminal-border/60 p-3 text-[11px] text-terminal-muted">
+                      More transfers are available. Refresh to restart cursor pagination.
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (walletDataTab === 'pnl' && walletProfile?.pnl.data) {
+              const pnl = walletProfile.pnl.data;
+              return (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div className="terminal-panel p-3">
+                      <div className="text-[11px] text-terminal-muted">Realized PnL</div>
+                      <div className="mt-1 text-lg font-bold text-white">{formatUsdString(pnl.totalRealizedPnlUsd)}</div>
+                    </div>
+                    <div className="terminal-panel p-3">
+                      <div className="text-[11px] text-terminal-muted">Unrealized PnL</div>
+                      <div className="mt-1 text-lg font-bold text-white">{formatUsdString(pnl.totalUnrealizedPnlUsd)}</div>
+                    </div>
+                    <div className="terminal-panel p-3">
+                      <div className="text-[11px] text-terminal-muted">Traded Tokens</div>
+                      <div className="mt-1 text-lg font-bold text-white">{pnl.totalTokens}</div>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
+                    <table className="w-full text-xs">
+                      <thead className="bg-terminal-panel text-terminal-muted">
+                        <tr>
+                          <th className="p-3 text-left">Token</th>
+                          <th className="p-3 text-right">Realized</th>
+                          <th className="p-3 text-right">Unrealized</th>
+                          <th className="p-3 text-right">Avg Buy</th>
+                          <th className="p-3 text-right">Avg Sell</th>
+                          <th className="p-3 text-right">Buys / Sells</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pnl.tokenStats.map((token) => (
+                          <tr key={`${token.network}:${token.address}`} className="border-t border-terminal-border/50">
+                            <td className="p-3">
+                              <div className="font-semibold text-white">{token.symbol || token.name || shortenAddress(token.address, 5)}</div>
+                              <div className="mt-0.5 font-mono text-[10px] text-terminal-muted">{token.address}</div>
+                            </td>
+                            <td className="p-3 text-right font-mono">{formatUsdString(token.realizedPnlUsd)}</td>
+                            <td className="p-3 text-right font-mono">{formatUsdString(token.unrealizedPnlUsd)}</td>
+                            <td className="p-3 text-right font-mono">{formatUsdString(token.averageBuyPriceUsd)}</td>
+                            <td className="p-3 text-right font-mono">{formatUsdString(token.averageSellPriceUsd)}</td>
+                            <td className="p-3 text-right font-mono">{token.totalBuyCount} / {token.totalSellCount}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            }
+            return null;
+          })()}
+
+        {!isLoading &&
+          walletDataTab === 'overview' &&
           (hasActiveWalletTarget || hasActiveTokenTarget) &&
           sortedTokens.map((token) => {
             const slippage = getSlippageBadge(token.slippageRisk);
