@@ -140,6 +140,13 @@ settings, alerts and activity events.
 
 ## Existing modules
 
+### UI/UX specification
+
+- Canonical interface specification:
+  [UI_UX_SPECIFICATION.md](UI_UX_SPECIFICATION.md).
+- Covers application shell, navigation, visual system, responsive behavior,
+  accessibility, data states and provider-unavailable states.
+
 ### Tokenized Stocks
 
 - `/stocks`
