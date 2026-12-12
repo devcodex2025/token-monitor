@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { getPortfolioById } from '@/lib/portfolioDb';
 import { canonicalMintAddress, getPortfolioQuote } from '@/lib/portfolioQuotes';
-import { discoverTokenizedStocks } from '@/lib/tokenizedStocks';
+import { checkPortfolioAsset } from '@/lib/portfolioAssets';
+import { priceUnitsToUsdString } from '@/lib/portfolioAccounting';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,30 +28,11 @@ export async function POST(
       { status: 400 }
     );
   }
-  if (portfolio.portfolioType === 'crypto') {
-    const stockRegistry = await discoverTokenizedStocks();
-    if (
-      stockRegistry.assets.some((asset) => asset.mintAddress === mintAddress)
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            'Tokenized stock/ETF mint cannot be traded in the crypto demo portfolio',
-        },
-        { status: 400 }
-      );
-    }
-  } else {
-    const stockRegistry = await discoverTokenizedStocks();
-    if (!stockRegistry.assets.some((asset) => asset.mintAddress === mintAddress)) {
-      return NextResponse.json(
-        {
-          error:
-            'This mint is not currently in the verified tokenized-stock universe',
-        },
-        { status: 400 }
-      );
-    }
+  try {
+    const reason = await checkPortfolioAsset(portfolio.portfolioType, mintAddress);
+    if (reason) return NextResponse.json({ error: reason }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: 'Verified stock registry is unavailable; asset classification cannot be checked' }, { status: 503 });
   }
   const quote = await getPortfolioQuote(mintAddress);
   if (!quote) {
@@ -61,14 +43,16 @@ export async function POST(
   }
   if (quote.stale) {
     return NextResponse.json(
-      { error: 'Market quote is stale', stale: true, quote },
+      { error: 'Market quote is stale', stale: true, quoteTimestamp: quote.quoteTimestamp, dataSource: quote.dataSource, freshnessSeconds: quote.freshnessSeconds },
       { status: 503 }
     );
   }
   return NextResponse.json({
     quote: {
       ...quote,
-      priceUsdCents: quote.priceUsdCents.toString(),
+      priceUsdCents: quote.legacyPriceAccurate ? quote.priceUsdCents.toString() : null,
+      priceUsdUnits: quote.priceUsdUnits.toString(),
+      priceUsd: priceUnitsToUsdString(quote.priceUsdUnits),
       marketCapUsdCents: quote.marketCapUsdCents?.toString() || null,
       volume24hUsdCents: quote.volume24hUsdCents?.toString() || null,
       liquidityUsdCents: quote.liquidityUsdCents?.toString() || null,

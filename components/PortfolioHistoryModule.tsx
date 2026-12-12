@@ -11,7 +11,8 @@ interface PortfolioTrade {
   side: 'buy' | 'sell';
   orderType: 'market' | 'limit' | 'stop_loss' | 'take_profit';
   quantityUnits: string;
-  executionPriceCents: string;
+  executionPriceCents: string | null;
+  executionPriceUsd?: string;
   grossValueCents: string;
   tradingFeeCents: string;
   netValueCents: string;
@@ -170,7 +171,7 @@ export default function PortfolioHistoryModule({
                       </td>
                       <td className={`p-3 font-semibold ${trade.side === 'buy' ? 'text-[#63d7a0]' : 'text-[#f28f8f]'}`}>{trade.side.toUpperCase()}</td>
                       <td className="p-3 text-right font-mono text-[#aab8ca]">{quantity(trade.quantityUnits)}</td>
-                      <td className="p-3 text-right text-[#aab8ca]">{cents(trade.executionPriceCents)}</td>
+                      <td className="p-3 text-right text-[#aab8ca]">{trade.executionPriceUsd ? `$${trade.executionPriceUsd}` : cents(trade.executionPriceCents)}</td>
                       <td className="p-3 text-right text-[#aab8ca]">{cents(trade.grossValueCents)}</td>
                       <td className="p-3 text-right text-[#aab8ca]">{cents(trade.tradingFeeCents)}</td>
                       <td className="p-3 text-right text-white">{cents(trade.netValueCents)}</td>

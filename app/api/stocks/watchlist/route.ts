@@ -1,3 +1,4 @@
+import { personalOwner, withPersonalCookie } from '@/lib/personalOwner';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   addStockWatchlistItem,
@@ -8,21 +9,16 @@ import { discoverTokenizedStocks, getStockByMint } from '@/lib/tokenizedStocks';
 
 export const dynamic = 'force-dynamic';
 
-function guestId(request: NextRequest): string {
-  const headerId = request.headers.get('x-guest-watchlist-id')?.trim();
-  const cookieId = request.cookies.get('tm_stock_guest')?.value;
-  const id = headerId || cookieId || 'guest';
-  return id.slice(0, 128);
-}
-
 export async function GET(request: NextRequest) {
-  return NextResponse.json({
-    items: listStockWatchlistItems(guestId(request)),
-  });
+  const owner = await personalOwner(request);
+  return withPersonalCookie(NextResponse.json({
+    items: listStockWatchlistItems(owner.id),
+  }), owner.newCookie);
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const owner = await personalOwner(request);
     const body = await request.json();
     const mintAddress =
       typeof body?.mintAddress === 'string' ? body.mintAddress.trim() : '';
@@ -41,11 +37,11 @@ export async function POST(request: NextRequest) {
       );
     }
     const added = addStockWatchlistItem(
-      guestId(request),
+      owner.id,
       mintAddress,
       typeof body?.name === 'string' ? body.name.trim() : null
     );
-    return NextResponse.json({ added, item: asset });
+    return withPersonalCookie(NextResponse.json({ added, item: asset }), owner.newCookie);
   } catch (error) {
     return NextResponse.json(
       {
@@ -60,6 +56,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const owner = await personalOwner(request);
   const body = await request.json().catch(() => ({}));
   const mintAddress =
     typeof body?.mintAddress === 'string' ? body.mintAddress.trim() : '';
@@ -69,6 +66,6 @@ export async function DELETE(request: NextRequest) {
       { status: 400 }
     );
   }
-  const removed = removeStockWatchlistItem(guestId(request), mintAddress);
-  return NextResponse.json({ removed });
+  const removed = removeStockWatchlistItem(owner.id, mintAddress);
+  return withPersonalCookie(NextResponse.json({ removed }), owner.newCookie);
 }

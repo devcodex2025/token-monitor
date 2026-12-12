@@ -1,11 +1,15 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { Connection, PublicKey } from '@solana/web3.js';
 import {
   buildIncludedMaps,
   fetchSimpleTokenPricesSolana,
+  fetchSimpleTokenPricesSolanaWithMeta,
   fetchSolanaTokenPools,
+  fetchSolanaTokenPoolsWithMeta,
   fetchSolanaTokensMulti,
   getCachedValue,
   setCachedValue,
+  resolveCoinGeckoConfig,
   WALLET_CACHE_TTL_MS,
 } from '@/lib/coingecko';
 import { formatDexName } from '@/lib/accumulationRadar';
@@ -86,7 +90,7 @@ export async function scanSolanaWalletTokenHoldings(
     try {
       const connection = new Connection(rpcUrl, 'confirmed');
       const [accountInfo, splAccounts, token2022Accounts] = await Promise.all([
-        connection.getParsedAccountInfo(owner).catch(() => null),
+        connection.getParsedAccountInfo(owner),
         connection.getParsedTokenAccountsByOwner(owner, {
           programId: SPL_TOKEN_PROGRAM_ID,
         }),
@@ -175,7 +179,7 @@ export async function scanSolanaWalletTokenHoldings(
         throw err;
       }
       lastError = err;
-      console.warn(`RPC scan failed on ${rpcUrl.split('?')[0]}:`, err instanceof Error ? err.message : err);
+      console.warn('Solana RPC scan failed; trying another configured endpoint.');
     }
   }
 
@@ -204,6 +208,8 @@ export function evaluateTokenAudit(params: {
   } = params;
 
   const attrs = cgToken?.attributes;
+  const validMetric = (value: unknown) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
+  const priceAvailable = (validMetric(attrs?.price_usd) && Number(attrs?.price_usd) > 0) || (typeof simplePriceUsd === 'number' && Number.isFinite(simplePriceUsd) && simplePriceUsd > 0);
   const priceUsd =
     toFiniteNumber(attrs?.price_usd, 0) ||
     (simplePriceUsd && simplePriceUsd > 0 ? simplePriceUsd : 0);
@@ -238,9 +244,15 @@ export function evaluateTokenAudit(params: {
     const dexName = dexesById.get(dexId)?.attributes?.name || formatDexName(dexId);
     const reserveInUsd = toFiniteNumber(pAttrs.reserve_in_usd, 0);
     const volume24hUsd = toFiniteNumber(pAttrs.volume_usd?.h24, 0);
-    const priceUsd = toFiniteNumber(pAttrs.base_token_price_usd, 0);
-    const priceChange24hPct = toFiniteNumber(pAttrs.price_change_percentage?.h24, 0);
+    const baseMint = pool.relationships?.base_token?.data?.id?.replace(/^solana_/, '');
+    const quoteMint = pool.relationships?.quote_token?.data?.id?.replace(/^solana_/, '');
+    const isBase = baseMint === holding.mint;
+    const isQuote = quoteMint === holding.mint;
+    const priceField = isBase ? pAttrs.base_token_price_usd : isQuote ? pAttrs.quote_token_price_usd : null;
+    const priceUsd = toFiniteNumber(priceField, 0);
+    const priceChange24hPct = isBase ? toFiniteNumber(pAttrs.price_change_percentage?.h24, 0) : 0;
     const h24Tx = pAttrs.transactions?.h24;
+    const flowAvailable = (isBase || isQuote) && Boolean(h24Tx && ['buys', 'sells', 'buyers', 'sellers'].every((key) => validMetric(h24Tx[key as keyof typeof h24Tx])));
 
     const createdMs = pAttrs.pool_created_at ? Date.parse(pAttrs.pool_created_at) : NaN;
     const ageMs = Number.isFinite(createdMs) ? nowMs - createdMs : Infinity;
@@ -264,15 +276,17 @@ export function evaluateTokenAudit(params: {
       volume24hUsd,
       priceUsd,
       priceChange24hPct,
-      buys24h: Math.max(0, Number(h24Tx?.buys) || 0),
-      sells24h: Math.max(0, Number(h24Tx?.sells) || 0),
-      buyers24h: Math.max(0, Number(h24Tx?.buyers) || 0),
-      sellers24h: Math.max(0, Number(h24Tx?.sellers) || 0),
+      buys24h: flowAvailable ? Math.max(0, Number(isQuote ? h24Tx?.sells : h24Tx?.buys) || 0) : 0,
+      sells24h: flowAvailable ? Math.max(0, Number(isQuote ? h24Tx?.buys : h24Tx?.sells) || 0) : 0,
+      buyers24h: flowAvailable ? Math.max(0, Number(isQuote ? h24Tx?.sellers : h24Tx?.buyers) || 0) : 0,
+      sellers24h: flowAvailable ? Math.max(0, Number(isQuote ? h24Tx?.buyers : h24Tx?.sellers) || 0) : 0,
       isNew24h,
       isNew72h,
       isNewlyDetectedSinceLastScan,
       reserveChangePctSinceLastScan,
       geckoTerminalUrl: `https://www.geckoterminal.com/solana/pools/${pAttrs.address}`,
+      availability: { reserve: validMetric(pAttrs.reserve_in_usd), volume24h: validMetric(pAttrs.volume_usd?.h24),
+        price: validMetric(priceField) && Number(priceField) > 0, priceChange24h: isBase && pAttrs.price_change_percentage?.h24 != null && Number.isFinite(Number(pAttrs.price_change_percentage.h24)), flow24h: flowAvailable },
     });
   }
 
@@ -295,7 +309,10 @@ export function evaluateTokenAudit(params: {
   let slippageRisk: SlippageRiskLevel = 'UNKNOWN';
   let slippageWarning: string | null = null;
 
-  if (depthDenominator <= 0) {
+  if (!priceAvailable) {
+    slippageRisk = 'UNKNOWN';
+    slippageWarning = 'Token price unavailable; position value and slippage risk cannot be assessed';
+  } else if (depthDenominator <= 0) {
     slippageRisk = 'UNKNOWN';
     slippageWarning = cgToken
       ? 'No active DEX pool liquidity found'
@@ -324,8 +341,13 @@ export function evaluateTokenAudit(params: {
   const totalTrades = netBuys + netSells;
   const buyRatioPct = totalTrades > 0 ? (netBuys / totalTrades) * 100 : 50;
 
+  const flow24hAvailable = pools.length > 0 && pools.every((pool) => pool.availability.flow24h);
+  const reserveAvailable = validMetric(attrs?.total_reserve_in_usd) || (pools.length > 0 && pools.every((pool) => pool.availability.reserve));
+  const volume24hAvailable = validMetric(attrs?.volume_usd?.h24) || (pools.length > 0 && pools.every((pool) => pool.availability.volume24h));
   let sentiment: WalletTokenAuditItem['netFlow24h']['sentiment'] = 'Balanced';
-  if (totalTrades === 0) {
+  if (!flow24hAvailable) {
+    sentiment = 'Unavailable';
+  } else if (totalTrades === 0) {
     sentiment = 'No Activity';
   } else if (buyRatioPct >= 56) {
     sentiment = 'Accumulating';
@@ -382,7 +404,7 @@ export function evaluateTokenAudit(params: {
   const dexes = Array.from(new Set(pools.map((p) => p.dexName)));
 
   const volume24hUsd =
-    volume24hFromToken > 0
+    validMetric(attrs?.volume_usd?.h24)
       ? volume24hFromToken
       : pools.reduce((s, p) => s + p.volume24hUsd, 0);
 
@@ -445,6 +467,7 @@ export function evaluateTokenAudit(params: {
     pools,
     primaryPoolUrl: primaryPool?.geckoTerminalUrl || null,
     jupiterSwapUrl: `https://jup.ag/swap?sell=${holding.mint}&buy=So11111111111111111111111111111111111111112`,
+    availability: { indexed: Boolean(cgToken), price: priceAvailable, positionValue: priceAvailable, reserve: reserveAvailable, volume24h: volume24hAvailable, flow24h: flow24hAvailable },
     riskScore,
     riskScoreBreakdown,
   };
@@ -472,12 +495,19 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
+export function paginateWalletHoldings(holdings: WalletTokenHolding[], offset: number) {
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('Invalid holdings offset');
+  const items = holdings.slice(offset, offset + 60);
+  return { items, nextOffset: offset + items.length < holdings.length ? offset + items.length : null };
+}
+
 export async function runWalletAudit(params: {
   walletAddress: string;
   isDemo?: boolean;
   previousSnapshot?: WalletSnapshotMap;
   heliusApiKey?: string;
   bypassCache?: boolean;
+  offset?: number;
 }): Promise<WalletAuditResponse> {
   const {
     walletAddress,
@@ -485,6 +515,7 @@ export async function runWalletAudit(params: {
     previousSnapshot = {},
     heliusApiKey,
     bypassCache = false,
+    offset = 0,
   } = params;
 
   const holdings = await scanSolanaWalletTokenHoldings(
@@ -493,8 +524,9 @@ export async function runWalletAudit(params: {
     bypassCache
   );
 
-  // Cap at 60 tokens (2 chunks of /tokens/multi) to keep audit fast and quota-friendly
-  const targetHoldings = holdings.slice(0, 60);
+  // Enrich holdings in bounded pages to protect provider quotas.
+  const page = paginateWalletHoldings(holdings, offset);
+  const targetHoldings = page.items;
   const mintAddresses = targetHoldings.map((h) => h.mint);
 
   if (mintAddresses.length === 0) {
@@ -503,7 +535,7 @@ export async function runWalletAudit(params: {
       isDemo,
       tokens: [],
       summary: {
-        totalSplAccounts: 0,
+        totalSplAccounts: holdings.length,
         enrichedTokens: 0,
         unindexedTokens: 0,
         totalPositionUsd: 0,
@@ -516,7 +548,8 @@ export async function runWalletAudit(params: {
       meta: {
         cached: false,
         generatedAt: Date.now(),
-        dataSource: 'coingecko-pro',
+        dataSource: resolveCoinGeckoConfig().dataSource,
+        holdingsOffset: offset, holdingsAudited: 0, nextOffset: null, deepPoolCount: 0, marketFetchedAt: null,
       },
     };
   }
@@ -553,7 +586,7 @@ export async function runWalletAudit(params: {
       const maps = buildIncludedMaps(poolsRes.included);
       maps.dexesById.forEach((v, k) => dexesById.set(k, v));
     } catch (err) {
-      console.warn(`Failed fetching pools for token ${holding.mint}:`, err);
+      console.warn(`Failed fetching pools for token ${holding.mint}:`, safeErrorDetails(err));
     }
   });
 
@@ -631,6 +664,10 @@ export async function runWalletAudit(params: {
       cached: false,
       generatedAt: nowMs,
       dataSource: multiResult.dataSource,
+      marketFetchedAt: multiResult.fetchedAt,
+      holdingsOffset: offset, holdingsAudited: targetHoldings.length,
+      nextOffset: page.nextOffset,
+      deepPoolCount: indexedHoldings.length,
     },
   };
 }
@@ -648,15 +685,17 @@ export async function runSingleTokenAudit(params: {
     bypassCache = false,
   } = params;
 
-  const [multiResult, simplePrices, poolsRes] = await Promise.all([
+  const [multiResult, simpleResult, poolResult] = await Promise.all([
     fetchSolanaTokensMulti([tokenAddress], bypassCache),
-    fetchSimpleTokenPricesSolana([tokenAddress], bypassCache),
-    fetchSolanaTokenPools(tokenAddress, bypassCache).catch(() => null),
+    fetchSimpleTokenPricesSolanaWithMeta([tokenAddress], bypassCache),
+    fetchSolanaTokenPoolsWithMeta(tokenAddress, bypassCache).catch(() => null),
   ]);
+  const simplePrices = simpleResult.prices;
+  const poolsRes = poolResult?.data;
 
   const cgToken = multiResult.tokens.find(
     (t) => t.attributes?.address === tokenAddress
-  ) || multiResult.tokens[0];
+  );
 
   const dexesById = new Map<string, { attributes?: { name?: string } }>();
   let poolsRaw: CgPoolResource[] = poolsRes?.data || [];
@@ -739,6 +778,9 @@ export async function runSingleTokenAudit(params: {
       cached: false,
       generatedAt: nowMs,
       dataSource: multiResult.dataSource,
+      marketFetchedAt: multiResult.fetchedAt,
+      simplePriceFetchedAt: simpleResult.fetchedAt,
+      poolFetchedAt: poolResult?.fetchedAt ?? null,
     },
   };
 }

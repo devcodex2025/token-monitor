@@ -86,14 +86,14 @@ export default function NewListingsPage() {
                       <td className="p-3 font-mono text-[#69aefa]">
                         <a href={`/stocks/${asset.mintAddress}`}>{asset.mintAddress.slice(0, 5)}…{asset.mintAddress.slice(-5)}</a>
                       </td>
-                      <td className="p-3 text-[#63d7a0]">Verified / Trading Active</td>
+                      <td className="p-3 text-[#63d7a0]">Verified mint / {asset.stale ? 'market data unavailable' : 'market data available'}</td>
                       <td className="p-3 text-right">{asset.tokenPriceUsd === null ? 'N/A' : `$${asset.tokenPriceUsd.toFixed(2)}`}</td>
                       <td className="p-3 text-right">{asset.liquidityUsd === null ? 'N/A' : `$${asset.liquidityUsd.toFixed(2)}`}</td>
                       <td className="p-3 text-right">{asset.volume24hUsd === null ? 'N/A' : `$${asset.volume24hUsd.toFixed(2)}`}</td>
                     </tr>
                   ))}
                   {assets.length === 0 && (
-                    <tr><td colSpan={7} className="p-10 text-center text-[#718096]">No listing records are currently available.</td></tr>
+                    <tr><td colSpan={7} className="p-10 text-center text-[#718096]">No date-verified listings are available for this period.</td></tr>
                   )}
                 </tbody>
               </table>

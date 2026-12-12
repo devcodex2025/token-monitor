@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { TokenizedStock, StockIssuer } from '@/types/tokenizedStocks';
 
-const dataDirectory = path.join(process.cwd(), 'data');
+const dataDirectory = process.env.TOKEN_MONITOR_DATA_DIR ? path.resolve(process.env.TOKEN_MONITOR_DATA_DIR) : path.join(process.cwd(), 'data');
 const databasePath = path.join(dataDirectory, 'stocks.sqlite');
 
 let db: Database.Database | null = null;
@@ -82,6 +82,20 @@ function getDb(): Database.Database {
       last_triggered_at INTEGER,
       created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS stock_alert_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      alert_id INTEGER NOT NULL,
+      owner_id TEXT NOT NULL,
+      mint_address TEXT NOT NULL,
+      alert_type TEXT NOT NULL,
+      threshold_value REAL NOT NULL,
+      observed_price_usd REAL NOT NULL,
+      source TEXT NOT NULL,
+      observed_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      UNIQUE(alert_id, observed_at)
+    );
+    CREATE INDEX IF NOT EXISTS stock_alert_events_owner ON stock_alert_events(owner_id, created_at DESC);
   `);
   return db;
 }
@@ -162,8 +176,9 @@ export function upsertStock(asset: TokenizedStock): void {
     updatedAt: Date.now(),
   });
 
+  if (asset.lastObservedAt === null || asset.stale || !asset.marketSource) return;
   getDb().prepare(`
-    INSERT OR REPLACE INTO stock_market_snapshots (
+    INSERT OR IGNORE INTO stock_market_snapshots (
       mint_address, observed_at, token_price_usd, market_cap_usd,
       volume_24h_usd, liquidity_usd, change_1h_pct, change_24h_pct,
       change_7d_pct, change_30d_pct, holders, source
@@ -174,7 +189,7 @@ export function upsertStock(asset: TokenizedStock): void {
     )
   `).run({
     mintAddress: asset.mintAddress,
-    observedAt: asset.lastObservedAt || Date.now(),
+    observedAt: asset.lastObservedAt,
     tokenPriceUsd: asset.tokenPriceUsd,
     marketCapUsd: asset.marketCapUsd,
     volume24hUsd: asset.volume24hUsd,
@@ -182,9 +197,9 @@ export function upsertStock(asset: TokenizedStock): void {
     change1hPct: asset.change1hPct,
     change24hPct: asset.change24hPct,
     change7dPct: asset.change7dPct,
-    change30dPct: asset.change7dPct,
+    change30dPct: asset.change30dPct,
     holders: asset.holders,
-    source: 'CoinGecko / GeckoTerminal',
+    source: asset.marketSource,
   });
 }
 
@@ -296,4 +311,72 @@ export function listStockAlerts(guestId: string): Array<{
     lastTriggeredAt: number | null;
     createdAt: number;
   }>;
+}
+
+
+/** Transfer the current browser's private guest records on sign-in. */
+export function mergeGuestStockData(guestId: string, userId: string): void {
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare(`INSERT OR IGNORE INTO stock_watchlists (guest_id, mint_address, name, created_at)
+      SELECT ?, mint_address, name, created_at FROM stock_watchlists WHERE guest_id = ?`).run(userId, guestId);
+    db.prepare(`DELETE FROM stock_watchlists WHERE guest_id = ?`).run(guestId);
+    db.prepare(`UPDATE stock_alert_events SET owner_id = ? WHERE owner_id = ?`).run(userId, guestId);
+    db.prepare(`UPDATE stock_alerts SET guest_id = ? WHERE guest_id = ?`).run(userId, guestId);
+  })();
+}
+
+
+export interface PriceAlertObservation {
+  mintAddress: string;
+  priceUsd: number;
+  observedAt: number;
+  source: string;
+}
+
+/** Record a new matching observation at most once and enforce each rule's cooldown. */
+export function recordPriceAlertEvents(ownerId: string, observations: PriceAlertObservation[], now = Date.now()): number {
+  const db = getDb();
+  return db.transaction(() => {
+    const alerts = listStockAlerts(ownerId);
+    const latest = new Map(observations.map((observation) => [observation.mintAddress, observation]));
+    const insert = db.prepare(`INSERT OR IGNORE INTO stock_alert_events
+      (alert_id, owner_id, mint_address, alert_type, threshold_value, observed_price_usd, source, observed_at, created_at)
+      VALUES (@alertId, @ownerId, @mintAddress, @alertType, @thresholdValue, @priceUsd, @source, @observedAt, @createdAt)`);
+    const update = db.prepare(`UPDATE stock_alerts SET last_triggered_at = ? WHERE id = ? AND guest_id = ?`);
+    let created = 0;
+    for (const alert of alerts) {
+      if (!alert.enabled || !alert.mintAddress || alert.thresholdValue === null ||
+          !['price_above', 'price_below'].includes(alert.alertType)) continue;
+      const quote = latest.get(alert.mintAddress);
+      if (!quote || !Number.isFinite(quote.priceUsd) || quote.priceUsd <= 0 ||
+          !Number.isFinite(quote.observedAt) || quote.observedAt > now || now - quote.observedAt > 180_000) continue;
+      if (alert.lastTriggeredAt !== null && now - alert.lastTriggeredAt < alert.cooldownMinutes * 60_000) continue;
+      const hit = alert.alertType === 'price_above' ? quote.priceUsd >= alert.thresholdValue : quote.priceUsd <= alert.thresholdValue;
+      if (!hit) continue;
+      const result = insert.run({ alertId: alert.id, ownerId, mintAddress: alert.mintAddress, alertType: alert.alertType,
+        thresholdValue: alert.thresholdValue, priceUsd: quote.priceUsd, source: quote.source,
+        observedAt: quote.observedAt, createdAt: now });
+      if (result.changes) { update.run(now, alert.id, ownerId); created++; }
+    }
+    return created;
+  }).immediate();
+}
+
+export function listStockAlertEvents(ownerId: string) {
+  return getDb().prepare(`SELECT id, alert_id AS alertId, mint_address AS mintAddress,
+    alert_type AS alertType, threshold_value AS thresholdValue, observed_price_usd AS observedPriceUsd,
+    source, observed_at AS observedAt, created_at AS createdAt
+    FROM stock_alert_events WHERE owner_id = ? ORDER BY created_at DESC, id DESC LIMIT 100`).all(ownerId);
+}
+
+export function deleteStockAlert(ownerId: string, id: number): boolean {
+  return getDb().prepare('DELETE FROM stock_alerts WHERE id = ? AND guest_id = ?').run(id, ownerId).changes > 0;
+}
+
+/** Internal worker batch, ordered by rule ID for bounded round-robin processing. */
+export function listPriceAlertBatch(afterId: number, limit = 300): Array<{ id: number; ownerId: string; mintAddress: string }> {
+  return getDb().prepare(`SELECT id, guest_id AS ownerId, mint_address AS mintAddress FROM stock_alerts
+    WHERE id > ? AND enabled = 1 AND mint_address IS NOT NULL AND alert_type IN ('price_above', 'price_below')
+    ORDER BY id ASC LIMIT ?`).all(afterId, Math.max(1, Math.min(300, limit))) as Array<{ id: number; ownerId: string; mintAddress: string }>;
 }

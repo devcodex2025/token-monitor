@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  fetchSolanaWalletBalances,
-  fetchSolanaWalletPnl,
+  fetchSolanaWalletBalancesWithMeta,
+  fetchSolanaWalletPnlWithMeta,
   fetchSolanaWalletTrades,
   fetchSolanaWalletTransfers,
   resolveCoinGeckoConfig,
@@ -25,9 +25,10 @@ function toText(value: unknown): string | null {
   return String(value);
 }
 
-function toNumber(value: unknown): number {
+function toNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function errorStatus(error: unknown): number | null {
@@ -59,16 +60,20 @@ function errorMessage(error: unknown, httpStatus: number | null): string {
 }
 
 async function settle<T>(
-  request: Promise<unknown>,
-  transform: (payload: unknown) => T
+  request: () => Promise<unknown>,
+  transform: (payload: unknown, meta: { cached: boolean; fetchedAt: number }) => T,
+  cachedResponse = false
 ): Promise<WalletProfileEndpointState<T>> {
   try {
-    const payload = await request;
+    const result = await request();
+    const wrapped = cachedResponse ? result as { data: unknown; cached: boolean; fetchedAt: number } : null;
+    const meta = { cached: wrapped?.cached ?? false, fetchedAt: wrapped?.fetchedAt ?? Date.now() };
     return {
-      data: transform(payload),
+      data: transform(wrapped ? wrapped.data : result, meta),
       status: 'ready',
       error: null,
       httpStatus: 200,
+      ...meta,
     };
   } catch (error) {
     const status = errorStatus(error);
@@ -102,6 +107,17 @@ export async function POST(req: NextRequest) {
   }
 
   const refresh = Boolean(body?.refresh);
+  const section = typeof body?.section === 'string' ? body.section : 'all';
+  if (!['all', 'balances', 'trades', 'transfers', 'pnl'].includes(section)) {
+    return NextResponse.json({ error: 'Invalid wallet profile section' }, { status: 400 });
+  }
+  const requestSection = (name: string, request: () => Promise<unknown>) =>
+    () => section === 'all' || section === name ? request() : Promise.reject(new Error('Section not requested'));
+  const balancePage = body?.balancePage === undefined ? 1 : Number(body.balancePage);
+  const pnlPage = body?.pnlPage === undefined ? 1 : Number(body.pnlPage);
+  if (![balancePage, pnlPage].every((page) => Number.isSafeInteger(page) && page >= 1 && page <= 1000)) {
+    return NextResponse.json({ error: 'Invalid wallet profile page' }, { status: 400 });
+  }
   const tradeCursor = typeof body?.tradeCursor === 'string' ? body.tradeCursor : undefined;
   const transferCursor =
     typeof body?.transferCursor === 'string' ? body.transferCursor : undefined;
@@ -118,7 +134,7 @@ export async function POST(req: NextRequest) {
     const response: WalletProfileResponse = {
       walletAddress,
       isDemo,
-      dataSource: 'coingecko-pro',
+      dataSource: 'unavailable',
       generatedAt: Date.now(),
       balances: unavailable(
         'CoinGecko wallet data requires an API key and Analyst plan or higher.'
@@ -138,15 +154,15 @@ export async function POST(req: NextRequest) {
 
   const [balances, trades, transfers, pnl] = await Promise.all([
     settle(
-      fetchSolanaWalletBalances(walletAddress, refresh),
-      (payload): {
+      requestSection('balances', () => fetchSolanaWalletBalancesWithMeta(walletAddress, refresh, balancePage)),
+      (payload, meta): {
         walletAddress: string;
         totalValueUsd: string | null;
-        totalHoldings: number;
+        totalHoldings: number | null;
         networks: Array<{
           network: string;
           valueUsd: string | null;
-          holdings: number;
+          holdings: number | null;
           lastUpdatedAt: string | null;
         }>;
         balances: WalletBalanceItem[];
@@ -155,9 +171,10 @@ export async function POST(req: NextRequest) {
         const root = payload as {
           data?: { id?: string; attributes?: Record<string, unknown> };
         };
-        const attrs = root.data?.attributes || {};
-        const rawBalances = Array.isArray(attrs.balances) ? attrs.balances : [];
-        const rawNetworks = Array.isArray(attrs.networks) ? attrs.networks : [];
+        const attrs = root?.data?.attributes;
+        if (!attrs || !Array.isArray(attrs.balances) || !Array.isArray(attrs.networks)) throw new Error('CoinGecko balances response is incomplete');
+        const rawBalances = attrs.balances;
+        const rawNetworks = attrs.networks;
 
         return {
           walletAddress: toText(attrs.wallet_address) || walletAddress,
@@ -185,7 +202,7 @@ export async function POST(req: NextRequest) {
                   ? null
                   : toNumber(balance.decimals),
               coingeckoCoinId: toText(balance.coingecko_coin_id),
-              balanceRaw: toText(balance.balance_raw) || '0',
+              balanceRaw: toText(balance.balance_raw),
               balance: toText(balance.balance),
               priceUsd: toText(balance.price_usd),
               valueUsd: toText(balance.value_usd),
@@ -194,17 +211,18 @@ export async function POST(req: NextRequest) {
             };
           }),
           meta: {
-            cached: false,
-            generatedAt: Date.now(),
+            cached: meta.cached,
+            generatedAt: meta.fetchedAt,
           },
         };
-      }
+      }, true
     ),
     settle(
-      fetchSolanaWalletTrades(walletAddress, tradeCursor),
+      requestSection('trades', () => fetchSolanaWalletTrades(walletAddress, tradeCursor)),
       (payload): { trades: WalletTradeItem[]; nextCursor: string | null } => {
         const root = payload as { data?: unknown[]; meta?: Record<string, unknown> };
-        const trades = (Array.isArray(root.data) ? root.data : []).map(
+        if (!Array.isArray(root?.data)) throw new Error('CoinGecko trades response is incomplete');
+        const trades = root.data.map(
           (item): WalletTradeItem => {
             const trade = item as Record<string, unknown>;
             const attrs =
@@ -239,10 +257,11 @@ export async function POST(req: NextRequest) {
       }
     ),
     settle(
-      fetchSolanaWalletTransfers(walletAddress, transferCursor),
+      requestSection('transfers', () => fetchSolanaWalletTransfers(walletAddress, transferCursor)),
       (payload): { transfers: WalletTransferItem[]; nextCursor: string | null } => {
         const root = payload as { data?: unknown[]; meta?: Record<string, unknown> };
-        const transfers = (Array.isArray(root.data) ? root.data : []).map(
+        if (!Array.isArray(root?.data)) throw new Error('CoinGecko transfers response is incomplete');
+        const transfers = root.data.map(
           (item): WalletTransferItem => {
             const transfer = item as Record<string, unknown>;
             const attrs =
@@ -256,7 +275,7 @@ export async function POST(req: NextRequest) {
               txHash: toText(attrs.tx_hash) || '',
               direction: toText(attrs.direction) || '',
               tokenAddress: toText(attrs.token_address) || '',
-              amountRaw: toText(attrs.amount_raw) || '0',
+              amountRaw: toText(attrs.amount_raw),
               amount: toText(attrs.amount),
               blockTimestamp: toText(attrs.block_timestamp),
               fromAddress: toText(attrs.from_address) || '',
@@ -277,27 +296,26 @@ export async function POST(req: NextRequest) {
       }
     ),
     settle(
-      fetchSolanaWalletPnl(walletAddress, refresh),
+      requestSection('pnl', () => fetchSolanaWalletPnlWithMeta(walletAddress, refresh, pnlPage)),
       (payload): {
         totalRealizedPnlUsd: string | null;
         totalUnrealizedPnlUsd: string | null;
-        totalTokens: number;
+        totalTokens: number | null;
         networks: Array<{
           network: string;
           realizedPnlUsd: string | null;
           unrealizedPnlUsd: string | null;
-          tokens: number;
+          tokens: number | null;
         }>;
         tokenStats: WalletPnlTokenItem[];
       } => {
         const root = payload as {
           data?: { attributes?: Record<string, unknown> };
         };
-        const attrs = root.data?.attributes || {};
-        const rawNetworks = Array.isArray(attrs.networks) ? attrs.networks : [];
-        const rawTokenStats = Array.isArray(attrs.token_stats)
-          ? attrs.token_stats
-          : [];
+        const attrs = root?.data?.attributes;
+        if (!attrs || !Array.isArray(attrs.networks) || !Array.isArray(attrs.token_stats)) throw new Error('CoinGecko PnL response is incomplete');
+        const rawNetworks = attrs.networks;
+        const rawTokenStats = attrs.token_stats;
         return {
           totalRealizedPnlUsd: toText(attrs.total_realized_pnl_usd),
           totalUnrealizedPnlUsd: toText(attrs.total_unrealized_pnl_usd),
@@ -335,7 +353,7 @@ export async function POST(req: NextRequest) {
             };
           }),
         };
-      }
+      }, true
     ),
   ]);
 

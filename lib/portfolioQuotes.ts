@@ -1,6 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
+import { parseUsdPriceUnits, priceUnitsToCents } from '@/lib/portfolioAccounting';
 import {
-  fetchSimpleTokenPricesSolana,
+  fetchSimpleTokenPricesSolanaWithMeta,
   fetchSolanaTokensMulti,
   resolveCoinGeckoConfig,
 } from '@/lib/coingecko';
@@ -11,11 +12,14 @@ export interface PortfolioQuote {
   symbol: string;
   issuer: string | null;
   priceUsdCents: bigint;
+  priceUsdUnits: bigint;
+  legacyPriceAccurate: boolean;
   marketCapUsdCents: bigint | null;
   volume24hUsdCents: bigint | null;
   liquidityUsdCents: bigint | null;
   dataSource: string;
   quoteTimestamp: number;
+  marketTimestamp?: number | null;
   stale: boolean;
   freshnessSeconds: number;
 }
@@ -41,33 +45,59 @@ export function parseUsdToCentsForQuote(value: unknown): bigint | null {
 
 export async function getPortfolioQuote(
   mintAddress: string,
-  maxFreshnessMs = 60_000
+  maxFreshnessMs = 60_000,
+  refreshStale = true
 ): Promise<PortfolioQuote | null> {
   const canonical = canonicalMintAddress(mintAddress);
   if (!canonical) return null;
 
   try {
-    const [market, simplePrice] = await Promise.all([
+    let [market, simplePrice] = await Promise.all([
       fetchSolanaTokensMulti([canonical], false),
-      fetchSimpleTokenPricesSolana([canonical], false),
+      fetchSimpleTokenPricesSolanaWithMeta([canonical], false),
     ]);
-    const token = market.tokens.find(
+    let token = market.tokens.find(
       (item) => item.attributes?.address === canonical
     );
     const cfg = resolveCoinGeckoConfig();
-    let price = simplePrice[canonical]?.usd;
+    let price = simplePrice.prices[canonical]?.usd;
+    let timestamp = simplePrice.fetchedAt;
     if (
       (price === undefined || price === null) &&
       token?.attributes?.price_usd
     ) {
       price = Number(token.attributes.price_usd);
+      timestamp = market.fetchedAt;
     }
-    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
+    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || timestamp === null || !Number.isFinite(timestamp)) {
       return null;
     }
-    const timestamp = Date.now();
+    if (refreshStale && Date.now() - timestamp > maxFreshnessMs) {
+      // Refresh only stale price data; a failed refresh retains its original stale timestamp.
+      if (simplePrice.prices[canonical]?.usd !== undefined) {
+        const fresh = await fetchSimpleTokenPricesSolanaWithMeta([canonical], true);
+        const candidate = fresh.prices[canonical]?.usd;
+        if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0 && fresh.fetchedAt !== null) {
+          simplePrice = fresh; price = candidate; timestamp = fresh.fetchedAt;
+        }
+      } else {
+        try {
+          const fresh = await fetchSolanaTokensMulti([canonical], true);
+          const freshToken = fresh.tokens.find((item) => item.attributes?.address === canonical);
+          const candidate = Number(freshToken?.attributes?.price_usd);
+          if (freshToken && Number.isFinite(candidate) && candidate > 0 && fresh.fetchedAt !== null) {
+            market = fresh; token = freshToken; price = candidate; timestamp = fresh.fetchedAt;
+          }
+        } catch { /* preserve stale quote for an explicit rejection */ }
+      }
+    }
+    const priceUsdUnits = parseUsdPriceUnits(price);
+    if (priceUsdUnits === null || priceUsdUnits <= 0n) return null;
+    const priceUsdCents = priceUnitsToCents(priceUsdUnits);
+    const legacyPriceAccurate = priceUsdCents > 0n && Math.abs(Number(priceUsdCents) / 100 - price) / price <= 0.01;
+    const ageMs = Math.max(0, Date.now() - timestamp);
     const marketCap = parseUsdToCentsForQuote(
-      token?.attributes?.fdv_usd
+      token?.attributes?.market_cap_usd
     );
     const volume = parseUsdToCentsForQuote(
       token?.attributes?.volume_usd?.h24
@@ -92,7 +122,9 @@ export async function getPortfolioQuote(
       name: attrs?.name || canonical.slice(0, 6),
       symbol: attrs?.symbol || canonical.slice(0, 6),
       issuer: null,
-      priceUsdCents: BigInt(Math.round(price * 100)),
+      priceUsdCents,
+      priceUsdUnits,
+      legacyPriceAccurate,
       marketCapUsdCents: marketCap,
       volume24hUsdCents: volume,
       liquidityUsdCents: liquidity,
@@ -101,8 +133,9 @@ export async function getPortfolioQuote(
           ? 'GeckoTerminal public API'
           : `CoinGecko ${cfg.dataSource}`,
       quoteTimestamp: timestamp,
-      stale: Date.now() - timestamp > maxFreshnessMs,
-      freshnessSeconds: 0,
+      marketTimestamp: market.fetchedAt,
+      stale: ageMs > maxFreshnessMs,
+      freshnessSeconds: Math.floor(ageMs / 1000),
     };
   } catch {
     return null;

@@ -26,7 +26,9 @@ interface TokenInfo {
   name: string;
   symbol: string;
   image: string;
-  decimals: number;
+  decimals: number | null;
+  source?: string;
+  fetchedAt?: number | null;
 }
 
 type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'smart-money' | 'analytics';
@@ -52,6 +54,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   });
   const [tokenInfo, setTokenInfo] = useState<TokenInfo | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [isMonitoring, setIsMonitoring] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<'disconnected' | 'connecting' | 'connected' | 'reconnecting'>('disconnected');
   const [isLoading, setIsLoading] = useState(false);
@@ -229,6 +232,8 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     setScannedCount(0);
     setError(null);
     setTransactions([]);
+    setLastUpdatedAt(null);
+    setTokenInfo(null);
     setLastScannedSignature(null);
 
     // Only clear token info if it's a new token to avoid UI jumping
@@ -286,6 +291,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         }
         const txs = data.transactions || [];
         setTransactions(txs);
+        setLastUpdatedAt(typeof data.fetchedAt === 'number' ? data.fetchedAt : Date.now());
 
         if (data.lastSignature) {
           setLastScannedSignature(data.lastSignature);
@@ -374,6 +380,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         });
 
         const data = await apiResponse.json();
+        if (typeof data?.fetchedAt === 'number') setLastUpdatedAt(data.fetchedAt);
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!apiResponse.ok) {
           if (data?.needsApiKey) {
@@ -499,8 +506,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
     eventSource.onopen = () => {
       console.log('SSE connected');
-      setError(null); // Clear error on successful connection
-      setConnectionStatus('connected');
+      setConnectionStatus('connecting');
     };
 
     eventSource.onmessage = (event) => {
@@ -508,6 +514,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
       if (data.type === 'transaction') {
         const newTx = data.transaction as Transaction;
+        setLastUpdatedAt(Date.now());
 
         // Log transaction with source
         const source = data._source || 'unknown';
@@ -530,6 +537,8 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         });
       } else if (data.type === 'connected') {
         console.log(`✅ ${data.message} - ${data.tokenAddress}`);
+        setError(null);
+        setConnectionStatus('connected');
         setIsMonitoring(true);
       } else if (data.type === 'connecting') {
         console.log(`🔌 ${data.message}`);
@@ -557,6 +566,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     };
 
     eventSource.onerror = (error) => {
+      if (wsRef.current !== eventSource) return;
       console.error('SSE error:', error);
       setConnectionStatus('reconnecting');
       setError('Live stream disconnected. Reconnecting...');
@@ -1111,9 +1121,10 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                     <div className="flex items-center gap-2">
                       <span className="text-terminal-success font-mono font-bold">{tokenInfo.symbol}</span>
                       <span className="text-xs text-terminal-muted px-1.5 py-0.5 rounded bg-terminal-bg border border-terminal-border">
-                        {tokenInfo.decimals} dec
+                        {tokenInfo.decimals === null ? 'Decimals unavailable' : `${tokenInfo.decimals} dec`}
                       </span>
                     </div>
+                    <p className="mt-1 text-[10px] text-terminal-muted">Metadata: {tokenInfo.source || 'unavailable'}{tokenInfo.fetchedAt ? ` · ${new Date(tokenInfo.fetchedAt).toLocaleString()}` : ''}</p>
                   </div>
                 </div>
               )}
@@ -1268,6 +1279,8 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               tokenAddress={config.tokenAddress}
               stats={stats}
               rateLimit={rateLimit}
+              lastUpdatedAt={lastUpdatedAt}
+              mode={config.mode}
             />
           </div>
         </div>

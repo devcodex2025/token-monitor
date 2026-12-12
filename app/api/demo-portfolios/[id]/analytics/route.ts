@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
 import { getPortfolioQuote } from '@/lib/portfolioQuotes';
-import { QUANTITY_SCALE } from '@/lib/portfolioAccounting';
+import { grossValueCentsFromPriceUnits } from '@/lib/portfolioAccounting';
 import crypto from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
@@ -44,9 +44,7 @@ export async function GET(
     }
     const quantity = BigInt(position.quantityUnits);
     const costBasis = BigInt(position.costBasisCents);
-    const value =
-      (quantity * quote.priceUsdCents + QUANTITY_SCALE / 2n) /
-      QUANTITY_SCALE;
+    const value = grossValueCentsFromPriceUnits(quantity, quote.priceUsdUnits);
     positionsValue += value;
     unrealizedPnl += value - costBasis;
   }

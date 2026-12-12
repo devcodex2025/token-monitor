@@ -1,10 +1,12 @@
 import { PublicKey } from '@solana/web3.js';
 import {
+  fetchCoinGeckoCoinList,
   fetchSolanaTokenPools,
   fetchSolanaTokensMulti,
   resolveCoinGeckoConfig,
 } from '@/lib/coingecko';
 import { upsertStock } from '@/lib/stocksDb';
+import type { CgPoolResource } from '@/types/coingecko';
 import type {
   StockCategory,
   StockBackingModel,
@@ -19,11 +21,16 @@ interface CoinGeckoListedCoin {
   platforms?: Record<string, string>;
 }
 
-let discoveryCache: {
+interface DiscoveryResult {
   assets: TokenizedStock[];
   checkedAt: number;
   sourceStatus: string;
-} | null = null;
+  coverageLimitations: string[];
+}
+const discoveryState = globalThis as unknown as {
+  __tokenStockDiscovery?: DiscoveryResult;
+  __tokenStockDiscoveryPending?: Promise<DiscoveryResult>;
+};
 
 const DISCOVERY_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -36,7 +43,7 @@ const backedIssuer: StockIssuer = {
   logoUrl: 'https://xstocks-metadata.backed.fi/logos/issuer/backed.png',
   backingModel: 'Physically backed',
   legalIssuer: 'Backed Assets (JE) Limited',
-  custodian: 'Alpaca Securities LLC / InCore Bank AG / Maerki Baumann & Co. AG',
+  custodian: null,
 };
 
 function canonicalAddress(address: string): string | null {
@@ -67,11 +74,9 @@ function categoryForAsset(name: string): StockCategory {
   return 'Tokenized stock';
 }
 
-function backingForAsset(category: StockCategory): StockBackingModel {
-  if (category === 'Synthetic equity exposure') {
-    return 'Derivative-based';
-  }
-  return 'Physically backed';
+function backingForAsset(_category: StockCategory): StockBackingModel {
+  // A name-derived category does not verify an individual product's backing.
+  return 'Unknown';
 }
 
 function toUnderlyingTicker(symbol: string): string {
@@ -85,42 +90,84 @@ function companyName(name: string): string {
     .trim();
 }
 
-async function fetchOfficialRegistrySymbols(): Promise<Set<string>> {
-  const response = await fetch('https://xstocks.fi/products', {
-    headers: { accept: 'text/html' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) {
-    throw new Error(`Official xStocks registry returned HTTP ${response.status}`);
+interface OfficialProduct { symbol?: unknown; slug?: unknown; addresses?: { solana?: unknown } }
+
+/** Accept only mint-symbol pairs published by the issuer, never a name heuristic. */
+export function parseOfficialSolanaRegistry(html: string): { mints: Map<string, { symbol: string; slug: string | null }>; total: number | null } {
+  const match = html.match(/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!match) throw new Error('Official xStocks registry data is missing');
+  let data: { props?: { pageProps?: { products?: { products?: OfficialProduct[]; page?: { totalItems?: number } } } } };
+  try { data = JSON.parse(match[1]); } catch { throw new Error('Official xStocks registry data is invalid'); }
+  const result = data.props?.pageProps?.products;
+  if (!Array.isArray(result?.products)) throw new Error('Official xStocks product list is unavailable');
+  const mints = new Map<string, { symbol: string; slug: string | null }>();
+  for (const product of result.products) {
+    const mint = typeof product.addresses?.solana === 'string' ? canonicalAddress(product.addresses.solana) : null;
+    const symbol = typeof product.symbol === 'string' ? product.symbol.trim().toUpperCase() : '';
+    if (mint && symbol) mints.set(mint, { symbol, slug: typeof product.slug === 'string' ? product.slug : null });
   }
-  const html = await response.text();
-  const symbols = new Set<string>();
-  const matches = html.matchAll(/>\s*([A-Z][A-Z0-9.-]*x)\s*</g);
-  for (const match of matches) {
-    if (match[1].toLowerCase().endsWith('x')) symbols.add(match[1].toUpperCase());
-  }
-  const tableMatches = html.matchAll(/\b([A-Z][A-Z0-9.-]*x)\b/g);
-  for (const match of tableMatches) {
-    if (match[1].toLowerCase().endsWith('x')) symbols.add(match[1].toUpperCase());
-  }
-  return symbols;
+  if (!mints.size) throw new Error('Official xStocks registry did not contain verifiable Solana mint mappings');
+  const total = typeof result.page?.totalItems === 'number' ? result.page.totalItems : null;
+  return { mints, total };
 }
 
-async function fetchCoinGeckoRegistry(): Promise<CoinGeckoListedCoin[]> {
-  const cfg = resolveCoinGeckoConfig();
-  const response = await fetch(
-    `${cfg.mainBaseUrl}/coins/list?include_platform=true`,
-    {
-      headers: cfg.headers,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(20_000),
+interface IssuerPage {
+  products?: Array<{ symbol?: unknown; deployments?: Array<{ network?: unknown; address?: unknown }> }>;
+  page?: { currentPage?: number; totalPages?: number; totalItems?: number };
+}
+
+export function parseIssuerProductsPage(page: IssuerPage): Map<string, { symbol: string; slug: string | null }> {
+  if (!Array.isArray(page.products)) throw new Error('Issuer product list is unavailable');
+  const mints = new Map<string, { symbol: string; slug: string | null }>();
+  for (const product of page.products) {
+    const symbol = typeof product.symbol === 'string' ? product.symbol.trim().toUpperCase() : '';
+    if (!symbol || !Array.isArray(product.deployments)) continue;
+    for (const deployment of product.deployments) {
+      if (String(deployment.network).toLowerCase() !== 'solana' || typeof deployment.address !== 'string') continue;
+      const mint = canonicalAddress(deployment.address.replace(/^svm:/, ''));
+      if (mint) mints.set(mint, { symbol, slug: null });
     }
-  );
-  if (!response.ok) {
-    throw new Error(`CoinGecko registry returned HTTP ${response.status}`);
   }
-  return (await response.json()) as CoinGeckoListedCoin[];
+  return mints;
+}
+
+async function fetchOfficialRegistry(): Promise<{ mints: Map<string, { symbol: string; slug: string | null }>; total: number | null; complete: boolean }> {
+  // This is the issuer's own product endpoint used by xstocks.fi, not a new market provider.
+  try {
+    const fetchPage = async (page: number): Promise<IssuerPage> => {
+      const response = await fetch(`https://api.xstocks.fi/api/v1/quotes/products?page=${page}&pageSize=100`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+      if (!response.ok) throw new Error(`Issuer product registry returned HTTP ${response.status}`);
+      const result = await response.json() as IssuerPage;
+      if (result.page?.currentPage !== page || !Array.isArray(result.products)) throw new Error('Issuer product page is invalid');
+      return result;
+    };
+    const first = await fetchPage(1);
+    const totalPages = first.page?.totalPages;
+    const total = first.page?.totalItems;
+    if (!Number.isInteger(totalPages) || !totalPages || totalPages > 30) throw new Error('Issuer product pagination exceeds supported bounds');
+    const pages: IssuerPage[] = [first];
+    for (let start = 2; start <= totalPages; start += 4) {
+      pages.push(...await Promise.all(Array.from({ length: Math.min(4, totalPages - start + 1) }, (_, index) => fetchPage(start + index))));
+    }
+    if (pages.some((page) => page.page?.totalPages !== totalPages || page.page?.totalItems !== total)) throw new Error('Issuer product registry changed during pagination');
+    const mints = new Map<string, { symbol: string; slug: string | null }>();
+    for (const page of pages) for (const [mint, value] of parseIssuerProductsPage(page)) {
+      const prior = mints.get(mint);
+      if (prior && prior.symbol !== value.symbol) throw new Error('Issuer registry has conflicting mint mappings');
+      mints.set(mint, value);
+    }
+    if (!mints.size) throw new Error('Issuer registry contains no Solana mint mappings');
+    return { mints, total: typeof total === 'number' ? total : null, complete: true };
+  } catch {
+    // A verified first-page subset is preferable to claiming an incomplete registry is complete.
+    const response = await fetch('https://xstocks.fi/products', { headers: { accept: 'text/html' }, cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+    if (!response.ok) throw new Error(`Official xStocks registry returned HTTP ${response.status}`);
+    return { ...parseOfficialSolanaRegistry(await response.text()), complete: false };
+  }
+}
+
+async function fetchCoinGeckoRegistry(forceRefresh = false): Promise<CoinGeckoListedCoin[]> {
+  return fetchCoinGeckoCoinList<CoinGeckoListedCoin>(forceRefresh);
 }
 
 async function confirmRpcAccounts(addresses: string[]): Promise<Set<string>> {
@@ -131,31 +178,34 @@ async function confirmRpcAccounts(addresses: string[]): Promise<Set<string>> {
       ? `https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(process.env.HELIUS_API_KEY)}`
       : 'https://api.mainnet-beta.solana.com');
 
-  const response = await fetch(rpcUrl, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 'stock-discovery',
-      method: 'getMultipleAccounts',
-      params: [addresses, { commitment: 'confirmed', encoding: 'base64' }],
-    }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!response.ok) throw new Error(`Solana RPC returned HTTP ${response.status}`);
-  const payload = (await response.json()) as {
-    error?: { message?: string };
-    result?: { value?: Array<unknown | null> };
-  };
-  if (payload.error || !payload.result?.value) {
-    throw new Error(payload.error?.message || 'Solana RPC returned no account data');
-  }
   const confirmed = new Set<string>();
-  payload.result.value.forEach((value, index) => {
-    if (value) confirmed.add(addresses[index]);
-  });
+  for (let offset = 0; offset < addresses.length; offset += 100) {
+    const chunk = addresses.slice(offset, offset + 100);
+    const response = await fetch(rpcUrl, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 'stock-discovery', method: 'getMultipleAccounts',
+        params: [chunk, { commitment: 'confirmed', encoding: 'base64' }] }),
+      cache: 'no-store', signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) throw new Error(`Solana RPC returned HTTP ${response.status}`);
+    const payload = (await response.json()) as { error?: unknown; result?: { value?: Array<{ owner?: string; executable?: boolean; data?: [string, string] } | null> } };
+    if (payload.error || !Array.isArray(payload.result?.value) || payload.result.value.length !== chunk.length) throw new Error('Solana RPC returned incomplete account data');
+    payload.result.value.forEach((value, index) => {
+      if (!value || value.executable || !['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'].includes(value.owner || '')) return;
+      const bytes = Array.isArray(value.data) && value.data[1] === 'base64' ? Buffer.from(value.data[0], 'base64') : null;
+      if (bytes && bytes.length >= 82 && bytes[45] === 1) confirmed.add(chunk[index]);
+    });
+  }
   return confirmed;
+}
+
+/** Pool price changes describe the base token, so never apply them to the quote token. */
+export function getBasePoolChanges(mint: string, pools: CgPoolResource[]): { h1: number | null; h24: number | null } {
+  const eligible = pools.filter((pool) => pool.relationships?.base_token?.data?.id === `solana_${mint}`)
+    .sort((a, b) => Number(b.attributes?.reserve_in_usd || 0) - Number(a.attributes?.reserve_in_usd || 0));
+  const values = eligible[0]?.attributes?.price_change_percentage;
+  const parse = (value: unknown) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+  return { h1: parse(values?.h1), h24: parse(values?.h24) };
 }
 
 function mapCategoryToType(category: StockCategory): 'stock' | 'etf' | 'index' | 'other' {
@@ -165,42 +215,25 @@ function mapCategoryToType(category: StockCategory): 'stock' | 'etf' | 'index' |
   return 'other';
 }
 
-export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
-  assets: TokenizedStock[];
-  checkedAt: number;
-  sourceStatus: string;
-  coverageLimitations: string[];
-}> {
-  if (
-    !forceRefresh &&
-    discoveryCache &&
-    Date.now() - discoveryCache.checkedAt < DISCOVERY_CACHE_TTL_MS
-  ) {
-    return {
-      assets: discoveryCache.assets,
-      checkedAt: discoveryCache.checkedAt,
-      sourceStatus: discoveryCache.sourceStatus,
-      coverageLimitations: [
-        'Ondo candidates are not included unless an official Solana mint is independently verified.',
-        'Traditional equity reference prices are unavailable.',
-      ],
-    };
-  }
+export async function discoverTokenizedStocks(forceRefresh = false): Promise<DiscoveryResult> {
+  const cached = discoveryState.__tokenStockDiscovery;
+  if (!forceRefresh && cached && Date.now() - cached.checkedAt < DISCOVERY_CACHE_TTL_MS) return cached;
+  if (discoveryState.__tokenStockDiscoveryPending) return discoveryState.__tokenStockDiscoveryPending;
+  const request = collectTokenizedStocks(forceRefresh);
+  discoveryState.__tokenStockDiscoveryPending = request;
+  try { return await request; }
+  finally { if (discoveryState.__tokenStockDiscoveryPending === request) delete discoveryState.__tokenStockDiscoveryPending; }
+}
 
-  const officialSymbols = await fetchOfficialRegistrySymbols();
-  const registry = await fetchCoinGeckoRegistry();
+async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryResult> {
+  const officialRegistry = await fetchOfficialRegistry();
+  const registry = await fetchCoinGeckoRegistry(forceRefresh);
 
   const candidates = registry.filter((coin) => {
     const mint = coin.platforms?.solana;
     if (!mint || !canonicalAddress(mint)) return false;
-    const symbol = coin.symbol.toUpperCase();
-    return (
-      symbol.toLowerCase().endsWith('x') &&
-      (
-        officialSymbols.has(symbol) ||
-        coin.name.toLowerCase().includes('xstock')
-      )
-    );
+    const issuerRecord = officialRegistry.mints.get(mint);
+    return Boolean(issuerRecord && issuerRecord.symbol === coin.symbol.toUpperCase());
   });
 
   const uniqueCandidates = new Map<
@@ -219,16 +252,19 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
   );
 
   let marketResult: Awaited<ReturnType<typeof fetchSolanaTokensMulti>>;
+  let marketUnavailable = false;
   try {
     marketResult = await fetchSolanaTokensMulti(
       verifiedCandidates.map(([mint]) => mint),
-      true
+      forceRefresh
     );
   } catch (error) {
+    marketUnavailable = true;
     marketResult = {
       tokens: [],
       includedPools: new Map(),
-      dataSource: 'geckoterminal-public',
+      dataSource: resolveCoinGeckoConfig().dataSource,
+      fetchedAt: null,
     };
   }
 
@@ -255,6 +291,8 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
       }
     }
 
+    const includedPools = topPools.map((ref) => marketResult.includedPools.get(ref.id)).filter((pool): pool is CgPoolResource => Boolean(pool));
+    const changes = getBasePoolChanges(mint, includedPools);
     const category = categoryForAsset(coin.name);
     const now = Date.now();
     const symbol = coin.symbol.toUpperCase();
@@ -263,8 +301,8 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
     const priceUsd = tokenAttributes?.price_usd
       ? Number(tokenAttributes.price_usd)
       : null;
-    const marketCapUsd = tokenAttributes?.fdv_usd
-      ? Number(tokenAttributes.fdv_usd)
+    const marketCapUsd = tokenAttributes?.market_cap_usd
+      ? Number(tokenAttributes.market_cap_usd)
       : null;
     const volume24hUsd = tokenAttributes?.volume_usd?.h24
       ? Number(tokenAttributes.volume_usd.h24)
@@ -281,7 +319,7 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
       backingModel: backingForAsset(category),
       verificationStatus: 'verified',
       verificationSource:
-        'Official xStocks registry confirms the issuer and Solana deployment; CoinGecko registry supplies the canonical SPL mint and Solana platform mapping.',
+        'The issuer publishes this exact symbol and Solana mint; CoinGecko agrees and Solana RPC confirms an initialized token mint.',
       verifiedAt: now,
       tokenPriceUsd:
         priceUsd !== null && Number.isFinite(priceUsd) ? priceUsd : null,
@@ -295,45 +333,46 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<{
           : null,
       liquidityUsd,
       holders: null,
-      change1hPct: null,
-      change24hPct: null,
+      change1hPct: changes.h1,
+      change24hPct: changes.h24,
       change7dPct: null,
       change30dPct: null,
       listingDate: null,
       logoUrl: `/api/stocks/logo/${encodeURIComponent(symbol)}`,
       issuerLogoUrl: backedIssuer.logoUrl,
-      officialDocumentationUrl: `${backedIssuer.documentationUrl}/${coin.id.replace(/-xstock$/, '-xstock')}`,
+      officialDocumentationUrl: backedIssuer.documentationUrl,
       solscanUrl: `https://solscan.io/token/${mint}`,
       coingeckoUrl: `https://www.coingecko.com/en/coins/${coin.id}`,
       geckoterminalUrl: `https://www.geckoterminal.com/solana/tokens/${mint}`,
       underlyingReferencePriceUsd: null,
       premiumDiscountPct: null,
       stale: market === undefined,
-      lastObservedAt: market === undefined ? null : now,
+      lastObservedAt: market === undefined ? null : marketResult.fetchedAt,
+      marketSource: market === undefined ? null : marketResult.dataSource,
     };
     upsertStock(asset);
     assets.push(asset);
   }
 
-  discoveryCache = {
-    assets,
-    checkedAt: Date.now(),
-    sourceStatus:
-      assets.length > 0
-        ? 'Live official-registry, CoinGecko, and Solana-RPC verification completed'
-        : 'Official-registry or onchain verification unavailable',
+  const coverageLimitations = [
+    ...(marketUnavailable ? ['CoinGecko/GeckoTerminal market enrichment failed; prices and market metrics are unavailable.'] : []),
+    officialRegistry.complete
+      ? 'Issuer product pages were traversed at fetch time; only mint/symbol pairs also listed by CoinGecko and confirmed by Solana RPC are included.'
+      : 'Issuer product pagination was unavailable; only exact pairs from the first xStocks products page are included.',
+    'Ondo candidates are excluded until a verified Solana mint is resolved.',
+    'Traditional equity reference prices and premium/discount are unavailable.',
+    '1h/24h price changes use the highest-liquidity included pool where the asset is the base token; 7d/30d changes are unavailable.',
+    'Holder counts and listing dates require provider coverage.',
+  ];
+  const discoveryCache: DiscoveryResult = {
+    assets, checkedAt: Date.now(), coverageLimitations,
+    sourceStatus: assets.length > 0
+      ? `Official-registry${officialRegistry.complete ? '' : ' first-page subset'}, CoinGecko mapping, and Solana-RPC verification completed${marketUnavailable ? '; market enrichment unavailable' : ''}`
+      : 'No issuer/CoinGecko/Solana-RPC mapping was verified',
   };
+  discoveryState.__tokenStockDiscovery = discoveryCache;
+  return discoveryCache;
 
-  return {
-    assets,
-    checkedAt: discoveryCache.checkedAt,
-    sourceStatus: discoveryCache.sourceStatus,
-    coverageLimitations: [
-      'Ondo candidates are excluded until a verified Solana mint is resolved.',
-      'Traditional equity reference prices and premium/discount are unavailable.',
-      'Holder counts and listing dates require provider coverage.',
-    ],
-  };
 }
 
 export function getStockByMint(

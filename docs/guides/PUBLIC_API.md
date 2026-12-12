@@ -28,11 +28,15 @@ Successful responses advertise `X-API-Version: 1` and `Cache-Control: public, s-
 
 `GET /api/v1/tokens/{mint}`
 
-Returns token and pool metrics, available OHLCV, supported period availability, and source/coverage metadata. Add `?period=12h`, `?period=7d`, or `?period=30d` to select hourly or daily candles; the default is `12h`. Invalid mint addresses or periods return HTTP 400. Missing provider data is not fabricated. Successful responses include `apiVersion: "1"` and the `X-API-Version` header.
+Returns token and pool metrics, available OHLCV, supported period availability, and source/coverage metadata. Add `?period=12h`, `?period=7d`, or `?period=30d` to select hourly or daily candles; the default is `12h`. Invalid mint addresses or periods return HTTP 400. Missing fields may retain legacy numeric placeholders; consult the associated `availability` flags before displaying or using those fields. Successful responses include `apiVersion: "1"` and the `X-API-Version` header.
 
 ### Snapshot export
 
 `GET /api/v1/tokens/{mint}/export?format=csv` downloads a CSV snapshot. Use `format=json` for a versioned JSON envelope. Both formats contain current public token metrics, provider source, and generation time; they do not include wallet balances. CSV text is escaped and neutralized against spreadsheet formula cells.
+
+### Observation coverage
+
+`GET /api/v1/tokens/{mint}/coverage` checks this application's collected positive-price samples over the last 24 hours, with a default two-hour maximum gap. `from`, `to`, and `maxGapMs` accept Unix milliseconds within the bounds enforced by the endpoint. The response contains source names, first/last timestamps, sample count, largest gap and `complete`. A first/last price change and sampled range appear only when the coverage check passes. These samples are collected on application requests and are not continuous history; their high and low are not market extrema.
 
 ## Market events
 
@@ -73,3 +77,13 @@ For a token-specific card, set the iframe URL to `https://your-host.example/embe
 ## Shareable token research
 
 `/share/token/{mint}` renders a server-generated current token snapshot with Open Graph/Twitter metadata and an image at `/share/token/{mint}/opengraph-image`. It provides CSV and JSON downloads through the snapshot export endpoint. The page intentionally labels values as a current provider snapshot; it does not imply historical persistence.
+
+## Wallet profile response changes
+
+`POST /api/cg/wallet-profile` preserves the default all-sections response. Optional `section` selects one of `balances`, `trades`, `transfers`, or `pnl`; trades/transfers use `tradeCursor`/`transferCursor`, while `balancePage` and `pnlPage` are positive page numbers. Available sections include `fetchedAt` and `cached`; missing provider numbers and raw amounts are `null`, not zero. A section failure does not invalidate the other sections.
+
+## Demo portfolio price precision
+
+Authenticated portfolio quote, order, position, trade and CSV responses add exact `priceUsd`, `executionPriceUsd`, `averageEntryPriceUsd`, `currentPriceUsd`, `limitPriceUsd` or `stopPriceUsd` fields where applicable. Token unit prices have up to 12 fractional USD digits; cash, costs and PnL remain integer cents. Legacy price-in-cents fields may be `null` when rounding would materially misstate a price. Trades whose total rounds below one cent are rejected. Existing cent-only SQLite rows remain readable.
+
+`POST /api/cg/wallet-audit` accepts an optional nonnegative `offset` to load bounded pages of up to 60 fungible holdings. The additive `meta` fields report total/page coverage, `nextOffset`, the number selected for deep pool enrichment, and the token-market fetch timestamp. Probable one-of-one NFTs are excluded. Balances and holdings can change between pages.

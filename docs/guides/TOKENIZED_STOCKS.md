@@ -20,9 +20,7 @@ The discovery service combines:
 - Solana `getMultipleAccounts` confirmation, and
 - existing CoinGecko/GeckoTerminal market and pool data adapters.
 
-No asset is marked verified without a canonical Solana mint and RPC account.
-The default registry rejects name-only or ticker-only matches. Candidates with
-official issuer support and Solana deployment are persisted in SQLite.
+An asset is marked verified only when its exact Solana mint and symbol appear in the issuer registry and CoinGecko, and Solana RPC confirms an initialized token-program mint. Issuer pages are traversed with a bounded first-page fallback, which is reported as partial. Missing or unverified issuers are excluded. Matching assets are persisted in SQLite.
 
 Ondo candidates remain excluded until an official Solana mint is independently
 resolved. DEX addresses, names or ticker resemblance are never used as an issuer
@@ -42,10 +40,7 @@ identity.
 
 ## Persistence
 
-SQLite is stored in `data/stocks.sqlite`. It persists verified-token snapshots,
-watchlist entries and alert definitions locally. Guest watchlists remain scoped
-to a browser guest identifier; account-wide cross-device synchronization requires
-the application's account backend.
+SQLite defaults to `data/stocks.sqlite` or the configured `TOKEN_MONITOR_DATA_DIR`. It persists stock snapshots, watchlist entries and alert definitions. Signed-in lists belong to the account; guest records use a random browser cookie and merge into the account at sign-in. Earlier shared-guest records cannot be reliably attributed. Price events are checked by a running server and while the alerts page is open; serverless background operation is not guaranteed.
 
 Provider keys remain server-side. The application does not expose private
 CoinGecko or Helius credentials.

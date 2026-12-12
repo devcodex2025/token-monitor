@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const dataDirectory = path.join(process.cwd(), 'data');
+const dataDirectory = process.env.TOKEN_MONITOR_DATA_DIR ? path.resolve(process.env.TOKEN_MONITOR_DATA_DIR) : path.join(process.cwd(), 'data');
 const databasePath = path.join(dataDirectory, 'demo-portfolios.sqlite');
 
 let database: Database.Database | null = null;
@@ -43,6 +43,7 @@ export interface PortfolioPosition {
   assetIssuer: string | null;
   quantityUnits: string;
   averageEntryPriceCents: string;
+  averageEntryPriceUnits: string | null;
   costBasisCents: string;
   realizedPnlCents: string;
   firstPurchaseAt: number;
@@ -61,6 +62,7 @@ export interface PortfolioTrade {
   orderType: OrderType;
   quantityUnits: string;
   executionPriceCents: string;
+  executionPriceUnits: string | null;
   grossValueCents: string;
   tradingFeeCents: string;
   slippageCents: string;
@@ -84,6 +86,8 @@ export interface PortfolioOrder {
   quantityUnits: string;
   limitPriceCents: string | null;
   stopPriceCents: string | null;
+  limitPriceUnits: string | null;
+  stopPriceUnits: string | null;
   reservedCashCents: string;
   reservedQuantityUnits: string;
   status: OrderStatus;
@@ -255,6 +259,18 @@ function getDatabase(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_demo_events_portfolio
       ON demo_portfolio_events(portfolio_id, created_at);
   `);
+  // Preserve the legacy cent columns and add exact price fields for existing databases.
+  database.transaction(() => {
+  for (const [table, column] of [
+    ['demo_portfolio_positions', 'average_entry_price_units'],
+    ['demo_portfolio_trades', 'execution_price_units'],
+    ['demo_portfolio_orders', 'limit_price_units'],
+    ['demo_portfolio_orders', 'stop_price_units'],
+  ]) {
+    const columns = database!.pragma(`table_info(${table})`) as Array<{ name: string }>;
+    if (!columns.some((entry) => entry.name === column)) database!.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+  }
+  }).immediate();
   return database;
 }
 

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import nacl from 'tweetnacl';
+import bs58 from 'bs58';
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'token-monitor-auth-'));
+process.chdir(directory);
+const authDb = await import('../lib/authDb');
+const { authorizeWallet: authorize } = await import('../lib/walletAuth');
+const key = nacl.sign.keyPair();
+const wallet = bs58.encode(key.publicKey);
+const challenge = authDb.createWalletNonce(wallet);
+const sign = (message: string) => bs58.encode(nacl.sign.detached(new TextEncoder().encode(message), key.secretKey));
+try {
+  assert.equal(await authorize({ address: wallet, nonce: 'wrong', signature: sign(challenge.message) }), null);
+  assert.equal(await authorize({ address: wallet, nonce: challenge.nonce, signature: bs58.encode(new Uint8Array([1])) }), null);
+  const user = await authorize({ address: wallet, nonce: challenge.nonce, signature: sign(challenge.message) });
+  assert.ok(user?.id, 'valid signed challenge creates a user');
+  assert.equal(await authorize({ address: wallet, nonce: challenge.nonce, signature: sign(challenge.message) }), null, 'challenge cannot be replayed');
+  const second = authDb.upsertAuthUser({ provider: 'solana', providerSubject: 'another-wallet' });
+  const firstItem = { assetId: 'mint-a', note: 'first', addedAt: '2026-01-01T00:00:00.000Z' };
+  authDb.mergeFavorites(user.id, [firstItem]);
+  authDb.mergeFavorites(user.id, [{ ...firstItem, note: 'guest duplicate' }, { ...firstItem, assetId: 'mint-b' }]);
+  assert.equal(authDb.listFavorites(user.id).length, 2);
+  assert.equal(authDb.listFavorites(user.id).find((item) => item.assetId === 'mint-a')?.note, 'first');
+  assert.deepEqual(authDb.listFavorites(second.id), []);
+  assert.equal(authDb.removeFavorite(second.id, 'mint-a'), false);
+  assert.equal(authDb.listFavorites(user.id).length, 2);
+  console.log('Wallet signatures, nonce replay, favorite merge and ownership checks passed');
+} finally {
+  fs.rmSync(directory, { recursive: true, force: true });
+}

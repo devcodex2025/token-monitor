@@ -1,6 +1,19 @@
 import DashboardShell from '@/components/DashboardShell';
+import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
+import { listStockWatchlistItems, listStockAlerts } from '@/lib/stocksDb';
+import { mergePersonalGuest } from '@/lib/personalOwner';
+import { cookies } from 'next/headers';
+import { listFavorites } from '@/lib/authDb';
+import { listUserPortfolios } from '@/lib/portfolioDb';
 
-export default function AccountPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function AccountPage() {
+  const user = await getAuthenticatedUser();
+  if (user) mergePersonalGuest(cookies().get('tm_personal_owner')?.value, user.id);
+  const ownerId = user ? `user:${user.id}` : null;
+  const saved = ownerId ? listStockWatchlistItems(ownerId).length : null;
+  const alerts = ownerId ? listStockAlerts(ownerId).length : null;
   return (
     <DashboardShell title="My Dashboard">
       <main className="min-h-screen p-4 md:p-6">
@@ -9,31 +22,33 @@ export default function AccountPage() {
             <p className="text-xs uppercase tracking-[0.16em] text-[#59a7ff]">Personal</p>
             <h1 className="mt-1 text-2xl font-bold text-white">My Dashboard</h1>
           </header>
-
-          <section className="grid gap-4 md:grid-cols-3">
-            {[
-              ['Saved assets', '0'],
-              ['Active alerts', 'Not configured'],
-              ['Recent research', '0'],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
-                <div className="text-[11px] uppercase text-[#718096]">{label}</div>
-                <div className="mt-2 font-mono text-lg font-bold text-white">{value}</div>
-              </div>
-            ))}
-          </section>
-
-          <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-6">
-            <h2 className="font-semibold text-[#e1bf67]">Guest dashboard</h2>
-            <p className="mt-2 text-sm leading-6 text-[#b2a98f]">
-              Public analytics remain available without login. Persistent cross-device
-              watchlists require F29 authentication and F30 server storage, which are not
-              configured yet.
-            </p>
-            <a href="/watchlist" className="mt-4 inline-block rounded-md bg-[#1f63d3] px-4 py-2 text-xs font-semibold text-white">
-              Open Guest Watchlist
-            </a>
-          </section>
+          {user ? (
+            <>
+              <p className="text-sm text-[#9aa6b8]">Signed in as {user.displayName || user.email || user.walletAddress || user.provider} · {user.provider}</p>
+              <section className="grid gap-4 md:grid-cols-3">
+                {[
+                  ['Synced favorites', String(listFavorites(user.id).length)],
+                  ['Saved tokenized stocks', String(saved)],
+                  ['Demo portfolios', String(listUserPortfolios(user.id).length)],
+                  ['Alert definitions', String(alerts)],
+                  ['Recent research', 'Unavailable'],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
+                    <div className="text-[11px] uppercase text-[#718096]">{label}</div>
+                    <div className="mt-2 font-mono text-lg font-bold text-white">{value}</div>
+                  </div>
+                ))}
+              </section>
+              <p className="text-sm text-[#9aa6b8]">Price alerts are checked by the running server and while the Alerts page is open. Serverless background checks are not guaranteed. Research history is not collected.</p>
+            </>
+          ) : (
+            <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-6">
+              <h2 className="font-semibold text-[#e1bf67]">Guest dashboard</h2>
+              <p className="mt-2 text-sm leading-6 text-[#b2a98f]">Sign in to view account-owned tokenized stocks and alert definitions. Guest favorites remain in this browser.</p>
+            </section>
+          )}
+          <a href="/alerts" className="mr-3 inline-block rounded-md border border-[#1d64a8] px-4 py-2 text-xs font-semibold text-[#79bfff]">Open Alerts</a>
+          <a href="/watchlist" className="inline-block rounded-md bg-[#1f63d3] px-4 py-2 text-xs font-semibold text-white">Open Watchlist</a>
         </div>
       </main>
     </DashboardShell>

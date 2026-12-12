@@ -11,6 +11,9 @@ interface IssuerRow {
   marketCapUsd: number | null;
   volume24hUsd: number | null;
   liquidityUsd: number | null;
+  marketCapCount: number;
+  volumeCount: number;
+  liquidityCount: number;
 }
 
 function usd(value: number | null): string {
@@ -52,10 +55,10 @@ export default function IssuersPage() {
                 <p className="mt-1 text-xs text-[#718096]">{row.issuer.platform}</p>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
                   <div><dt className="text-[#718096]">Issued assets</dt><dd className="mt-1 text-white">{row.assets}</dd></div>
-                  <div><dt className="text-[#718096]">Active assets</dt><dd className="mt-1 text-white">{row.activeAssets}</dd></div>
-                  <div><dt className="text-[#718096]">Market cap</dt><dd className="mt-1 text-[#aab8ca]">{usd(row.marketCapUsd)}</dd></div>
-                  <div><dt className="text-[#718096]">24H volume</dt><dd className="mt-1 text-[#aab8ca]">{usd(row.volume24hUsd)}</dd></div>
-                  <div><dt className="text-[#718096]">Liquidity</dt><dd className="mt-1 text-[#aab8ca]">{usd(row.liquidityUsd)}</dd></div>
+                  <div><dt className="text-[#718096]">Assets with market data</dt><dd className="mt-1 text-white">{row.activeAssets}</dd></div>
+                  <div><dt className="text-[#718096]">Market cap</dt><dd className="mt-1 text-[#aab8ca]">{usd(row.marketCapUsd)}{row.marketCapCount < row.assets ? ' (partial)' : ''}</dd></div>
+                  <div><dt className="text-[#718096]">24H volume</dt><dd className="mt-1 text-[#aab8ca]">{usd(row.volume24hUsd)}{row.volumeCount < row.assets ? ' (partial)' : ''}</dd></div>
+                  <div><dt className="text-[#718096]">Liquidity</dt><dd className="mt-1 text-[#aab8ca]">{usd(row.liquidityUsd)}{row.liquidityCount < row.assets ? ' (partial)' : ''}</dd></div>
                   <div><dt className="text-[#718096]">Backing</dt><dd className="mt-1 text-[#aab8ca]">{row.issuer.backingModel}</dd></div>
                 </dl>
                 <div className="mt-4 flex gap-3 text-xs">

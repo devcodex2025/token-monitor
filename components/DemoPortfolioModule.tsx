@@ -67,6 +67,12 @@ export default function DemoPortfolioModule({
   const [analytics, setAnalytics] = useState<Record<string, unknown> | null>(null);
   const [positions, setPositions] = useState<Array<Record<string, unknown>>>([]);
   const [trades, setTrades] = useState<Array<Record<string, unknown>>>([]);
+  const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
+  const [orderType, setOrderType] = useState<'market' | 'limit' | 'stop_loss' | 'take_profit'>('market');
+  const [conditionPrice, setConditionPrice] = useState('');
+  const [quote, setQuote] = useState<{ priceUsd: string; priceUsdCents: string | null; quoteTimestamp: number; dataSource: string } | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
   const [events, setEvents] = useState<Array<Record<string, unknown>>>([]);
   const [assets, setAssets] = useState<AssetOption[]>([]);
   const [assetSearch, setAssetSearch] = useState('');
@@ -120,7 +126,7 @@ export default function DemoPortfolioModule({
         }
         setPortfolio(nextPortfolio);
 
-        const [positionsResponse, analyticsResponse, tradesResponse, eventsResponse] =
+        const [positionsResponse, analyticsResponse, tradesResponse, eventsResponse, ordersResponse] =
           await Promise.all([
             fetch(`/api/demo-portfolios/${nextPortfolio.id}/positions`, {
               cache: 'no-store',
@@ -134,18 +140,24 @@ export default function DemoPortfolioModule({
             fetch(`/api/demo-portfolios/${nextPortfolio.id}/events?limit=25`, {
               cache: 'no-store',
             }),
+            fetch(`/api/demo-portfolios/${nextPortfolio.id}/orders?status=pending`, { cache: 'no-store' }),
           ]);
-        const [positionsPayload, analyticsPayload, tradesPayload, eventsPayload] =
+        const [positionsPayload, analyticsPayload, tradesPayload, eventsPayload, ordersPayload] =
           await Promise.all([
             positionsResponse.json(),
             analyticsResponse.json(),
             tradesResponse.json(),
             eventsResponse.json(),
+            ordersResponse.json(),
           ]);
         if (positionsResponse.ok) setPositions(positionsPayload.positions || []);
         if (analyticsResponse.ok) setAnalytics(analyticsPayload);
         if (tradesResponse.ok) setTrades(tradesPayload.trades || []);
         if (eventsResponse.ok) setEvents(eventsPayload.events || []);
+        if (ordersResponse.ok) setOrders(ordersPayload.orders || []);
+        if (![positionsResponse, analyticsResponse, tradesResponse, eventsResponse, ordersResponse].every((response) => response.ok)) {
+          setError('Some portfolio data could not be loaded. Retry by refreshing the page.');
+        }
 
         if (type === 'stocks') {
           const assetResponse = await fetch('/api/stocks?limit=100', {
@@ -201,6 +213,42 @@ export default function DemoPortfolioModule({
     void load();
   }, [status, type, startingCapital]);
 
+  useEffect(() => {
+    if (status !== 'authenticated' || type !== 'stocks') return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/stocks?limit=100&q=${encodeURIComponent(assetSearch)}`, { cache: 'no-store', signal: controller.signal })
+        .then(async (response) => { const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Unable to search stocks');
+          setAssets((payload.data || []).map((asset: { mintAddress: string; companyName: string; tokenTicker: string; issuer?: { name?: string } }) => ({ mintAddress: asset.mintAddress, name: asset.companyName, symbol: asset.tokenTicker, issuer: asset.issuer?.name || null, source: 'Verified Tokenized Stocks' })));
+        }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to search stocks'); });
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [assetSearch, status, type]);
+
+  useEffect(() => {
+    setQuote(null); setQuoteError(null);
+    if (!portfolio || !selectedMint) return;
+    const controller = new AbortController();
+    setQuoteLoading(true);
+    fetch(`/api/demo-portfolios/${portfolio.id}/quote`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetMint: selectedMint }), signal: controller.signal })
+      .then(async (response) => { const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Quote unavailable'); setQuote(payload.quote); })
+      .catch((cause) => { if (!controller.signal.aborted) setQuoteError(cause instanceof Error ? cause.message : 'Quote unavailable'); })
+      .finally(() => { if (!controller.signal.aborted) setQuoteLoading(false); });
+    return () => controller.abort();
+  }, [portfolio, selectedMint]);
+
+  const cancelOrder = async (id: string) => {
+    if (!portfolio) return;
+    setSubmitting(true); setError(null);
+    try {
+      const response = await fetch(`/api/demo-portfolios/${portfolio.id}/orders/${id}/cancel`, { method: 'POST' });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Unable to cancel order');
+      window.location.reload();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to cancel order'); }
+    finally { setSubmitting(false); }
+  };
+
   const filteredAssets = useMemo(() => {
     const needle = assetSearch.trim().toLowerCase();
     if (!needle) return assets.slice(0, 30);
@@ -214,7 +262,9 @@ export default function DemoPortfolioModule({
   }, [assets, assetSearch]);
 
   const executeTrade = async () => {
-    if (!portfolio || !selectedMint || !quantity) return;
+    if (!portfolio || !selectedMint || !quantity || !quote || (orderType !== 'market' && !conditionPrice)) return;
+    const condition = orderType === 'market' ? 'market price' : `${orderType.replace('_', ' ')} at $${conditionPrice}`;
+    if (!window.confirm(`Confirm paper ${side} of ${quantity} units at ${condition}? Latest quote ${`$${quote.priceUsd}`} from ${quote.dataSource}; no real trade will be placed.`)) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -232,7 +282,8 @@ export default function DemoPortfolioModule({
             quantity,
             quantityUnits: quantity,
             assetMint: selectedMint,
-            orderType: 'market',
+            orderType,
+            ...(orderType === 'limit' ? { limitPriceUsd: conditionPrice } : orderType === 'stop_loss' || orderType === 'take_profit' ? { stopPriceUsd: conditionPrice } : {}),
             idempotencyKey,
           }),
         }
@@ -415,8 +466,8 @@ export default function DemoPortfolioModule({
                             <div className="mt-1 text-[#718096]">{String(position.assetSymbol)}</div>
                           </td>
                           <td className="p-3 text-right font-mono text-[#aab8ca]">{formatQuantity(String(position.quantityUnits))}</td>
-                          <td className="p-3 text-right text-[#aab8ca]">{cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
-                          <td className="p-3 text-right text-[#aab8ca]">{cents(typeof position.currentPriceCents === 'string' ? position.currentPriceCents : null)}</td>
+                          <td className="p-3 text-right text-[#aab8ca]">{typeof position.averageEntryPriceUsd === 'string' ? `$${position.averageEntryPriceUsd}` : cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
+                          <td className="p-3 text-right text-[#aab8ca]">{typeof position.currentPriceUsd === 'string' ? `$${position.currentPriceUsd}` : cents(typeof position.currentPriceCents === 'string' ? position.currentPriceCents : null)}</td>
                           <td className="p-3 text-right text-white">{cents(typeof position.marketValueCents === 'string' ? position.marketValueCents : null)}</td>
                           <td className="p-3 text-right">{cents(typeof position.unrealizedPnlCents === 'string' ? position.unrealizedPnlCents : null)}</td>
                           <td className="p-3 text-right">{position.returnPct === null || position.returnPct === undefined ? 'N/A' : `${Number(position.returnPct).toFixed(2)}%`}</td>
@@ -428,6 +479,10 @@ export default function DemoPortfolioModule({
               )}
             </section>
 
+            <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
+              <div className="border-b border-[#1b2b3f] px-4 py-3 text-sm font-semibold text-white">Pending paper orders</div>
+              {!orders.length ? <p className="p-5 text-sm text-[#9aa6b8]">No pending orders.</p> : <ul className="divide-y divide-[#1b2b3f]">{orders.map((order) => <li key={String(order.id)} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs text-[#aab8ca]"><span>{String(order.assetSymbol)} · {String(order.side)} · {String(order.orderType).replace('_', ' ')} · {formatQuantity(String(order.quantityUnits))} · {typeof order.limitPriceUsd === 'string' ? `$${order.limitPriceUsd}` : typeof order.stopPriceUsd === 'string' ? `$${order.stopPriceUsd}` : 'N/A'}</span><button type="button" disabled={submitting} onClick={() => void cancelOrder(String(order.id))} className="text-[#e47575]">Cancel order</button></li>)}</ul>}
+            </section>
             <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
               <div className="border-b border-[#1b2b3f] px-4 py-3 text-sm font-semibold text-white">
                 Recent activity
@@ -455,6 +510,7 @@ export default function DemoPortfolioModule({
                   <button
                     key={item}
                     type="button"
+                    disabled={item === 'buy' && (orderType === 'stop_loss' || orderType === 'take_profit')}
                     onClick={() => setSide(item)}
                     className={`flex-1 rounded px-3 py-2 text-xs font-semibold ${
                       side === item
@@ -468,13 +524,16 @@ export default function DemoPortfolioModule({
                   </button>
                 ))}
               </div>
+              <label className="mt-3 block text-[11px] uppercase text-[#718096]">Order type<select value={orderType} onChange={(event) => { const next = event.target.value as typeof orderType; setOrderType(next); if (next === 'stop_loss' || next === 'take_profit') setSide('sell'); }} className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"><option value="market">Market</option><option value="limit">Limit</option><option value="stop_loss">Stop loss (sell)</option><option value="take_profit">Take profit (sell)</option></select></label>
               <input
+                aria-label="Search asset"
                 value={assetSearch}
                 onChange={(event) => setAssetSearch(event.target.value)}
                 placeholder="Search asset..."
                 className="mt-3 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
               />
               <select
+                aria-label="Asset"
                 value={selectedMint}
                 onChange={(event) => setSelectedMint(event.target.value)}
                 className="mt-2 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
@@ -486,25 +545,27 @@ export default function DemoPortfolioModule({
                   </option>
                 ))}
               </select>
-              <label className="mt-3 block text-[11px] uppercase text-[#718096]">
-                Fractional quantity
-              </label>
+              {type === 'crypto' && <label className="mt-3 block text-[11px] uppercase text-[#718096]">Or enter Solana mint<input value={selectedMint} onChange={(event) => setSelectedMint(event.target.value.trim())} className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-xs text-white" /></label>}
+              <label className="mt-3 block text-[11px] uppercase text-[#718096]" htmlFor="paper-quantity">Fractional quantity</label>
               <input
+                id="paper-quantity"
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
                 placeholder="0.00"
                 inputMode="decimal"
                 className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
               />
+              {orderType !== 'market' && <label className="mt-3 block text-[11px] uppercase text-[#718096]">{orderType === 'limit' ? 'Limit price (USD)' : orderType === 'stop_loss' ? 'Stop price (USD)' : 'Take-profit price (USD)'}<input type="number" min="0.000000000001" step="any" value={conditionPrice} onChange={(event) => setConditionPrice(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white" /></label>}
+              <p role="status" className="mt-3 text-xs text-[#9aa6b8]">{quoteLoading ? 'Loading quote…' : quote ? `Latest quote ${`$${quote.priceUsd}`} · ${quote.dataSource} · ${new Date(quote.quoteTimestamp).toLocaleString()}` : quoteError || 'Select an asset for a quote.'}</p>
               <button
                 type="button"
                 onClick={executeTrade}
-                disabled={submitting || !selectedMint || !quantity}
+                disabled={submitting || quoteLoading || !quote || !selectedMint || !quantity || (orderType !== 'market' && !conditionPrice)}
                 className="mt-3 h-10 w-full rounded-md bg-[#1f63d3] text-sm font-semibold text-white disabled:opacity-50"
               >
                 {submitting
                   ? 'Executing…'
-                  : `${side === 'buy' ? 'Simulate Buy' : 'Simulate Sell'}`}
+                  : orderType === 'market' ? `${side === 'buy' ? 'Simulate Buy' : 'Simulate Sell'}` : 'Create paper order'}
               </button>
             </section>
 

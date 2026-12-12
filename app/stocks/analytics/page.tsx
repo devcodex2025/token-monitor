@@ -12,6 +12,8 @@ interface AnalyticsPayload {
   largestByMarketCap: TokenizedStock[];
   mostLiquid: TokenizedStock[];
   coverageLimitations: string[];
+  checkedAt: number;
+  sourceStatus: string;
   error?: string;
 }
 
@@ -81,9 +83,10 @@ export default function StockAnalyticsPage() {
               <Table title="Largest market cap" assets={payload.largestByMarketCap} metric="marketCapUsd" />
               <Table title="Most liquid" assets={payload.mostLiquid} metric="liquidityUsd" />
             </div>
-          ) : (
-            <div className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-10 text-center text-sm text-[#718096]">Loading market analytics…</div>
-          )}
+          ) : !error ? (
+            <div role="status" className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-10 text-center text-sm text-[#718096]">Loading market analytics…</div>
+          ) : null}
+          {payload && <p className="text-xs text-[#9aa6b8]">Source: CoinGecko / GeckoTerminal and xStocks registry · checked {new Date(payload.checkedAt).toLocaleString()} · {payload.sourceStatus}</p>}
         </div>
       </main>
     </DashboardShell>

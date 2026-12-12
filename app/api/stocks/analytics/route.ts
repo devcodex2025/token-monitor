@@ -1,23 +1,13 @@
 import { NextResponse } from 'next/server';
 import { discoverTokenizedStocks } from '@/lib/tokenizedStocks';
+import { rankStockChanges } from '@/lib/stockAnalytics';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     const result = await discoverTokenizedStocks();
-    const byChange = (field: 'change24hPct' | 'change7dPct' | 'change30dPct') =>
-      result.assets
-        .filter((asset) => asset[field] !== null)
-        .sort((a, b) => (b[field] as number) - (a[field] as number));
-    const gainers = byChange('change24hPct').slice(0, 10);
-    const losers = [...gainers].sort((a, b) => {
-      const av = a.change24hPct;
-      const bv = b.change24hPct;
-      if (av === null) return 1;
-      if (bv === null) return -1;
-      return av - bv;
-    }).slice(0, 10);
+    const { gainers, losers } = rankStockChanges(result.assets);
     const traded = result.assets
       .filter((asset) => asset.volume24hUsd !== null)
       .sort((a, b) => (b.volume24hUsd || 0) - (a.volume24hUsd || 0));

@@ -1,21 +1,14 @@
 import { NextResponse } from 'next/server';
 import { processPendingPortfolioOrders } from '@/lib/portfolioOrderProcessor';
+import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 
 export const dynamic = 'force-dynamic';
-
 export async function POST() {
+  const user = await getAuthenticatedUser();
+  if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   try {
-    const result = await processPendingPortfolioOrders();
-    return NextResponse.json(result);
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Unable to process pending portfolio orders',
-      },
-      { status: 500 }
-    );
+    return NextResponse.json(await processPendingPortfolioOrders(100, user.id));
+  } catch {
+    return NextResponse.json({ error: 'Unable to process pending portfolio orders' }, { status: 500 });
   }
 }

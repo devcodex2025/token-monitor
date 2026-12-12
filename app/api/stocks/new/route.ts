@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
     const period = request.nextUrl.searchParams.get('period') || 'all';
+    if (!['all', 'today', '7d', '30d'].includes(period)) return NextResponse.json({ error: 'Invalid listing period' }, { status: 400 });
     const issuer = request.nextUrl.searchParams.get('issuer');
     const result = await discoverTokenizedStocks();
     let assets = result.assets.filter((asset) =>

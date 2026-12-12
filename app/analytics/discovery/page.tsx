@@ -197,7 +197,7 @@ export default function DiscoveryPage() {
                       {formatUsd(item.metrics.reserveInUsd)}
                     </td>
                     <td className="p-3 font-mono text-terminal-text">
-                      {formatUsd(item.metrics.volume24hUsd)}
+                      {item.metrics.availability.volume24h ? formatUsd(item.metrics.volume24hUsd) : 'N/A'}
                     </td>
                     <td className="p-3">
                       <span
@@ -207,7 +207,7 @@ export default function DiscoveryPage() {
                             : 'rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted'
                         }
                       >
-                        {item.accumulationScore}/100 · {item.tier}
+                        {item.accumulationScore}/100 · {item.tier} {Object.values(item.metrics.availability).every(Boolean) ? '(heuristic)' : '(partial)'}
                       </span>
                     </td>
                     <td className="p-3">

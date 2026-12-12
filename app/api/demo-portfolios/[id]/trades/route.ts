@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
+import { priceUnitsToUsdString, legacyPriceCents, PRICE_UNITS_PER_CENT } from '@/lib/portfolioAccounting';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,7 @@ export async function GET(
       asset_mint AS assetMint, asset_name AS assetName,
       asset_symbol AS assetSymbol, side, order_type AS orderType,
       quantity_units AS quantityUnits,
-      execution_price_cents AS executionPriceCents,
+      execution_price_cents AS executionPriceCents, execution_price_units AS executionPriceUnits,
       gross_value_cents AS grossValueCents,
       trading_fee_cents AS tradingFeeCents,
       slippage_cents AS slippageCents,
@@ -48,7 +49,11 @@ export async function GET(
   }
   sql += ' ORDER BY executed_at DESC LIMIT ? OFFSET ?';
   args.push(limit, offset);
-  const trades = getRawDatabase().prepare(sql).all(...args);
+  const rows = getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
+  const trades = rows.map((row) => {
+    const units = typeof row.executionPriceUnits === 'string' ? BigInt(row.executionPriceUnits) : BigInt(String(row.executionPriceCents)) * PRICE_UNITS_PER_CENT;
+    return { ...row, executionPriceCents: legacyPriceCents(units), executionPriceUsd: priceUnitsToUsdString(units) };
+  });
   const countRow = getRawDatabase().prepare(`
     SELECT COUNT(*) AS count
     FROM demo_portfolio_trades

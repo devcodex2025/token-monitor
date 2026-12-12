@@ -52,12 +52,10 @@ export async function GET(request: NextRequest) {
         marketCapUsd,
         volume24hUsd,
         dexLiquidityUsd,
-        new24h: result.assets.filter(
-          (asset) => asset.listingDate && now - asset.listingDate <= day
-        ).length,
-        new7d: result.assets.filter(
-          (asset) => asset.listingDate && now - asset.listingDate <= week
-        ).length,
+        new24h: result.assets.length && result.assets.every((asset) => asset.listingDate !== null)
+          ? result.assets.filter((asset) => asset.listingDate !== null && now - asset.listingDate <= day).length : null,
+        new7d: result.assets.length && result.assets.every((asset) => asset.listingDate !== null)
+          ? result.assets.filter((asset) => asset.listingDate !== null && now - asset.listingDate <= week).length : null,
       },
       coverage: {
         marketCapComplete:

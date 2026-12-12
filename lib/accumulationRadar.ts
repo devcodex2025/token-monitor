@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import {
   buildIncludedMaps,
   fetchSolanaNewPools,
@@ -52,6 +53,7 @@ export function computeVolumeAccelerationFromCandles(candles: CgOhlcvTuple[]): {
   volumeAccelerationRatio: number;
   volumeSurgePct: number;
   candleCount: number;
+  complete: boolean;
 } {
   if (!Array.isArray(candles) || candles.length === 0) {
     return {
@@ -60,6 +62,7 @@ export function computeVolumeAccelerationFromCandles(candles: CgOhlcvTuple[]): {
       volumeAccelerationRatio: 0,
       volumeSurgePct: 0,
       candleCount: 0,
+      complete: false,
     };
   }
 
@@ -68,7 +71,11 @@ export function computeVolumeAccelerationFromCandles(candles: CgOhlcvTuple[]): {
     .filter((c) => Array.isArray(c) && c.length >= 6)
     .sort((a, b) => Number(a[0]) - Number(b[0]));
 
-  if (sorted.length < 4) {
+  const last12 = sorted.slice(-12);
+  const complete = last12.length === 12 && last12.every((candle, index) =>
+    candle[0] != null && candle[5] != null && Number.isFinite(Number(candle[0])) && Number.isFinite(Number(candle[5])) && Number(candle[5]) >= 0 &&
+    (index === 0 || Number(candle[0]) - Number(last12[index - 1][0]) === 3600));
+  if (!complete) {
     const avg =
       sorted.reduce((sum, c) => sum + Math.max(0, Number(c[5]) || 0), 0) /
       Math.max(sorted.length, 1);
@@ -78,11 +85,12 @@ export function computeVolumeAccelerationFromCandles(candles: CgOhlcvTuple[]): {
       volumeAccelerationRatio: 0,
       volumeSurgePct: 0,
       candleCount: sorted.length,
+      complete: false,
     };
   }
 
-  const recentSlice = sorted.slice(-3);
-  const previousSlice = sorted.slice(0, -3).slice(-9);
+  const recentSlice = last12.slice(-3);
+  const previousSlice = last12.slice(0, 9);
 
   const avgHourlyVolLast3h =
     recentSlice.reduce((sum, c) => sum + Math.max(0, Number(c[5]) || 0), 0) /
@@ -102,6 +110,7 @@ export function computeVolumeAccelerationFromCandles(candles: CgOhlcvTuple[]): {
     volumeAccelerationRatio,
     volumeSurgePct,
     candleCount: sorted.length,
+    complete: avgHourlyVolPrev9h > 0,
   };
 }
 
@@ -126,6 +135,11 @@ export function scorePoolAccumulation(params: {
 
   const attrs = pool.attributes;
   const tx = attrs.transactions || {};
+  const validFlow = (value: typeof tx.h1) => Boolean(value && ['buys', 'sells', 'buyers', 'sellers'].every((key) => {
+    const n = value[key as keyof typeof value]; return typeof n === 'number' && Number.isFinite(n) && n >= 0;
+  }));
+  const flow1hAvailable = validFlow(tx.h1);
+  const flow6hAvailable = validFlow(tx.h6);
   const h1 = tx.h1 || { buys: 0, sells: 0, buyers: 0, sellers: 0 };
   const h6 = tx.h6 || { buys: 0, sells: 0, buyers: 0, sellers: 0 };
 
@@ -146,19 +160,18 @@ export function scorePoolAccumulation(params: {
 
   const volStats = computeVolumeAccelerationFromCandles(candles);
 
-  // Price drift over 6h: prefer CoinGecko's h6 percentage, fallback to OHLCV delta
+  // A shorter or gapped OHLCV range is not a six-hour price change.
   let priceDrift6hPct = toFiniteNumber(attrs.price_change_percentage?.h6, NaN);
-  if (Number.isNaN(priceDrift6hPct)) {
-    const sorted = [...candles].sort((a, b) => Number(a[0]) - Number(b[0]));
-    if (sorted.length >= 2) {
-      const refIndex = Math.max(0, sorted.length - 7);
-      const startPrice = Number(sorted[refIndex]?.[4]) || 0;
-      const endPrice = Number(sorted[sorted.length - 1]?.[4]) || 0;
-      priceDrift6hPct = startPrice > 0 ? ((endPrice - startPrice) / startPrice) * 100 : 0;
-    } else {
-      priceDrift6hPct = 0;
-    }
+  if (!Number.isFinite(priceDrift6hPct)) {
+    const last7 = [...candles].filter((c) => Array.isArray(c) && c.length >= 6).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-7);
+    const valid = last7.length === 7 && last7.every((c, index) => Number.isFinite(Number(c[0])) && Number.isFinite(Number(c[4])) && Number(c[4]) > 0 &&
+      (index === 0 || Number(c[0]) - Number(last7[index - 1][0]) === 3600));
+    if (valid) priceDrift6hPct = ((Number(last7[6][4]) - Number(last7[0][4])) / Number(last7[0][4])) * 100;
   }
+  const priceDriftAvailable = Number.isFinite(priceDrift6hPct);
+  if (!priceDriftAvailable) priceDrift6hPct = 0; // Legacy numeric field; availability distinguishes missing data.
+  const volume24hAvailable = Number.isFinite(toFiniteNumber(attrs.volume_usd?.h24, NaN));
+  const priceAvailable = Number.isFinite(toFiniteNumber(attrs.base_token_price_usd, NaN)) && toFiniteNumber(attrs.base_token_price_usd, 0) > 0;
 
   const reserveInUsd = toFiniteNumber(attrs.reserve_in_usd, 0);
   const volume24hUsd = toFiniteNumber(attrs.volume_usd?.h24, 0);
@@ -170,22 +183,22 @@ export function scorePoolAccumulation(params: {
 
   // 4 Criteria Checks
   const buyPressurePassed =
-    h1Buys >= 3 &&
+    flow1hAvailable && flow6hAvailable && h1Buys >= 3 &&
     h6Buyers >= 5 &&
     h1Buys > h1Sells * MIN_BUY_SELL_RATIO_1H &&
     h6Buyers > h6Sellers * MIN_BUYER_SELLER_RATIO_6H;
 
   const volumeAccelerationPassed =
-    volStats.candleCount >= 4 &&
+    volStats.complete &&
     volStats.avgHourlyVolPrev9h > 0 &&
     volStats.volumeAccelerationRatio >= MIN_VOLUME_ACCELERATION_RATIO;
 
   const lowPriceDriftPassed =
-    priceDrift6hPct >= MIN_PRICE_DRIFT_6H_PCT &&
+    priceDriftAvailable && priceDrift6hPct >= MIN_PRICE_DRIFT_6H_PCT &&
     priceDrift6hPct <= MAX_PRICE_DRIFT_6H_PCT;
 
   const liquiditySafetyPassed =
-    reserveInUsd >= minLiquidityUsd &&
+    volume24hAvailable && reserveInUsd >= minLiquidityUsd &&
     reserveInUsd <= maxLiquidityUsd &&
     volumeToReserveRatio24h < MAX_WASH_TRADING_VOL_RESERVE_RATIO;
 
@@ -205,18 +218,18 @@ export function scorePoolAccumulation(params: {
   // Weighted Accumulation Score (0-100)
   // 1) Buyer imbalance index (0..40)
   const h1Score =
-    h1Buys === 0
+    !flow1hAvailable || h1Buys === 0
       ? 0
       : clamp(((buyPressureRatio1h - 0.8) / (2.5 - 0.8)) * 20, 0, 20);
   const h6Score =
-    h6Buyers === 0
+    !flow6hAvailable || h6Buyers === 0
       ? 0
       : clamp(((buyerSellerRatio6h - 0.8) / (2.2 - 0.8)) * 20, 0, 20);
   const buyerImbalanceScore = Math.round(h1Score + h6Score);
 
   // 2) Volume acceleration index (0..35)
   const volumeAccelerationScore =
-    volStats.volumeAccelerationRatio <= 0
+    !volStats.complete || volStats.volumeAccelerationRatio <= 0
       ? 0
       : Math.round(
           clamp(
@@ -228,7 +241,9 @@ export function scorePoolAccumulation(params: {
 
   // 3) Price stability / low-drift index (0..25)
   let priceStabilityScore = 0;
-  if (priceDrift6hPct >= 0 && priceDrift6hPct <= 12) {
+  if (!priceDriftAvailable) {
+    priceStabilityScore = 0;
+  } else if (priceDrift6hPct >= 0 && priceDrift6hPct <= 12) {
     priceStabilityScore = 25;
   } else if (priceDrift6hPct > 12 && priceDrift6hPct <= 25) {
     priceStabilityScore = Math.round(25 - ((priceDrift6hPct - 12) / 13) * 10);
@@ -312,6 +327,8 @@ export function scorePoolAccumulation(params: {
       fdvUsd,
       priceUsd,
       candleCount: volStats.candleCount,
+      availability: { flow1h: flow1hAvailable, flow6h: flow6hAvailable, volumeAcceleration: volStats.complete,
+        priceDrift6h: priceDriftAvailable, volume24h: volume24hAvailable, price: priceAvailable },
     },
     geckoTerminalUrl: `https://www.geckoterminal.com/solana/pools/${attrs.address}`,
     jupiterSwapUrl: `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=${tokenAddress}`,
@@ -487,7 +504,7 @@ export async function getAccumulationRadarData(options?: {
           maxLiquidityUsd,
         });
       } catch (err) {
-        console.warn(`Failed evaluating pool ${poolAddr}:`, err);
+        console.warn(`Failed evaluating pool ${poolAddr}:`, safeErrorDetails(err));
         return null;
       }
     }

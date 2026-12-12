@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { cache } from 'react';
 import { validateSolanaAddress } from '@/lib/utils';
 import { runSingleTokenAudit } from '@/lib/walletAudit';
@@ -25,7 +26,7 @@ export const getTokenShareData = cache(
         ? { mint, token, error: null }
         : { mint, token: null, error: 'No token data was returned by the provider.' };
     } catch (error) {
-      console.error(`Failed to load share data for ${mint}:`, error);
+      console.error(`Failed to load share data for ${mint}:`, safeErrorDetails(error));
       return {
         mint,
         token: null,

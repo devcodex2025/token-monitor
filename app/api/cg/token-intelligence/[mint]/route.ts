@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import { validateSolanaAddress } from '@/lib/utils';
@@ -89,6 +90,9 @@ export async function GET(
       meta: {
         source: config.dataSource,
         generatedAt,
+        tokenFetchedAt: audit.meta.marketFetchedAt ?? null,
+        poolFetchedAt: audit.meta.poolFetchedAt ?? null,
+        simplePriceFetchedAt: audit.meta.simplePriceFetchedAt ?? null,
         stale: false,
         coverage:
           requestedPeriod === '12h'
@@ -97,7 +101,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error(`Error in /api/cg/token-intelligence/${mint}:`, error);
+    console.error(`Error in /api/cg/token-intelligence/${mint}:`, safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       return NextResponse.json(
         {

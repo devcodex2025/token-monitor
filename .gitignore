@@ -25,7 +25,7 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
-
+env
 # vercel
 .vercel
 
@@ -37,3 +37,6 @@ next-env.d.ts
 /data/*.sqlite
 /data/*.sqlite-shm
 /data/*.sqlite-wal
+
+# OAuth credential downloads
+/env/

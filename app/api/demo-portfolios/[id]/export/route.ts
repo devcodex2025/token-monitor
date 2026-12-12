@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
+import { priceUnitsToUsdString, legacyPriceCents, PRICE_UNITS_PER_CENT } from '@/lib/portfolioAccounting';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export async function GET(
     SELECT id, executed_at AS executedAt, asset_mint AS assetMint,
       asset_name AS assetName, asset_symbol AS assetSymbol,
       side, order_type AS orderType, quantity_units AS quantityUnits,
-      execution_price_cents AS executionPriceCents,
+      execution_price_cents AS executionPriceCents, execution_price_units AS executionPriceUnits,
       gross_value_cents AS grossValueCents,
       trading_fee_cents AS tradingFeeCents,
       slippage_cents AS slippageCents,
@@ -43,6 +44,7 @@ export async function GET(
     'orderType',
     'quantityUnits',
     'executionPriceCents',
+    'executionPriceUsd',
     'grossValueCents',
     'tradingFeeCents',
     'slippageCents',
@@ -51,6 +53,11 @@ export async function GET(
     'dataSource',
     'quoteTimestamp',
   ];
+  for (const trade of trades) {
+    const units = typeof trade.executionPriceUnits === 'string' ? BigInt(trade.executionPriceUnits) : BigInt(String(trade.executionPriceCents)) * PRICE_UNITS_PER_CENT;
+    trade.executionPriceUsd = priceUnitsToUsdString(units);
+    trade.executionPriceCents = legacyPriceCents(units);
+  }
   const csvEscape = (value: string | number | null) =>
     `"${String(value ?? '').replace(/"/g, '""')}"`;
   const csv =

@@ -1,13 +1,8 @@
 import type { NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { PublicKey } from '@solana/web3.js';
-import nacl from 'tweetnacl';
-import bs58 from 'bs58';
-import {
-  consumeWalletNonce,
-  upsertAuthUser,
-} from '@/lib/authDb';
+import { upsertAuthUser } from '@/lib/authDb';
+import { authorizeWallet } from '@/lib/walletAuth';
 
 function googleConfigured(): boolean {
   return Boolean(
@@ -35,46 +30,8 @@ export const authOptions: NextAuthOptions = {
         signature: { label: 'Signature', type: 'text' },
       },
       async authorize(credentials) {
-        if (!credentials?.address || !credentials.nonce || !credentials.signature) {
-          return null;
-        }
-        let publicKey: PublicKey;
-        try {
-          publicKey = new PublicKey(credentials.address);
-          if (publicKey.toBase58() !== credentials.address) return null;
-        } catch {
-          return null;
-        }
-        const message = consumeWalletNonce(
-          credentials.address,
-          credentials.nonce
-        );
-        if (!message) return null;
-        let signature: Uint8Array;
-        try {
-          signature = bs58.decode(credentials.signature);
-        } catch {
-          return null;
-        }
-        if (
-          !nacl.sign.detached.verify(
-            new TextEncoder().encode(message),
-            signature,
-            publicKey.toBytes()
-          )
-        ) {
-          return null;
-        }
-        const user = upsertAuthUser({
-          provider: 'solana',
-          providerSubject: credentials.address,
-          walletAddress: credentials.address,
-          displayName: `${credentials.address.slice(0, 4)}...${credentials.address.slice(-4)}`,
-        });
-        return {
-          id: user.id,
-          name: user.displayName,
-        };
+        return authorizeWallet(credentials);
+
       },
     }),
   ],

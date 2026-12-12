@@ -150,12 +150,12 @@ export default function TokenizedStocksModule() {
           {[
             ['Verified Stocks', overview ? overview.totals.verifiedStocks : 'N/A'],
             ['Tokenized ETFs', overview ? overview.totals.verifiedEtfs : 'N/A'],
-            ['Active Issuers', overview ? overview.totals.activeIssuers : 'N/A'],
-            ['24H Volume', formatUsd(overview?.totals.volume24hUsd ?? null)],
-            ['Market Cap', formatUsd(overview?.totals.marketCapUsd ?? null)],
-            ['DEX Liquidity', formatUsd(overview?.totals.dexLiquidityUsd ?? null)],
-            ['New 24H', overview ? overview.totals.new24h : 'N/A'],
-            ['New 7D', overview ? overview.totals.new7d : 'N/A'],
+            ['Verified issuers', overview ? overview.totals.activeIssuers : 'N/A'],
+            ['24H Volume', `${formatUsd(overview?.totals.volume24hUsd ?? null)}${overview && !overview.coverage.volumeComplete ? ' (partial)' : ''}`],
+            ['Market Cap', `${formatUsd(overview?.totals.marketCapUsd ?? null)}${overview && !overview.coverage.marketCapComplete ? ' (partial)' : ''}`],
+            ['DEX Liquidity', `${formatUsd(overview?.totals.dexLiquidityUsd ?? null)}${overview && !overview.coverage.liquidityComplete ? ' (partial)' : ''}`],
+            ['New 24H', overview?.totals.new24h ?? 'N/A'],
+            ['New 7D', overview?.totals.new7d ?? 'N/A'],
           ].map(([label, value]) => (
             <div key={String(label)} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
               <div className="text-[10px] uppercase tracking-wide text-[#718096]">{label}</div>

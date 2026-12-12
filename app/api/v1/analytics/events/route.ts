@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import { getAccumulationRadarData } from '@/lib/accumulationRadar';
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (error) {
-    console.error('Error in /api/v1/analytics/events:', error);
+    console.error('Error in /api/v1/analytics/events:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       return NextResponse.json(
         {

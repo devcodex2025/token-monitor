@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
 import { getPortfolioQuote } from '@/lib/portfolioQuotes';
-import { QUANTITY_SCALE } from '@/lib/portfolioAccounting';
+import { grossValueCentsFromPriceUnits, priceUnitsToUsdString, legacyPriceCents, PRICE_UNITS_PER_CENT } from '@/lib/portfolioAccounting';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +24,7 @@ export async function GET(
       asset_symbol AS assetSymbol, asset_issuer AS assetIssuer,
       quantity_units AS quantityUnits,
       average_entry_price_cents AS averageEntryPriceCents,
+      average_entry_price_units AS averageEntryPriceUnits,
       cost_basis_cents AS costBasisCents,
       realized_pnl_cents AS realizedPnlCents,
       first_purchase_at AS firstPurchaseAt,
@@ -41,6 +42,7 @@ export async function GET(
     assetIssuer: string | null;
     quantityUnits: string;
     averageEntryPriceCents: string;
+    averageEntryPriceUnits: string | null;
     costBasisCents: string;
     realizedPnlCents: string;
     firstPurchaseAt: number;
@@ -51,12 +53,17 @@ export async function GET(
   const positions = [];
   let incomplete = false;
   for (const row of rows) {
+    const averageUnits = row.averageEntryPriceUnits ? BigInt(row.averageEntryPriceUnits) : BigInt(row.averageEntryPriceCents) * PRICE_UNITS_PER_CENT;
+    const averageEntryPriceUsd = priceUnitsToUsdString(averageUnits);
     const quote = await getPortfolioQuote(row.assetMint);
     if (!quote || quote.stale) {
       incomplete = true;
       positions.push({
         ...row,
         currentPriceCents: null,
+        currentPriceUsd: null,
+        averageEntryPriceUsd,
+        averageEntryPriceCents: legacyPriceCents(averageUnits),
         marketValueCents: null,
         unrealizedPnlCents: null,
         returnPct: null,
@@ -68,9 +75,7 @@ export async function GET(
     }
     const quantity = BigInt(row.quantityUnits);
     const costBasis = BigInt(row.costBasisCents);
-    const marketValue =
-      (quantity * quote.priceUsdCents + QUANTITY_SCALE / 2n) /
-      QUANTITY_SCALE;
+    const marketValue = grossValueCentsFromPriceUnits(quantity, quote.priceUsdUnits);
     const unrealizedPnl = marketValue - costBasis;
     const returnPct =
       costBasis > 0n
@@ -78,7 +83,10 @@ export async function GET(
         : null;
     positions.push({
       ...row,
-      currentPriceCents: quote.priceUsdCents.toString(),
+      currentPriceCents: quote.legacyPriceAccurate ? quote.priceUsdCents.toString() : null,
+      currentPriceUsd: priceUnitsToUsdString(quote.priceUsdUnits),
+      averageEntryPriceUsd,
+      averageEntryPriceCents: legacyPriceCents(averageUnits),
       marketValueCents: marketValue.toString(),
       unrealizedPnlCents: unrealizedPnl.toString(),
       returnPct,

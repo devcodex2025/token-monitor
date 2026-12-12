@@ -15,6 +15,8 @@ interface StatusBarProps {
     totalVolumeSOL: number;
   };
   rateLimit?: RateLimitInfo | null;
+  lastUpdatedAt: number | null;
+  mode: 'live' | 'all';
 }
 
 const formatResetIn = (rateLimit?: RateLimitInfo | null) => {
@@ -28,7 +30,7 @@ const formatResetIn = (rateLimit?: RateLimitInfo | null) => {
   return `${minutes}m`;
 };
 
-export default function StatusBar({ isMonitoring, tokenAddress, stats, rateLimit }: StatusBarProps) {
+export default function StatusBar({ isMonitoring, tokenAddress, stats, rateLimit, lastUpdatedAt, mode }: StatusBarProps) {
   const resetIn = formatResetIn(rateLimit);
   const remaining = rateLimit?.remaining;
   const limit = rateLimit?.limit;
@@ -58,6 +60,10 @@ export default function StatusBar({ isMonitoring, tokenAddress, stats, rateLimit
             </div>
           )}
         </div>
+
+        {tokenAddress && <div className="text-xs text-terminal-muted" role="status">
+          Helius {mode === 'live' ? 'WebSocket' : 'history'} · {lastUpdatedAt ? `Last data received ${new Date(lastUpdatedAt).toLocaleString()}` : 'No transaction data received yet'}
+        </div>}
 
         {showLimit && (
           <div className="text-sm text-terminal-muted">

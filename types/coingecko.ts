@@ -173,6 +173,7 @@ export interface AccumulationRadarMetrics {
   fdvUsd: number | null;
   priceUsd: number;
   candleCount: number;
+  availability: { flow1h: boolean; flow6h: boolean; volumeAcceleration: boolean; priceDrift6h: boolean; volume24h: boolean; price: boolean };
 }
 
 export interface AccumulationSignalItem {
@@ -251,6 +252,7 @@ export interface WalletTokenPoolInfo {
   isNewlyDetectedSinceLastScan: boolean;
   reserveChangePctSinceLastScan: number | null;
   geckoTerminalUrl: string;
+  availability: { reserve: boolean; volume24h: boolean; price: boolean; priceChange24h: boolean; flow24h: boolean };
 }
 
 export interface WalletSnapshotPool {
@@ -294,7 +296,7 @@ export interface WalletTokenAuditItem {
     buyers: number;
     sellers: number;
     buyRatioPct: number;
-    sentiment: 'Accumulating' | 'Balanced' | 'Distributing' | 'No Activity';
+    sentiment: 'Accumulating' | 'Balanced' | 'Distributing' | 'No Activity' | 'Unavailable';
   };
   migration: {
     hasNewPoolAlert: boolean;
@@ -309,6 +311,7 @@ export interface WalletTokenAuditItem {
   pools: WalletTokenPoolInfo[];
   primaryPoolUrl: string | null;
   jupiterSwapUrl: string;
+  availability: { indexed: boolean; price: boolean; positionValue: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
   riskScore: number;
   riskScoreBreakdown: {
     liquidity: number;
@@ -338,6 +341,13 @@ export interface WalletAuditResponse {
     cached: boolean;
     generatedAt: number;
     dataSource: 'coingecko-pro' | 'coingecko-demo' | 'geckoterminal-public';
+    marketFetchedAt?: number | null;
+    simplePriceFetchedAt?: number | null;
+    poolFetchedAt?: number | null;
+    holdingsOffset?: number;
+    holdingsAudited?: number;
+    nextOffset?: number | null;
+    deepPoolCount?: number;
   };
 }
 
@@ -349,7 +359,7 @@ export interface WalletBalanceItem {
   symbol: string | null;
   decimals: number | null;
   coingeckoCoinId: string | null;
-  balanceRaw: string;
+  balanceRaw: string | null;
   balance: string | null;
   priceUsd: string | null;
   valueUsd: string | null;
@@ -360,11 +370,11 @@ export interface WalletBalanceItem {
 export interface WalletBalancesResponse {
   walletAddress: string;
   totalValueUsd: string | null;
-  totalHoldings: number;
+  totalHoldings: number | null;
   networks: Array<{
     network: string;
     valueUsd: string | null;
-    holdings: number;
+    holdings: number | null;
     lastUpdatedAt: string | null;
   }>;
   balances: WalletBalanceItem[];
@@ -399,7 +409,7 @@ export interface WalletTransferItem {
   txHash: string;
   direction: 'in' | 'out' | string;
   tokenAddress: string;
-  amountRaw: string;
+  amountRaw: string | null;
   amount: string | null;
   blockTimestamp: string | null;
   fromAddress: string;
@@ -419,8 +429,8 @@ export interface WalletPnlTokenItem {
   unrealizedPnlUsd: string | null;
   averageBuyPriceUsd: string | null;
   averageSellPriceUsd: string | null;
-  totalBuyCount: number;
-  totalSellCount: number;
+  totalBuyCount: number | null;
+  totalSellCount: number | null;
   totalBuyTokenAmount: string | null;
   totalSellTokenAmount: string | null;
   totalBuyUsd: string | null;
@@ -432,12 +442,14 @@ export interface WalletProfileEndpointState<T> {
   status: 'ready' | 'unavailable';
   error: string | null;
   httpStatus: number | null;
+  fetchedAt?: number;
+  cached?: boolean;
 }
 
 export interface WalletProfileResponse {
   walletAddress: string;
   isDemo: boolean;
-  dataSource: 'coingecko-pro' | 'coingecko-demo';
+  dataSource: 'coingecko-pro' | 'coingecko-demo' | 'unavailable';
   generatedAt: number;
   balances: WalletProfileEndpointState<WalletBalancesResponse>;
   trades: WalletProfileEndpointState<{
@@ -451,12 +463,12 @@ export interface WalletProfileResponse {
   pnl: WalletProfileEndpointState<{
     totalRealizedPnlUsd: string | null;
     totalUnrealizedPnlUsd: string | null;
-    totalTokens: number;
+    totalTokens: number | null;
     networks: Array<{
       network: string;
       realizedPnlUsd: string | null;
       unrealizedPnlUsd: string | null;
-      tokens: number;
+      tokens: number | null;
     }>;
     tokenStats: WalletPnlTokenItem[];
   }>;

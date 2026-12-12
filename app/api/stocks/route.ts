@@ -5,11 +5,11 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const page = Math.max(1, Number(request.nextUrl.searchParams.get('page') || 1));
-    const limit = Math.min(
-      100,
-      Math.max(1, Number(request.nextUrl.searchParams.get('limit') || 25))
-    );
+    const page = Number(request.nextUrl.searchParams.get('page') || 1);
+    const limit = Number(request.nextUrl.searchParams.get('limit') || 25);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return NextResponse.json({ error: 'page must be positive and limit must be 1–100' }, { status: 400 });
+    }
     const search = (request.nextUrl.searchParams.get('q') || '').trim().toLowerCase();
     const issuer = request.nextUrl.searchParams.get('issuer');
     const category = request.nextUrl.searchParams.get('category');

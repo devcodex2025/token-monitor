@@ -1,13 +1,15 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest } from 'next/server';
 import { TransactionParser } from '@/lib/transactionParser';
 import { WebSocketTransformer } from '@/lib/websocketTransformer';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
+import { validateSolanaAddress } from '@/lib/utils';
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
   const tokenAddress = searchParams.get('token');
-  if (!tokenAddress) {
-    return new Response('Token address required', { status: 400 });
+  if (!tokenAddress || !validateSolanaAddress(tokenAddress)) {
+    return new Response('Valid Solana token address required', { status: 400 });
   }
 
   // Set up Server-Sent Events with Helius WebSocket
@@ -24,7 +26,6 @@ export async function GET(req: NextRequest) {
           const message = `data: ${JSON.stringify(data)}\n\n`;
           controller.enqueue(encoder.encode(message));
         } catch (err) {
-          isClosed = true;
           cleanup();
         }
       };
@@ -91,13 +92,6 @@ export async function GET(req: NextRequest) {
         const serverKey = process.env.HELIUS_API_KEY;
         const apiKey = userKey || serverKey;
         
-        console.log('🔑 WebSocket API Key Debug:', {
-          hasUserKey: !!userKey,
-          hasServerKey: !!serverKey,
-          serverKeyLength: serverKey?.length,
-          apiKeyLength: apiKey?.length
-        });
-        
         if (!apiKey) {
           const usingUserKey = Boolean(userKey);
           const message = usingUserKey 
@@ -111,7 +105,6 @@ export async function GET(req: NextRequest) {
         const wsUrl = `wss://mainnet.helius-rpc.com/?api-key=${apiKey}`;
         
         console.log(`🔌 Connecting to Helius WebSocket for ${tokenAddress.slice(0, 8)}...`);
-        console.log(`🔗 WebSocket URL: ${wsUrl.replace(apiKey, apiKey?.substring(0, 8) + '...')}`);
         
         try {
           heliusWs = new WebSocket(wsUrl);
@@ -143,11 +136,7 @@ export async function GET(req: NextRequest) {
               ]
             }));
 
-            sendEvent({ 
-              type: 'connected', 
-              message: 'WebSocket connected - listening for transactions',
-              tokenAddress: tokenAddress.slice(0, 8) + '...'
-            });
+
           }
         };
 
@@ -156,9 +145,14 @@ export async function GET(req: NextRequest) {
             const dataStr = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data as ArrayBuffer);
             const response = JSON.parse(dataStr);
             
-            // Handle subscription confirmation
-            if (response.result) {
-              console.log(`✅ Subscribed to transactions for ${tokenAddress.slice(0, 8)}...`);
+            // The websocket being open does not mean the subscription succeeded.
+            if (response.id === 1 && response.error) {
+              sendEvent({ type: 'error', message: 'Helius rejected the transaction subscription. Check the provider plan and key.' });
+              cleanup();
+              return;
+            }
+            if (response.id === 1 && response.result !== undefined) {
+              sendEvent({ type: 'connected', message: 'Helius transaction subscription active', tokenAddress: tokenAddress.slice(0, 8) + '...' });
               return;
             }
 
@@ -167,18 +161,18 @@ export async function GET(req: NextRequest) {
               await processTransaction(response.params.result);
             }
           } catch (error) {
-            console.error('WebSocket message error:', error);
+            console.error('WebSocket message error:', safeErrorDetails(error));
           }
         };
 
         heliusWs.onerror = (error) => {
-          console.error('WebSocket error:', error);
+          console.error('WebSocket error:', safeErrorDetails(error));
           const usingUserKey = Boolean(userKey);
           let message = 'Helius WebSocket connection error';
           
           if (!usingUserKey && !serverKey) {
             message = 'Server rate limit exceeded. Please provide your own Helius API key to continue.';
-          } else if (error instanceof ErrorEvent && error.message?.includes('403')) {
+          } else if (typeof ErrorEvent !== 'undefined' && error instanceof ErrorEvent && error.message?.includes('403')) {
             message = 'WebSocket not supported by current API plan. Please upgrade your Helius plan or use historical mode instead.';
           }
           
@@ -202,9 +196,6 @@ export async function GET(req: NextRequest) {
         };
       };
 
-      // Start WebSocket connection
-      connectHeliusWebSocket();
-
       // Send initial connection confirmation
       sendEvent({ 
         type: 'connecting', 
@@ -216,6 +207,9 @@ export async function GET(req: NextRequest) {
       heartbeat = setInterval(() => {
         sendEvent({ type: 'heartbeat', timestamp: Date.now() });
       }, 15000);
+
+      // Start only after the cleanup timer is registered.
+      connectHeliusWebSocket();
 
       // Clean up on disconnect
       req.signal.addEventListener('abort', () => {

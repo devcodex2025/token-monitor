@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { signIn } from 'next-auth/react';
+import { getProviders, signIn } from 'next-auth/react';
 import bs58 from 'bs58';
 
 export default function SignInModal({
@@ -13,18 +13,52 @@ export default function SignInModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [googleState, setGoogleState] = useState<'loading' | 'available' | 'unavailable'>('loading');
+  const [walletRequested, setWalletRequested] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const { setVisible } = useWalletModal();
   const { connected, publicKey, signMessage } = useWallet();
   const walletSignAttempted = useRef(false);
 
   useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    dialog?.querySelector<HTMLElement>('button:not([disabled])')?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      // The wallet adapter renders its own modal in a portal above this dialog.
+      if (document.querySelector('.wallet-adapter-modal')) return;
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'));
+      if (!focusable.length) { event.preventDefault(); return; }
+      const first = focusable[0]; const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); previous?.focus(); };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setGoogleState('loading');
+    getProviders().then((providers) => { if (active) setGoogleState(providers?.google ? 'available' : 'unavailable'); })
+      .catch(() => { if (active) setGoogleState('unavailable'); });
+    return () => { active = false; };
+  }, [open]);
+
+  useEffect(() => {
     if (!open) {
       walletSignAttempted.current = false;
+      setWalletRequested(false);
+      setMessage('');
       return;
     }
     if (
+      !walletRequested ||
       !connected ||
       !publicKey ||
       !signMessage ||
@@ -56,7 +90,7 @@ export default function SignInModal({
           redirect: false,
           callbackUrl: window.location.pathname,
         });
-        if (result?.error) {
+        if (!result?.ok || result.error) {
           throw new Error('Wallet signature could not be verified');
         }
         setMessage('Wallet authentication successful.');
@@ -68,10 +102,11 @@ export default function SignInModal({
             : 'Wallet authentication failed'
         );
         walletSignAttempted.current = false;
+        setWalletRequested(false);
       }
     };
     void authenticateWallet();
-  }, [open, connected, publicKey, signMessage]);
+  }, [open, walletRequested, connected, publicKey, signMessage]);
 
   if (!open) return null;
 
@@ -82,7 +117,7 @@ export default function SignInModal({
       aria-modal="true"
       aria-labelledby="sign-in-title"
     >
-      <div className="relative w-full max-w-[430px] rounded-2xl border border-[#2a3b55] bg-[#111a2a] p-6 shadow-2xl">
+      <div ref={dialogRef} className="relative w-full max-w-[430px] rounded-2xl border border-[#2a3b55] bg-[#111a2a] p-6 shadow-2xl">
         <button
           type="button"
           onClick={onClose}
@@ -104,6 +139,7 @@ export default function SignInModal({
         <div className="mt-6 space-y-2.5">
           <button
             type="button"
+            disabled={googleState !== 'available'}
             onClick={() =>
               void signIn('google', {
                 callbackUrl: window.location.pathname,
@@ -112,42 +148,22 @@ export default function SignInModal({
             className="flex w-full items-center justify-between rounded-lg border border-[#26374d] px-4 py-3 text-sm text-white"
           >
             <span>Continue with Google</span>
-            <span className="text-[10px] text-[#91a0b5]">OAuth</span>
+            <span className="text-[10px] text-[#91a0b5]">{googleState === 'loading' ? 'Checking…' : googleState === 'available' ? 'OAuth' : 'Not configured'}</span>
           </button>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setMessage('Email authentication is not configured in this environment.');
-            }}
-            className="space-y-2"
-          >
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="Enter your email address"
-              className="h-12 w-full rounded-lg border border-[#26374d] bg-[#0b121d] px-4 text-sm text-white placeholder:text-[#718096]"
-              required
-            />
-            <button
-              type="submit"
-              className="h-12 w-full rounded-lg bg-[#1f63d3] text-sm font-semibold text-white"
-            >
-              Continue with Email
-            </button>
-          </form>
-
           <button
             type="button"
-            onClick={() => setVisible(true)}
+            onClick={() => {
+              if (connected && !signMessage) { setMessage('This wallet does not support message signing. Choose another wallet.'); return; }
+              setWalletRequested(true); if (!connected) setVisible(true);
+            }}
             className="flex h-12 w-full items-center justify-between rounded-lg border border-[#26374d] px-4 text-sm font-semibold text-white"
           >
-            <span>Connect Solana Wallet</span>
+            <span>{connected ? 'Sign in with connected wallet' : 'Connect Solana Wallet'}</span>
             <span>›</span>
           </button>
 
           {message && (
-            <div className="rounded-md border border-[#5b4b29] bg-[#261f12] px-3 py-2 text-xs text-[#d8b96a]">
+            <div role="status" className="rounded-md border border-[#5b4b29] bg-[#261f12] px-3 py-2 text-xs text-[#d8b96a]">
               {message}
             </div>
           )}

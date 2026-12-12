@@ -9,6 +9,7 @@ interface TokenComparisonData {
     name: string;
     symbol: string;
     priceUsd: number;
+    availability: { flow24h: boolean };
     marketCapUsd: number | null;
     fdvUsd: number | null;
     totalReserveInUsd: number;
@@ -71,7 +72,7 @@ const metrics: Array<{
   { label: 'FDV', value: (token) => formatUsd(token.fdvUsd) },
   { label: 'Total liquidity', value: (token) => token.totalReserveInUsd > 0 ? formatUsd(token.totalReserveInUsd) : 'N/A' },
   { label: '24h volume', value: (token) => token.volume24hUsd > 0 ? formatUsd(token.volume24hUsd) : 'N/A' },
-  { label: '24h buys / sells', value: (token) => `${token.netFlow24h.buys} / ${token.netFlow24h.sells}` },
+  { label: '24h buys / sells', value: (token) => token.availability.flow24h ? `${token.netFlow24h.buys} / ${token.netFlow24h.sells}` : 'N/A' },
   { label: '24h flow sentiment', value: (token) => token.netFlow24h.sentiment },
 ];
 

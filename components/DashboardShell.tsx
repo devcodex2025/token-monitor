@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useState } from 'react';
 import SignInModal from '@/components/SignInModal';
+import { signOut, useSession } from 'next-auth/react';
 
 const navSections = [
   {
@@ -57,6 +58,7 @@ const navSections = [
       ['My Dashboard', '/account'],
       ['Demo Portfolios', '/portfolios'],
       ['Watchlists', '/watchlist'],
+      ['Alerts', '/alerts'],
       ['Settings', '/account/settings'],
     ],
   },
@@ -70,6 +72,7 @@ export default function DashboardShell({
   title?: string;
 }) {
   const pathname = usePathname();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [signInOpen, setSignInOpen] = useState(false);
@@ -132,6 +135,12 @@ export default function DashboardShell({
             <span className="h-6 w-6 rounded-md bg-[#1e6de5]" />
             <span className="text-sm font-bold">Token Monitor</span>
           </Link>
+          <details className="relative lg:hidden">
+            <summary className="cursor-pointer rounded border border-[#1d64a8] px-2 py-1.5 text-xs text-[#79bfff]">Menu</summary>
+            <nav aria-label="Mobile navigation" className="absolute right-0 top-10 z-50 max-h-[75vh] w-64 overflow-y-auto rounded-lg border border-[#1a2637] bg-[#0b111c] p-3 shadow-xl">
+              {navSections.map((section) => <div key={section.label} className="mb-3"><div className="px-2 py-1 text-[10px] font-bold text-[#7f8da1]">{section.label}</div>{section.items.map(([label, href]) => <Link key={`${section.label}:${label}`} href={href} className="block rounded px-2 py-2 text-xs text-[#cbd5e5] hover:bg-[#111b2a]">{label}</Link>)}</div>)}
+            </nav>
+          </details>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -155,13 +164,11 @@ export default function DashboardShell({
           {title && (
             <div className="hidden text-sm font-semibold text-[#cbd5e5] xl:block">{title}</div>
           )}
-          <button
-            type="button"
-            onClick={() => setSignInOpen(true)}
-            className="ml-auto rounded-md border border-[#1d64a8] bg-[#153861] px-3 py-2 text-xs font-semibold text-[#79bfff]"
-          >
-            Sign In
-          </button>
+          {status === 'authenticated' ? (
+            <div className="ml-auto flex items-center gap-2"><Link href="/account" className="hidden max-w-32 truncate text-xs text-[#9aa6b8] sm:block">{session.user?.name || session.user?.email || 'Account'}</Link><button type="button" onClick={() => void signOut({ callbackUrl: '/account' })} className="rounded-md border border-[#1d64a8] bg-[#153861] px-3 py-2 text-xs font-semibold text-[#79bfff]">Sign Out</button></div>
+          ) : (
+            <button type="button" onClick={() => setSignInOpen(true)} className="ml-auto rounded-md border border-[#1d64a8] bg-[#153861] px-3 py-2 text-xs font-semibold text-[#79bfff]">Sign In</button>
+          )}
         </header>
 
         {children}

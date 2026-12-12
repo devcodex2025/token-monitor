@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import {
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error in /api/analytics/discovery:', error);
+    console.error('Error in /api/analytics/discovery:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       return NextResponse.json(
         {

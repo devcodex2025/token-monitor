@@ -95,6 +95,7 @@ The Tailwind breakpoints used by the application should be honored:
 - My Dashboard: `/account`
 - Demo Portfolios: `/portfolios`
 - Watchlists: `/watchlist`
+- Alerts: `/alerts`
 - Settings: `/account/settings`
 
 Navigation items use an active blue dot and blue tinted active background.
@@ -223,7 +224,7 @@ Early Radar presents discovery candidates and evaluated signal quality.
 
 ### Wallet audit
 
-- Display discovered token balances and mint addresses.
+- Display discovered nonzero fungible SPL and Token-2022 holdings and mint addresses in bounded pages; state that probable 1-of-1 NFTs are excluded and that deep pool enrichment is limited per page.
 - Show liquidity health, migration/new-pool signals and 24-hour flow.
 - Show high-slippage risk where the position is a meaningful share of reserves.
 - Use `N/A` or unavailable states when a provider field is not verified.
@@ -251,7 +252,7 @@ dependency and must not block other wallet-profile views.
 
 - Balances refresh at a 10-second server cache cadence.
 - PnL uses a bounded server cache.
-- Trades and transfers are requested without caching and use cursor pagination.
+- Trades and transfers are requested without caching and use cursor pagination. Balances and PnL use page-based pagination.
 - Native SOL is not included in the documented token-transfer endpoint and must
   remain an explicit limitation.
 
@@ -318,7 +319,7 @@ All demo portfolio screens use prominent `DEMO / PAPER TRADING` labeling.
 
 ### Trading interactions
 
-- Market buy/sell actions require an explicit quantity and confirmation state.
+- Market buy/sell actions require an explicit quantity, source-attributed quote and confirmation state. Unit prices support up to 12 decimal USD places; cash and PnL use integer cents.
 - Limit, stop-loss and take-profit order forms show order type and condition.
 - Pending orders cannot imply execution until the server accepts or processes
   them.
@@ -330,11 +331,15 @@ All demo portfolio screens use prominent `DEMO / PAPER TRADING` labeling.
 
 ### Watchlist
 
-- Guest data is stored locally in the browser.
-- Server/account synchronization must not be implied unless authenticated
-  ownership is active.
+- Guest favorites are stored locally in the browser; authenticated favorites sync through SQLite and guest favorites merge after sign-in.
+- Tokenized stock watchlists use an account owner or a random browser session cookie. Legacy shared guest records are not automatically migrated.
 - Asset removal and add actions provide immediate visual feedback.
 - Empty states link to discovery or stock discovery.
+
+### Price alerts
+
+- `/alerts` defines price-above and price-below rules with cooldowns and shows saved in-app events with source and observation time.
+- A continuously running server checks bounded rule batches; the page also checks while open. Serverless instances may not execute background work between requests. External delivery remains unavailable until separately configured.
 
 ### Account
 

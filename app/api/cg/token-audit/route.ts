@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import { validateSolanaAddress } from '@/lib/utils';
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error('Error in /api/cg/token-audit:', error);
+    console.error('Error in /api/cg/token-audit:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       const status = error.response.status || 502;
       return NextResponse.json(

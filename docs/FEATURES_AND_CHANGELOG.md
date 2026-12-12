@@ -22,6 +22,20 @@ fabricated identity, unverified mint, or incomplete acceptance criterion.
 When a provider or credential is unavailable, record a visible unavailable state
 and an exact dependency, not a success-shaped fallback.
 
+## 2026-12-12 — approved plan in progress
+
+The current feature-by-feature evidence and remaining dependencies are in [implementation status](../IMPLEMENTATION_STATUS.md). No plan stage is declared complete.
+
+- `/api/token-info` uses CoinGecko/GeckoTerminal for complete metadata and falls back to Helius on partial or unavailable data; source and fetch time are returned. Wrapped SOL and BONK metadata were compared against Helius.
+- Wallet trade/transfer cursor pagination and cache-origin timestamps were added. CoinGecko 429 cooldown and in-process request coalescing reduce duplicate requests.
+- Account-owned favorites synchronize through SQLite, with idempotent guest import. Stock lists and alert rules use session ownership or a random guest cookie; unidentified legacy shared-guest data is not migrated.
+- `/alerts` saves price-above/below rules and displays events. A running server checks rules in bounded batches; the page also checks while open. Serverless background operation is not guaranteed, and external delivery is not configured.
+- Helius first-page history uses a 10-second key-isolated cache, coalesces identical requests and observes a bounded rate-limit cooldown.
+- CoinGecko token observations are stored with their fetch timestamp; `/api/v1/tokens/:mint/coverage` reports sample gaps without claiming continuous history.
+- Official xStocks product pages are matched by exact mint and symbol against CoinGecko, then checked as initialized Solana token mints. If pagination fails, only the labeled first-page subset is used; other issuers remain uncovered.
+- Portfolio quotes retain their actual fetch time; stale quotes are rejected. Unit prices use 12-decimal fixed-point USD, with backward-compatible SQLite columns and legacy cent fields omitted when materially inaccurate; trade totals and cash use integer cents. Pending-order fills and reservation release are atomic; the manual process API is restricted to the signed-in owner.
+- Google credentials are configured per environment rather than committed; the production redirect is configured by the user, and end-to-end Google login has not been verified. See [setup](guides/GOOGLE_OAUTH.md).
+
 ## Demo Portfolio System
 
 **Status:** Implemented core system; additional provider-dependent and advanced
@@ -123,8 +137,7 @@ All portfolio pages display explicit `DEMO / PAPER TRADING` labels.
 
 - Uses existing Solana token discovery and market quote services.
 - Verified tokenized stock/ETF mints are excluded from crypto trading.
-- Low-liquidity or unavailable executable quotes are not silently substituted
-  with stale prices.
+- Unavailable or stale quotes are rejected. Liquidity thresholds are not yet enforced for every order path.
 
 ### Persistence
 
@@ -133,6 +146,7 @@ SQLite database files are stored under `data/`:
 - `data/auth.sqlite`
 - `data/demo-portfolios.sqlite`
 - `data/stocks.sqlite`
+- `data/observations.sqlite`
 
 Tables include authenticated users, nonce challenges, portfolios, sessions,
 balances, positions, orders, trades, append-only ledger entries, snapshots,
@@ -173,7 +187,7 @@ Data behavior:
 
 - Balances use USD value, full-precision balance fallback and 10-second refresh
   cadence.
-- Trades and transfers use no cache and cursor pagination.
+- Trades and transfers use no cache and cursor pagination; balances and PnL support page-based loading.
 - PnL provides total/per-token realized and unrealized profit and loss,
   average execution prices and buy/sell counts.
 - Native SOL transfers are not included by the documented transfer endpoint.
@@ -230,7 +244,7 @@ See [SMART_MONEY.md](guides/SMART_MONEY.md).
 
 ## Explicit unresolved dependencies
 
-- Real Google OAuth credentials are not configured in the repository.
+- Google OAuth requires environment credentials and a matching callback; production login remains unverified.
 - Licensed traditional stock reference prices are not configured.
 - Traditional benchmark providers and benchmark history are unavailable.
 - Corporate-action and token redenomination providers are unavailable.

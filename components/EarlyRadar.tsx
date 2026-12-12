@@ -21,7 +21,7 @@ function formatUsdCompact(value: number | null | undefined): string {
 }
 
 function formatPriceUsd(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return '$0.00';
+  if (!Number.isFinite(value) || value <= 0) return 'N/A';
   if (value >= 1) return `$${value.toFixed(3)}`;
   if (value >= 0.001) return `$${value.toFixed(5)}`;
   return `$${value.toExponential(2)}`;
@@ -224,7 +224,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
             </span>
           </div>
           <div>
-            {data.meta.cached ? 'Cached (4m TTL)' : 'Fresh scan'} · Updated{' '}
+            {data.meta.cached ? 'Cached calculation' : 'Calculated scan'} · Assembled{' '}
             {new Date(data.meta.generatedAt).toLocaleTimeString()}
           </div>
         </div>
@@ -407,7 +407,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                         item.passedAllCriteria
                       )}`}
                     >
-                      <span className="font-mono text-sm">{item.accumulationScore}/100</span>
+                      <span className="font-mono text-sm">{item.accumulationScore}/100 {Object.values(metrics.availability).every(Boolean) ? '(heuristic)' : '(partial)'}</span>
                       <span>—</span>
                       <span>{item.tier}</span>
                     </div>
@@ -427,8 +427,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                           driftInZone ? 'text-terminal-text' : 'text-terminal-warning'
                         }`}
                       >
-                        {metrics.priceDrift6hPct >= 0 ? '+' : ''}
-                        {metrics.priceDrift6hPct.toFixed(1)}%
+                        {metrics.availability.priceDrift6h ? `${metrics.priceDrift6hPct >= 0 ? '+' : ''}${metrics.priceDrift6hPct.toFixed(1)}%` : 'N/A'}
                       </div>
                     </div>
 
@@ -443,31 +442,27 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                           surgePositive ? 'text-terminal-success' : 'text-terminal-muted'
                         }`}
                       >
-                        {metrics.volumeSurgePct >= 0 ? '+' : ''}
-                        {metrics.volumeSurgePct.toFixed(0)}%{' '}
-                        <span className="text-[11px] font-normal">
-                          ({metrics.volumeAccelerationRatio.toFixed(2)}x)
-                        </span>
+                        {metrics.availability.volumeAcceleration ? <>{metrics.volumeSurgePct >= 0 ? '+' : ''}{metrics.volumeSurgePct.toFixed(0)}% <span className="text-[11px] font-normal">({metrics.volumeAccelerationRatio.toFixed(2)}x)</span></> : 'N/A · incomplete candles'}
                       </div>
                     </div>
                   </div>
 
                   {/* Buy vs Sell 1h / 6h mini-indicators */}
                   <div className="p-3 rounded-md bg-terminal-panel/70 border border-terminal-border/60 space-y-2">
-                    <BuySellBar
+                    {metrics.availability.flow1h ? <BuySellBar
                       label="1h Flow"
                       buys={metrics.h1Buys}
                       sells={metrics.h1Sells}
                       buyers={metrics.h1Buyers}
                       sellers={metrics.h1Sellers}
-                    />
-                    <BuySellBar
+                    /> : <p className="text-xs text-terminal-muted">1h flow unavailable</p>}
+                    {metrics.availability.flow6h ? <BuySellBar
                       label="6h Flow"
                       buys={metrics.h6Buys}
                       sells={metrics.h6Sells}
                       buyers={metrics.h6Buyers}
                       sellers={metrics.h6Sellers}
-                    />
+                    /> : <p className="text-xs text-terminal-muted">6h flow unavailable</p>}
                   </div>
 
                   {/* Safety & Actions */}
@@ -481,7 +476,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                             : 'text-terminal-danger'
                         }`}
                       >
-                        {formatUsdCompact(metrics.volume24hUsd)} ({metrics.volumeToReserveRatio24h.toFixed(1)}x)
+                        {metrics.availability.volume24h ? `${formatUsdCompact(metrics.volume24hUsd)} (${metrics.volumeToReserveRatio24h.toFixed(1)}x)` : 'N/A'}
                       </span>
                     </div>
 

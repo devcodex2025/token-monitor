@@ -1,27 +1,26 @@
+import { personalOwner, withPersonalCookie } from '@/lib/personalOwner';
 import { NextRequest, NextResponse } from 'next/server';
+import { canonicalMintAddress } from '@/lib/portfolioQuotes';
 import {
   createStockAlert,
   listStockAlerts,
+  listStockAlertEvents,
+  deleteStockAlert,
 } from '@/lib/stocksDb';
 
 export const dynamic = 'force-dynamic';
 
-function guestId(request: NextRequest): string {
-  const id =
-    request.headers.get('x-guest-watchlist-id')?.trim() ||
-    request.cookies.get('tm_stock_guest')?.value ||
-    'guest';
-  return id.slice(0, 128);
-}
-
 export async function GET(request: NextRequest) {
-  return NextResponse.json({
-    alerts: listStockAlerts(guestId(request)),
-  });
+  const owner = await personalOwner(request);
+  return withPersonalCookie(NextResponse.json({
+    alerts: listStockAlerts(owner.id),
+    events: listStockAlertEvents(owner.id),
+  }), owner.newCookie);
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const owner = await personalOwner(request);
     const body = await request.json();
     const alertType =
       typeof body?.alertType === 'string' ? body.alertType.trim() : '';
@@ -32,6 +31,8 @@ export async function POST(request: NextRequest) {
       );
     }
     const allowedTypes = new Set([
+      'price_above',
+      'price_below',
       'new_stock',
       'new_etf',
       'new_issuer',
@@ -60,8 +61,16 @@ export async function POST(request: NextRequest) {
       Number.isFinite(Number(body.thresholdValue))
         ? Number(body.thresholdValue)
         : null;
+    const mintAddress = typeof body?.mintAddress === 'string' ? body.mintAddress.trim() : '';
+    if ((alertType === 'price_above' || alertType === 'price_below') &&
+      (!canonicalMintAddress(mintAddress) || thresholdValue === null || thresholdValue <= 0)) {
+      return NextResponse.json({ error: 'A canonical Solana mint and a positive USD threshold are required' }, { status: 400 });
+    }
+    if (listStockAlerts(owner.id).length >= 100) {
+      return NextResponse.json({ error: 'Maximum 100 alert definitions per owner' }, { status: 400 });
+    }
     const id = createStockAlert({
-      guestId: guestId(request),
+      guestId: owner.id,
       mintAddress:
         typeof body?.mintAddress === 'string'
           ? body.mintAddress.trim() || null
@@ -74,7 +83,7 @@ export async function POST(request: NextRequest) {
       thresholdValue,
       cooldownMinutes,
     });
-    return NextResponse.json({ id, created: true });
+    return withPersonalCookie(NextResponse.json({ id, created: true, evaluation: ['price_above', 'price_below'].includes(alertType) ? 'price-check' : 'unavailable' }), owner.newCookie);
   } catch (error) {
     return NextResponse.json(
       {
@@ -86,4 +95,12 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
+}
+
+export async function DELETE(request: NextRequest) {
+  const owner = await personalOwner(request);
+  const body = await request.json().catch(() => null);
+  const id = Number(body?.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return NextResponse.json({ error: 'Invalid alert ID' }, { status: 400 });
+  return withPersonalCookie(NextResponse.json({ removed: deleteStockAlert(owner.id, id) }), owner.newCookie);
 }

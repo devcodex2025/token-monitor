@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  experimental: { instrumentationHook: true },
   reactStrictMode: true,
   images: {
     domains: [
@@ -45,4 +46,4 @@ const nextConfig = {
   },
 }
 
-module.exports = nextConfig
+export default nextConfig

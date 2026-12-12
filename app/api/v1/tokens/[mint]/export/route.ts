@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import { validateSolanaAddress } from '@/lib/utils';
@@ -71,7 +72,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error(`Error exporting token snapshot ${mint}:`, error);
+    console.error(`Error exporting token snapshot ${mint}:`, safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       return NextResponse.json(
         {

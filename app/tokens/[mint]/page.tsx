@@ -16,6 +16,7 @@ interface PoolMetric {
   sells24h: number;
   priceChange24hPct: number;
   geckoTerminalUrl: string;
+  availability: { reserve: boolean; volume24h: boolean; price: boolean; priceChange24h: boolean; flow24h: boolean };
 }
 
 interface TokenMetric {
@@ -29,6 +30,7 @@ interface TokenMetric {
   totalReserveInUsd: number;
   volume24hUsd: number;
   pools: PoolMetric[];
+  availability: { price: boolean; positionValue: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
   migration: {
     hasNewPoolAlert: boolean;
     hasLiquidityMigration: boolean;
@@ -50,6 +52,9 @@ interface IntelligencePayload {
   meta: {
     source: string;
     generatedAt: number;
+    tokenFetchedAt: number | null;
+    poolFetchedAt: number | null;
+    simplePriceFetchedAt: number | null;
     stale: boolean;
     coverage: string;
   };
@@ -86,6 +91,9 @@ export default function TokenDetailPage({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<OhlcvPeriod>('12h');
+  const [coverage, setCoverage] = useState<{ complete: boolean; samples: number; firstObservedAt: number | null; lastObservedAt: number | null; largestGapMs: number; sources: string[] } | null>(null);
+  const [observationSummary, setObservationSummary] = useState<{ first: { priceUsd: number }; last: { priceUsd: number }; sampledLowUsd: number; sampledHighUsd: number; priceChangePct: number } | null>(null);
+  const [coverageError, setCoverageError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -112,6 +120,16 @@ export default function TokenDetailPage({
       active = false;
     };
   }, [mint, period]);
+
+  useEffect(() => {
+    if (!data) return;
+    const controller = new AbortController();
+    setCoverage(null); setObservationSummary(null); setCoverageError(null);
+    fetch(`/api/v1/tokens/${encodeURIComponent(mint)}/coverage`, { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => { const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Coverage unavailable'); setCoverage(payload.coverage); setObservationSummary(payload.summary); })
+      .catch((cause) => { if (!controller.signal.aborted) setCoverageError(cause instanceof Error ? cause.message : 'Coverage unavailable'); });
+    return () => controller.abort();
+  }, [data, mint]);
 
   const chart = useMemo(() => {
     if (!data?.ohlcv.length) return null;
@@ -193,11 +211,11 @@ export default function TokenDetailPage({
           <>
             <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
               {[
-                ['Price USD', formatUsd(token.priceUsd)],
+                ['Price USD', token.availability.price ? formatUsd(token.priceUsd) : 'N/A'],
                 ['Market Cap', formatUsd(token.marketCapUsd)],
                 ['FDV', formatUsd(token.fdvUsd)],
-                ['Liquidity', formatUsd(token.totalReserveInUsd)],
-                ['24h Volume', formatUsd(token.volume24hUsd)],
+                ['Liquidity', token.availability.reserve ? formatUsd(token.totalReserveInUsd) : 'N/A'],
+                ['24h Volume', token.availability.volume24h ? formatUsd(token.volume24hUsd) : 'N/A'],
               ].map(([label, value]) => (
                 <div key={String(label)} className="terminal-panel p-4">
                   <div className="text-[11px] uppercase tracking-wider text-terminal-muted">
@@ -261,13 +279,13 @@ export default function TokenDetailPage({
                   <div className="flex justify-between gap-3">
                     <dt className="text-terminal-muted">24h buys</dt>
                     <dd className="font-mono text-terminal-success">
-                      {token.netFlow24h.buys}
+                      {token.availability.flow24h ? token.netFlow24h.buys : 'N/A'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-terminal-muted">24h sells</dt>
                     <dd className="font-mono text-terminal-danger">
-                      {token.netFlow24h.sells}
+                      {token.availability.flow24h ? token.netFlow24h.sells : 'N/A'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
@@ -286,6 +304,14 @@ export default function TokenDetailPage({
               </div>
             </section>
 
+            <section className="terminal-panel p-4">
+              <h2 className="font-bold text-white">Collected price observations</h2>
+              {coverageError ? <p role="alert" className="mt-2 text-sm text-terminal-warning">{coverageError}</p> : coverage ? <p className="mt-2 text-sm text-terminal-muted">
+                {coverage.complete ? 'Coverage meets the two-hour maximum-gap check' : 'Insufficient coverage for historical signals'} · {coverage.samples} price observations in the last 24 hours · largest gap {(coverage.largestGapMs / 3_600_000).toFixed(1)} hours.
+                {coverage.lastObservedAt ? ` Last observation ${new Date(coverage.lastObservedAt).toLocaleString()} from ${coverage.sources.join(', ')}.` : ' No price observations recorded.'} Observations are collected only when the application requests token data and do not constitute continuous trade history.
+              </p> : <p className="mt-2 text-sm text-terminal-muted">Checking observation coverage…</p>}
+              {observationSummary && <p className="mt-2 text-sm text-terminal-text">Observed first to last: {formatUsd(observationSummary.first.priceUsd)} → {formatUsd(observationSummary.last.priceUsd)} ({observationSummary.priceChangePct.toFixed(2)}%). Sampled range: {formatUsd(observationSummary.sampledLowUsd)}–{formatUsd(observationSummary.sampledHighUsd)}. These are observed samples, not the period’s true high and low.</p>}
+            </section>
             <section className="terminal-panel overflow-x-auto">
               <h2 className="p-4 font-bold text-white">Cross-pool liquidity</h2>
               <p className="px-4 pb-3 text-xs text-terminal-muted">
@@ -320,8 +346,8 @@ export default function TokenDetailPage({
                             {pool.poolName}
                           </div>
                         </td>
-                        <td className="p-3 font-mono">{formatUsd(pool.reserveInUsd)}</td>
-                        <td className="p-3 font-mono">{formatUsd(pool.volume24hUsd)}</td>
+                        <td className="p-3 font-mono">{pool.availability.reserve ? formatUsd(pool.reserveInUsd) : 'N/A'}</td>
+                        <td className="p-3 font-mono">{pool.availability.volume24h ? formatUsd(pool.volume24hUsd) : 'N/A'}</td>
                         <td className="p-3 font-mono">
                           {pool.priceUsd > 0 ? formatUsd(pool.priceUsd) : 'N/A'}
                         </td>
@@ -331,12 +357,12 @@ export default function TokenDetailPage({
                             : 'N/A'}
                         </td>
                         <td className="p-3 font-mono">
-                          {Number.isFinite(pool.priceChange24hPct)
+                          {pool.availability.priceChange24h
                             ? `${pool.priceChange24hPct.toFixed(2)}%`
                             : 'N/A'}
                         </td>
                         <td className="p-3 font-mono">
-                          {pool.buys24h} / {pool.sells24h}
+                          {pool.availability.flow24h ? `${pool.buys24h} / ${pool.sells24h}` : 'N/A'}
                         </td>
                       </tr>
                     ))}
@@ -354,8 +380,7 @@ export default function TokenDetailPage({
         {data?.meta && (
           <footer className="flex flex-wrap justify-between gap-2 text-xs text-terminal-muted">
             <span>
-              Source: {data.meta.source} · Updated{' '}
-              {new Date(data.meta.generatedAt).toLocaleString()}
+              Source: {data.meta.source} · assembled {new Date(data.meta.generatedAt).toLocaleString()} · token data {data.meta.tokenFetchedAt ? new Date(data.meta.tokenFetchedAt).toLocaleString() : 'fetch time unavailable'} · pools {data.meta.poolFetchedAt ? new Date(data.meta.poolFetchedAt).toLocaleString() : 'unavailable'}
             </span>
             <span>Coverage: {data.meta.coverage}</span>
             <span>Market &amp; Onchain Data powered by CoinGecko API</span>

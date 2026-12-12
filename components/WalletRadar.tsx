@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   SlippageRiskLevel,
   WalletAuditResponse,
@@ -141,6 +141,10 @@ export default function WalletRadar({
 
   const [audit, setAudit] = useState<WalletAuditResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMoreAudit, setIsLoadingMoreAudit] = useState(false);
+  const auditRef = useRef<WalletAuditResponse | null>(null);
+  const auditRequestSequence = useRef(0);
+  auditRef.current = audit;
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('risk');
   const [hideUnindexed, setHideUnindexed] = useState(false);
@@ -149,6 +153,12 @@ export default function WalletRadar({
   const [walletProfile, setWalletProfile] =
     useState<WalletProfileResponse | null>(null);
   const [walletProfileLoading, setWalletProfileLoading] = useState(false);
+  const [walletPageLoading, setWalletPageLoading] = useState(false);
+  const [walletPageError, setWalletPageError] = useState<string | null>(null);
+  const walletPageRequest = useRef<AbortController | null>(null);
+  const [balancePage, setBalancePage] = useState(1);
+  const [pnlPage, setPnlPage] = useState(1);
+  const [profileRevision, setProfileRevision] = useState(0);
 
   // A manually pasted read-only address is an explicit user choice and must
   // take precedence over an already connected wallet.
@@ -157,13 +167,16 @@ export default function WalletRadar({
     : scannedManualWallet || connectedAddress;
 
   const runWalletAuditRequest = useCallback(
-    async (refresh = false) => {
+    async (refresh = false, append = false) => {
       if (!isDemoMode && !effectiveWalletAddress) {
         setAudit(null);
         return;
       }
 
-      setIsLoading(true);
+      const requestId = ++auditRequestSequence.current;
+      const offset = append ? auditRef.current?.meta.nextOffset : 0;
+      if (offset === null || offset === undefined) return;
+      if (append) setIsLoadingMoreAudit(true); else setIsLoading(true);
       setError(null);
 
       try {
@@ -190,6 +203,7 @@ export default function WalletRadar({
             demo: isDemoMode,
             previousSnapshot,
             refresh,
+            offset,
           }),
         });
 
@@ -198,6 +212,7 @@ export default function WalletRadar({
           isTokenMint?: boolean;
           tokenAddress?: string;
         };
+        if (requestId !== auditRequestSequence.current) return;
         if (!res.ok) {
           if (payload?.isTokenMint && payload?.tokenAddress) {
             setScannedManualWallet(null);
@@ -209,18 +224,33 @@ export default function WalletRadar({
           throw new Error(payload?.error || 'Failed to audit wallet');
         }
 
-        setAudit(payload);
+        setAudit((previous) => {
+          if (!append || !previous || previous.walletAddress !== payload.walletAddress) return payload;
+          const seen = new Set(previous.tokens.map((item) => item.mint));
+          const added = payload.tokens.filter((item) => !seen.has(item.mint));
+          const combined = [...previous.tokens, ...added];
+          return { ...payload, tokens: combined,
+            summary: { totalSplAccounts: payload.summary.totalSplAccounts,
+              enrichedTokens: combined.filter((item) => item.availability.indexed).length,
+              unindexedTokens: combined.filter((item) => !item.availability.indexed).length,
+              totalPositionUsd: previous.summary.totalPositionUsd + added.reduce((sum, item) => sum + item.positionUsd, 0),
+              highSlippageCount: previous.summary.highSlippageCount + added.filter((item) => item.slippageRisk === 'HIGH').length,
+              newPoolAlertCount: previous.summary.newPoolAlertCount + added.filter((item) => item.migration.hasNewPoolAlert).length,
+              liquidityMigrationCount: previous.summary.liquidityMigrationCount + added.filter((item) => item.migration.hasLiquidityMigration).length,
+              coingeckoListedCount: previous.summary.coingeckoListedCount + added.filter((item) => item.coingeckoListed).length },
+            meta: { ...payload.meta, holdingsAudited: previous.tokens.length + added.length } };
+        });
 
         if (typeof window !== 'undefined' && payload.snapshotToSave) {
           const storageKey = `${SNAPSHOT_STORAGE_PREFIX}${
             isDemoMode ? 'demo' : payload.walletAddress
           }`;
-          localStorage.setItem(storageKey, JSON.stringify(payload.snapshotToSave));
+          localStorage.setItem(storageKey, JSON.stringify(append ? { ...previousSnapshot, ...payload.snapshotToSave } : payload.snapshotToSave));
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to audit wallet');
+        if (requestId === auditRequestSequence.current) setError(err instanceof Error ? err.message : 'Failed to audit wallet');
       } finally {
-        setIsLoading(false);
+        if (requestId === auditRequestSequence.current) { setIsLoading(false); setIsLoadingMoreAudit(false); }
       }
     },
     [effectiveWalletAddress, isDemoMode]
@@ -310,6 +340,7 @@ export default function WalletRadar({
         setAudit(null);
       }
     }
+    return () => { auditRequestSequence.current++; };
   }, [
     auditMode,
     isDemoMode,
@@ -327,6 +358,11 @@ export default function WalletRadar({
     }
 
     const controller = new AbortController();
+    setWalletProfile(null);
+    setWalletPageError(null);
+    setWalletPageLoading(false);
+    setBalancePage(1);
+    setPnlPage(1);
     setWalletProfileLoading(true);
     fetch('/api/cg/wallet-profile', {
       method: 'POST',
@@ -334,6 +370,7 @@ export default function WalletRadar({
       body: JSON.stringify({
         demo: isDemoMode,
         walletAddress: isDemoMode ? undefined : effectiveWalletAddress,
+        refresh: profileRevision > 0,
       }),
       signal: controller.signal,
       cache: 'no-store',
@@ -351,7 +388,7 @@ export default function WalletRadar({
         setWalletProfile({
           walletAddress: isDemoMode ? 'demo' : effectiveWalletAddress || '',
           isDemo: isDemoMode,
-          dataSource: 'coingecko-pro',
+          dataSource: 'unavailable',
           generatedAt: Date.now(),
           balances: {
             data: null,
@@ -379,10 +416,63 @@ export default function WalletRadar({
           },
         });
       })
-      .finally(() => setWalletProfileLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setWalletProfileLoading(false); });
 
-    return () => controller.abort();
-  }, [auditMode, isDemoMode, effectiveWalletAddress]);
+    return () => { controller.abort(); walletPageRequest.current?.abort(); };
+  }, [auditMode, isDemoMode, effectiveWalletAddress, profileRevision]);
+
+  const loadWalletPage = async (section: 'balances' | 'trades' | 'transfers' | 'pnl') => {
+    const cursor = section === 'trades' || section === 'transfers' ? walletProfile?.[section].data?.nextCursor : null;
+    if (((section === 'trades' || section === 'transfers') && !cursor) || walletPageLoading) return;
+    const controller = new AbortController();
+    walletPageRequest.current = controller;
+    setWalletPageLoading(true);
+    setWalletPageError(null);
+    try {
+      const response = await fetch('/api/cg/wallet-profile', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', signal: controller.signal,
+        body: JSON.stringify({ demo: isDemoMode, walletAddress: effectiveWalletAddress, section,
+          ...(section === 'trades' ? { tradeCursor: cursor } : section === 'transfers' ? { transferCursor: cursor } : section === 'balances' ? { balancePage: balancePage + 1 } : { pnlPage: pnlPage + 1 }) }),
+      });
+      const next = await response.json() as WalletProfileResponse & { error?: string };
+      if (!response.ok) throw new Error(next.error || 'Unable to load the next page');
+      const endpoint = next[section];
+      if (endpoint.status !== 'ready' || !endpoint.data) throw new Error(endpoint.error || 'CoinGecko page unavailable');
+      if (controller.signal.aborted) return;
+      if (section === 'balances' && !next.balances.data?.balances.length || section === 'pnl' && !next.pnl.data?.tokenStats.length) throw new Error('CoinGecko returned no more records for the reported total.');
+      if (section === 'trades' && next.trades.data?.nextCursor === cursor || section === 'transfers' && next.transfers.data?.nextCursor === cursor) throw new Error('CoinGecko did not advance the pagination cursor.');
+      setWalletProfile((previous) => {
+        if (!previous || previous.walletAddress !== next.walletAddress) return previous;
+        if (section === 'balances' && previous.balances.data && next.balances.data) {
+          const seen = new Set(previous.balances.data.balances.map((item) => `${item.network}:${item.address}`));
+          return { ...previous, balances: { ...next.balances, data: { ...next.balances.data,
+            balances: [...previous.balances.data.balances, ...next.balances.data.balances.filter((item) => !seen.has(`${item.network}:${item.address}`))] } } };
+        }
+        if (section === 'pnl' && previous.pnl.data && next.pnl.data) {
+          const seen = new Set(previous.pnl.data.tokenStats.map((item) => `${item.network}:${item.address}`));
+          return { ...previous, pnl: { ...next.pnl, data: { ...next.pnl.data,
+            tokenStats: [...previous.pnl.data.tokenStats, ...next.pnl.data.tokenStats.filter((item) => !seen.has(`${item.network}:${item.address}`))] } } };
+        }
+        if (section === 'trades' && previous.trades.data && next.trades.data) {
+          const seen = new Set(previous.trades.data.trades.map((item) => item.id));
+          return { ...previous, trades: { ...next.trades, data: { ...next.trades.data,
+            trades: [...previous.trades.data.trades, ...next.trades.data.trades.filter((item) => !seen.has(item.id))] } } };
+        }
+        if (section === 'transfers' && previous.transfers.data && next.transfers.data) {
+          const seen = new Set(previous.transfers.data.transfers.map((item) => item.id));
+          return { ...previous, transfers: { ...next.transfers, data: { ...next.transfers.data,
+            transfers: [...previous.transfers.data.transfers, ...next.transfers.data.transfers.filter((item) => !seen.has(item.id))] } } };
+        }
+        return previous;
+      });
+      if (section === 'balances') setBalancePage((page) => page + 1);
+      if (section === 'pnl') setPnlPage((page) => page + 1);
+    } catch (error) {
+      if (!controller.signal.aborted) setWalletPageError(error instanceof Error ? error.message : 'Unable to load the next page');
+    } finally {
+      if (!controller.signal.aborted) setWalletPageLoading(false);
+    }
+  };
 
   const handleManualWalletSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -686,7 +776,7 @@ export default function WalletRadar({
               <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
                 <div className="text-[11px] text-terminal-muted">Est. Value</div>
                 <div className="text-base font-bold text-terminal-success font-mono">
-                  {formatUsd(audit.summary.totalPositionUsd)}
+                  {audit.tokens.every((token) => token.availability.positionValue) && !audit.meta.nextOffset ? formatUsd(audit.summary.totalPositionUsd) : `${formatUsd(audit.summary.totalPositionUsd)} (partial)`}
                 </div>
               </div>
               <div className="p-2.5 rounded bg-terminal-panel border border-terminal-border/60">
@@ -716,6 +806,7 @@ export default function WalletRadar({
             </div>
           )}
 
+          {auditMode === 'wallet' && <p className="text-[11px] text-terminal-muted">Showing {audit.tokens.length} of {audit.summary.totalSplAccounts} nonzero fungible token holdings. Probable 1-of-1 NFTs are excluded. Deep pool enrichment covers up to 10 indexed holdings per page; the rest use available top-pool data. Holdings can change between pages.</p>}
           {auditMode === 'wallet' && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -789,6 +880,7 @@ export default function WalletRadar({
               </button>
             ))}
           </div>
+          {walletDataTab !== 'overview' && <button type="button" disabled={walletProfileLoading || walletPageLoading} onClick={() => setProfileRevision((value) => value + 1)} className="my-2 text-xs text-terminal-success disabled:opacity-50">Refresh wallet data</button>}
         </div>
       )}
 
@@ -987,17 +1079,20 @@ export default function WalletRadar({
                   <p className="mt-1 text-xs leading-5 text-terminal-muted">
                     {endpoint.error}
                   </p>
-                  <p className="mt-2 text-[11px] text-terminal-muted">
-                    Native SOL balances and native SOL transfers are not covered by this endpoint.
-                  </p>
+                  {walletDataTab === 'transfers' && <p className="mt-2 text-[11px] text-terminal-muted">Native SOL transfers are not covered by this endpoint.</p>}
                 </div>
               );
             }
+
+            const provenance = <p className="text-[11px] text-terminal-muted">Source: CoinGecko · {endpoint.fetchedAt ? `Latest page fetched ${new Date(endpoint.fetchedAt).toLocaleString()}${endpoint.cached ? ' (server cache)' : ''}` : 'Fetch time unavailable'}</p>;
 
             if (walletDataTab === 'balances' && walletProfile?.balances.data) {
               const balances = walletProfile.balances.data;
               return (
                 <div className="space-y-3">
+                  {provenance}
+                  {balances.totalHoldings !== null && balances.totalHoldings > balances.balances.length && <p className="text-xs text-terminal-muted">Showing {balances.balances.length} of {balances.totalHoldings} holdings.</p>}
+                  {balances.balances.length === 0 && <p className="text-xs text-terminal-muted">No indexed token balances found for this wallet.</p>}
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <div className="terminal-panel p-3">
                       <div className="text-[11px] text-terminal-muted">Total Value</div>
@@ -1008,7 +1103,7 @@ export default function WalletRadar({
                     <div className="terminal-panel p-3">
                       <div className="text-[11px] text-terminal-muted">Matching Holdings</div>
                       <div className="mt-1 text-lg font-bold text-white">
-                        {balances.totalHoldings.toLocaleString()}
+                        {balances.totalHoldings?.toLocaleString() ?? 'N/A'}
                       </div>
                     </div>
                   </div>
@@ -1030,7 +1125,7 @@ export default function WalletRadar({
                               <div className="font-semibold text-white">{balance.symbol || balance.name || shortenAddress(balance.address, 5)}</div>
                               <div className="mt-0.5 max-w-[220px] truncate font-mono text-[10px] text-terminal-muted">{balance.address}</div>
                             </td>
-                            <td className="p-3 text-right font-mono text-terminal-text">{balance.balance ?? balance.balanceRaw}</td>
+                            <td className="p-3 text-right font-mono text-terminal-text">{balance.balance ?? balance.balanceRaw ?? 'N/A'}</td>
                             <td className="p-3 text-right font-mono">{formatUsdString(balance.priceUsd)}</td>
                             <td className="p-3 text-right font-mono">
                               {balance.h24PriceChangePercentage === null ? '—' : `${Number(balance.h24PriceChangePercentage).toFixed(2)}%`}
@@ -1041,6 +1136,8 @@ export default function WalletRadar({
                       </tbody>
                     </table>
                   </div>
+                  {balances.totalHoldings !== null && balances.totalHoldings > balances.balances.length && <button type="button" disabled={walletPageLoading} onClick={() => void loadWalletPage('balances')} className="text-xs text-terminal-success disabled:opacity-50">{walletPageLoading ? 'Loading…' : 'Load more balances'}</button>}
+                  {walletPageError && <p role="alert" className="text-xs text-terminal-warning">{walletPageError}</p>}
                 </div>
               );
             }
@@ -1049,6 +1146,7 @@ export default function WalletRadar({
               const trades = walletProfile.trades.data;
               return (
                 <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
+                  <div className="p-3">{provenance}{trades.trades.length === 0 && <p className="text-xs text-terminal-muted">No trades in the provider's default time window.</p>}</div>
                   <table className="w-full text-xs">
                     <thead className="bg-terminal-panel text-terminal-muted">
                       <tr>
@@ -1072,8 +1170,9 @@ export default function WalletRadar({
                     </tbody>
                   </table>
                   {trades.nextCursor && (
-                    <div className="border-t border-terminal-border/60 p-3 text-[11px] text-terminal-muted">
-                      More trades are available. Refresh to restart cursor pagination.
+                    <div className="border-t border-terminal-border/60 p-3 text-xs">
+                      <button type="button" disabled={walletPageLoading} onClick={() => void loadWalletPage('trades')} className="text-terminal-success disabled:opacity-50">{walletPageLoading ? 'Loading…' : 'Load more trades'}</button>
+                      {walletPageError && <p role="alert" className="mt-2 text-terminal-warning">{walletPageError}</p>}
                     </div>
                   )}
                 </div>
@@ -1084,6 +1183,7 @@ export default function WalletRadar({
               const transfers = walletProfile.transfers.data;
               return (
                 <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
+                  <div className="p-3">{provenance}<p className="text-[11px] text-terminal-muted">Native SOL transfers are not included.</p>{transfers.transfers.length === 0 && <p className="text-xs text-terminal-muted">No token transfers in the provider's default time window.</p>}</div>
                   <table className="w-full text-xs">
                     <thead className="bg-terminal-panel text-terminal-muted">
                       <tr>
@@ -1092,6 +1192,7 @@ export default function WalletRadar({
                         <th className="p-3 text-left">Token</th>
                         <th className="p-3 text-right">Amount</th>
                         <th className="p-3 text-left">Counterparty</th>
+                        <th className="p-3 text-left">Transaction</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1100,15 +1201,17 @@ export default function WalletRadar({
                           <td className="p-3 whitespace-nowrap">{transfer.blockTimestamp ? new Date(transfer.blockTimestamp).toLocaleString() : '—'}</td>
                           <td className={`p-3 font-semibold ${transfer.direction === 'in' ? 'text-terminal-success' : 'text-terminal-danger'}`}>{transfer.direction}</td>
                           <td className="p-3">{transfer.symbol || transfer.name || shortenAddress(transfer.tokenAddress, 5)}</td>
-                          <td className="p-3 text-right font-mono">{transfer.amount ?? transfer.amountRaw}</td>
+                          <td className="p-3 text-right font-mono">{transfer.amount ?? transfer.amountRaw ?? 'N/A'}</td>
                           <td className="p-3 font-mono text-terminal-muted">{shortenAddress(transfer.direction === 'in' ? transfer.fromAddress : transfer.toAddress, 5)}</td>
+                          <td className="p-3 font-mono text-terminal-muted">{transfer.txHash ? <a href={`https://solscan.io/tx/${encodeURIComponent(transfer.txHash)}`} target="_blank" rel="noreferrer">{shortenAddress(transfer.txHash, 6)}</a> : '—'}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                   {transfers.nextCursor && (
-                    <div className="border-t border-terminal-border/60 p-3 text-[11px] text-terminal-muted">
-                      More transfers are available. Refresh to restart cursor pagination.
+                    <div className="border-t border-terminal-border/60 p-3 text-xs">
+                      <button type="button" disabled={walletPageLoading} onClick={() => void loadWalletPage('transfers')} className="text-terminal-success disabled:opacity-50">{walletPageLoading ? 'Loading…' : 'Load more transfers'}</button>
+                      {walletPageError && <p role="alert" className="mt-2 text-terminal-warning">{walletPageError}</p>}
                     </div>
                   )}
                 </div>
@@ -1119,6 +1222,9 @@ export default function WalletRadar({
               const pnl = walletProfile.pnl.data;
               return (
                 <div className="space-y-3">
+                  {provenance}
+                  {pnl.totalTokens !== null && pnl.totalTokens > pnl.tokenStats.length && <p className="text-xs text-terminal-muted">Showing {pnl.tokenStats.length} of {pnl.totalTokens} tokens.</p>}
+                  {pnl.tokenStats.length === 0 && <p className="text-xs text-terminal-muted">No indexed PnL data for this wallet.</p>}
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <div className="terminal-panel p-3">
                       <div className="text-[11px] text-terminal-muted">Realized PnL</div>
@@ -1130,7 +1236,7 @@ export default function WalletRadar({
                     </div>
                     <div className="terminal-panel p-3">
                       <div className="text-[11px] text-terminal-muted">Traded Tokens</div>
-                      <div className="mt-1 text-lg font-bold text-white">{pnl.totalTokens}</div>
+                      <div className="mt-1 text-lg font-bold text-white">{pnl.totalTokens ?? 'N/A'}</div>
                     </div>
                   </div>
                   <div className="overflow-x-auto rounded-lg border border-terminal-border/70">
@@ -1143,6 +1249,7 @@ export default function WalletRadar({
                           <th className="p-3 text-right">Avg Buy</th>
                           <th className="p-3 text-right">Avg Sell</th>
                           <th className="p-3 text-right">Buys / Sells</th>
+                          <th className="p-3 text-right">Total Buy / Sell USD</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1156,12 +1263,15 @@ export default function WalletRadar({
                             <td className="p-3 text-right font-mono">{formatUsdString(token.unrealizedPnlUsd)}</td>
                             <td className="p-3 text-right font-mono">{formatUsdString(token.averageBuyPriceUsd)}</td>
                             <td className="p-3 text-right font-mono">{formatUsdString(token.averageSellPriceUsd)}</td>
-                            <td className="p-3 text-right font-mono">{token.totalBuyCount} / {token.totalSellCount}</td>
+                            <td className="p-3 text-right font-mono">{token.totalBuyCount ?? 'N/A'} / {token.totalSellCount ?? 'N/A'}</td>
+                            <td className="p-3 text-right font-mono">{formatUsdString(token.totalBuyUsd)} / {formatUsdString(token.totalSellUsd)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
+                  {pnl.totalTokens !== null && pnl.totalTokens > pnl.tokenStats.length && <button type="button" disabled={walletPageLoading} onClick={() => void loadWalletPage('pnl')} className="text-xs text-terminal-success disabled:opacity-50">{walletPageLoading ? 'Loading…' : 'Load more PnL'}</button>}
+                  {walletPageError && <p role="alert" className="text-xs text-terminal-warning">{walletPageError}</p>}
                 </div>
               );
             }
@@ -1230,14 +1340,14 @@ export default function WalletRadar({
                           title={`Heuristic attention score, not a probability. Liquidity ${token.riskScoreBreakdown.liquidity}, migration ${token.riskScoreBreakdown.migration}, new pool ${token.riskScoreBreakdown.newPool}, distribution ${token.riskScoreBreakdown.distribution}, position size ${token.riskScoreBreakdown.positionSize}.`}
                           className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${riskScoreClass}`}
                         >
-                          Attention {token.riskScore}/100
+                          Attention {token.riskScore}/100 {Object.values(token.availability).every(Boolean) ? '(heuristic)' : '(partial heuristic)'}
                         </span>
                       </div>
                       <div className="text-xs font-mono text-terminal-muted flex flex-wrap items-center gap-2 mt-0.5">
                         <span>{shortenAddress(token.mint, 5)}</span>
                         <span>·</span>
                         <span>
-                          Price: <strong className="text-terminal-text">{formatUsd(token.priceUsd)}</strong>
+                          Price: <strong className="text-terminal-text">{token.availability.price ? formatUsd(token.priceUsd) : 'N/A'}</strong>
                         </span>
                         <span>·</span>
                         <span>
@@ -1248,7 +1358,7 @@ export default function WalletRadar({
                         </span>
                         <span>·</span>
                         <span>
-                          Value: <strong className="text-white">{formatUsd(token.positionUsd)}</strong>
+                          Value: <strong className="text-white">{token.availability.positionValue ? formatUsd(token.positionUsd) : 'N/A'}</strong>
                         </span>
                       </div>
                     </div>
@@ -1303,7 +1413,7 @@ export default function WalletRadar({
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-terminal-muted">Total Reserve:</span>
                       <span className="font-mono text-white font-semibold">
-                        {formatUsd(token.totalReserveInUsd)}
+                        {token.availability.reserve ? formatUsd(token.totalReserveInUsd) : 'N/A'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
@@ -1388,7 +1498,7 @@ export default function WalletRadar({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs font-mono">
+                    {token.availability.flow24h ? <><div className="flex items-center justify-between text-xs font-mono">
                       <span className="text-terminal-success">
                         {token.netFlow24h.buys} Buys ({token.netFlow24h.buyers} buyers)
                       </span>
@@ -1406,7 +1516,7 @@ export default function WalletRadar({
                         className="bg-terminal-danger transition-all duration-300"
                         style={{ width: `${100 - buyPct}%` }}
                       />
-                    </div>
+                    </div></> : <p className="text-xs text-terminal-muted">Complete 24h pool flow is unavailable.</p>}
                   </div>
                 </div>
               </div>
@@ -1414,12 +1524,14 @@ export default function WalletRadar({
           })}
       </div>
 
+      {auditMode === 'wallet' && walletDataTab === 'overview' && audit?.meta.nextOffset != null && <div className="px-4 pb-4"><button type="button" disabled={isLoading || isLoadingMoreAudit} onClick={() => void runWalletAuditRequest(false, true)} className="terminal-button-secondary text-xs">{isLoadingMoreAudit ? 'Loading more holdings…' : 'Load more holdings'}</button></div>}
+
       {/* Attribution Footer */}
       <div className="px-4 py-3 border-t border-terminal-border/60 bg-terminal-bg/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-terminal-muted">
         <span>Market &amp; Onchain Data powered by CoinGecko API</span>
         {audit && (
           <span className="font-mono text-[11px]">
-            Source: {audit.meta.dataSource}
+            Source: {audit.meta.dataSource} · assembled {new Date(audit.meta.generatedAt).toLocaleString()}{audit.meta.marketFetchedAt ? ` · token data fetched ${new Date(audit.meta.marketFetchedAt).toLocaleString()}` : ''}
           </span>
         )}
       </div>

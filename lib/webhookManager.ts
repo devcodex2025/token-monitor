@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 /**
  * Helius Webhooks Setup Guide
  * 
@@ -45,7 +46,7 @@ export class HeliusWebhookManager {
       console.log('✅ Webhook created:', data);
       return data;
     } catch (error) {
-      console.error('❌ Failed to create webhook:', error);
+      console.error('❌ Failed to create webhook:', safeErrorDetails(error));
       throw error;
     }
   }
@@ -63,7 +64,7 @@ export class HeliusWebhookManager {
       }
       return await response.json();
     } catch (error) {
-      console.error('❌ Failed to list webhooks:', error);
+      console.error('❌ Failed to list webhooks:', safeErrorDetails(error));
       throw error;
     }
   }
@@ -91,7 +92,7 @@ export class HeliusWebhookManager {
 
       return await response.json();
     } catch (error) {
-      console.error('❌ Failed to update webhook:', error);
+      console.error('❌ Failed to update webhook:', safeErrorDetails(error));
       throw error;
     }
   }
@@ -110,7 +111,7 @@ export class HeliusWebhookManager {
       console.log('✅ Webhook deleted');
       return true;
     } catch (error) {
-      console.error('❌ Failed to delete webhook:', error);
+      console.error('❌ Failed to delete webhook:', safeErrorDetails(error));
       throw error;
     }
   }

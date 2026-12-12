@@ -45,13 +45,14 @@ export async function GET(
           (item): item is CgDexResource =>
             item.type === 'dex' && item.id === dexId
         );
+        const baseMint = pool.relationships?.base_token?.data?.id?.replace(/^solana_/, '');
+        const quoteMint = pool.relationships?.quote_token?.data?.id?.replace(/^solana_/, '');
+        const price = baseMint === params.mint ? attrs?.base_token_price_usd : quoteMint === params.mint ? attrs?.quote_token_price_usd : null;
         return {
           dexName: dex?.attributes?.name || 'Unknown DEX',
           poolAddress: pool.attributes?.address || pool.id,
           pair: attrs?.name || 'Unknown pair',
-          priceUsd: attrs?.base_token_price_usd
-            ? Number(attrs.base_token_price_usd)
-            : null,
+          priceUsd: price !== null && price !== undefined && price !== '' && Number.isFinite(Number(price)) && Number(price) > 0 ? Number(price) : null,
           liquidityUsd: attrs?.reserve_in_usd
             ? Number(attrs.reserve_in_usd)
             : null,

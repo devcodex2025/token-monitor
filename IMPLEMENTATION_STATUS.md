@@ -1,94 +1,33 @@
-# Long-Tail Hackathon Implementation Status
+# Implementation status
 
-Branch: `hackathon/long-tail-2026`
+Last reviewed: 2026-12-12. The approved multi-stage plan remains in progress; features below are not marked complete without end-to-end verification.
 
-## Baseline
-
-- Existing live Solana monitor, Helius webhook/SSE paths, CLI, and wallet features are retained.
-- Existing CoinGecko server routes and accumulation/wallet modules are reused.
-- Public GeckoTerminal fallback is available for discovery and onchain pool data.
-- No database or migrations are present in the repository.
-- Production environment variables and deployment configuration are unchanged.
-
-## Feature status
-
-| ID | Feature | Status | Current evidence / blockers |
-|---|---|---|---|
-| F01 | Token Intelligence Dashboard | IN_PROGRESS | `/tokens/:mint` and `/api/cg/token-intelligence/:mint` provide verified 12h hourly and 7d/30d daily OHLCV; Helius trade feed and broader historical coverage remain |
-| F02 | Token Discovery | DONE | `/analytics/discovery`, `/api/analytics/discovery`, and JSON CLI provide real deduplicated mint candidates, filters, source/timestamp metadata, and honest Unknown launchpad labels |
-| F03 | Token Lifecycle Analytics | BLOCKED | Needs persistent, reproducible historical snapshots and deeper OHLCV retention; this repository has no database or snapshot store |
-| F04 | Launchpad Survival Analytics | BLOCKED | Launchpad cohorts need a consistent launch timestamp, denominator, and 7d/30d backfill |
-| F05 | Token Survival Probability | BLOCKED | Requires a historical outcome dataset and temporal validation before publishing probabilities |
-| F06 | Smart Event Detection | IN_PROGRESS | `/analytics/events` and `/api/v1/analytics/events` expose tested rule-based current-sample events; historical events and Helius transaction event rules remain |
-| F07 | Token Risk Score | IN_PROGRESS | Wallet Radar now displays a tested 0–100 heuristic attention score (liquidity/migration/new pool/distribution/position weights 45/25/15/10/5); a validated full F07 methodology remains |
-| F08 | Whale Intelligence | BLOCKED | Requires verified holder/owner snapshots and linked public transaction history; neither data pipeline is configured |
-| F09 | Holder Distribution Analytics | BLOCKED | Requires validated holder distribution snapshots and known coverage; no such snapshot source is configured |
-| F10 | Liquidity Intelligence | IN_PROGRESS | Pool reserve/liquidity and migration data exist in token/wallet audit |
-| F11 | Cross-DEX Analytics | DONE | Token detail compares USD prices across pools and reports divergence versus the highest-liquidity pool; calculation is covered by unit tests |
-| F12 | Narrative Rotation Tracker | BLOCKED | Needs an agreed and validated narrative taxonomy and token-to-category mapping |
-| F13 | Solana Market Intelligence | IN_PROGRESS | `/analytics` provides a covered-sample landing shell and live discovery KPIs |
-| F14 | Historical Pattern Analysis | BLOCKED | Requires persistent cohort snapshots and an agreed statistical methodology |
-| F15 | Token Comparison | DONE | `/compare` compares 2–4 valid mints using live token metrics and emits a shareable query URL |
-| F16 | AI Market Analyst | BLOCKED | No approved LLM provider/key or validated grounding/evaluation policy is configured |
-| F17 | Automated Research Reports | BLOCKED | Requires persistent, versioned data snapshots; no database or report store is present |
-| F18 | Shareable Research & Media | DONE | `/share/token/:mint` generates server-rendered metadata/Open Graph images and links to server-generated CSV/JSON snapshot exports |
-| F19 | Embeddable Widgets | DONE | `/embed/discovery` and `/embed/token/:mint` provide two iframe-ready live widgets with attribution and explicit provider error states |
-| F20 | Watchlist & Alerts | BLOCKED | Requires authenticated ownership/persistence and user-opted-in delivery channels, none configured |
-| F21 | Public Analytics API | DONE | Versioned read-only discovery, event, and token endpoints are available under `/api/v1`; discovery/events response metadata and cache behavior are documented |
-| F22 | AI Agent Skill | DONE | `npm run analytics -- discovery --json` returns versioned machine-readable candidates; real public-provider output and validation errors were verified |
-| F23 | Tokenized Stocks Dashboard | BLOCKED | UI added; no verified mint-to-issuer-to-underlying mapping or real asset registry |
-| F24 | Stock Price Divergence | BLOCKED | UI added; licensed/synchronized equity feed unavailable |
-| F25 | After-Hours Stock Intelligence | BLOCKED | Exchange calendar and adjusted equity history unavailable |
-| F26 | Tokenized Stock Adoption | BLOCKED | Requires verified holder snapshots and issuer/asset registry |
-| F27 | TradFi vs DeFi Analytics | BLOCKED | Requires licensed, synchronized, corporate-action-adjusted equity and crypto series |
-| F28 | Tokenized Assets Reports | BLOCKED | No validated F24/F25 snapshot/report yet |
-| F29 | Universal Authentication | BLOCKED | Sign-in modal and wallet entry are present; provider callbacks/email delivery/database sessions are not configured |
-| F30 | Personal Watchlist & Dashboard | IN_PROGRESS | Guest browser-only Favorites are implemented; server ownership, cross-device sync, and account linking remain |
-
-### Status counts
-
-| Status | Count |
-|---|---:|
-| DONE | 7 |
-| IN_PROGRESS | 6 |
-| TODO | 0 |
-| BLOCKED | 17 |
-| Total | 30 |
-
-## API and data baseline
-
-| Item | Result |
+| Feature | Status and concrete limitation |
 |---|---|
-| GeckoTerminal `/networks/solana/new_pools` | Verified successfully via public fallback |
-| GeckoTerminal `/networks/solana/trending_pools` | Verified successfully via public fallback |
-| Existing `/api/cg/early-radar` | Verified locally; returns real candidates and pool metrics |
-| `/api/analytics/discovery` | Verified locally; returned 10 candidates from 40 scanned pools |
-| `/api/cg/token-intelligence/:mint` | Verified locally with a real mint; returned token pools and 12 OHLCV candles |
-| Daily OHLCV selection | Live `/api/cg/token-intelligence/:mint?period=7d` and `period=30d` requests returned 7 and 30 candles respectively |
-| `/api/v1/analytics/discovery` | Versioned endpoint added; invalid liquidity input verified to return HTTP 400 with version/cache headers |
-| `/api/v1/analytics/events` and `/api/v1/tokens/:mint` | Versioned public endpoints added; invalid inputs return explicit errors |
-| `/api/v1/tokens/:mint/export` | Live CSV export returned current token data with attachment and version headers; invalid mint returned HTTP 400 |
-| `npm run analytics -- discovery --json` | Verified against the public provider; emitted versioned JSON with candidate data and source metadata |
-| `/share/token/:mint/opengraph-image` | Verified invalid-mint fallback renders an Open Graph PNG with HTTP 200 and clear unavailable-data state |
-| Cross-DEX pricing | Pool USD price and divergence calculation covered by focused unit assertions |
-| Embeddable token widget | `/embed/token/:mint` returned HTTP 200 in production smoke test |
-| Invalid mint contract | Verified `/api/cg/token-intelligence/not-a-mint` returns HTTP 400 |
-| Local P0 pages | `/`, `/analytics`, `/analytics/discovery`, `/tokens/:mint`, `/compare`, `/analytics/events`, `/embed/discovery`, and `/share/token/:mint` returned HTTP 200 |
-| Dark dashboard shell | Added prototype-matched responsive sidebar, header search, sign-in modal, and analytics navigation |
-| Tokenized asset routes | `/analytics/stocks`, `/analytics/stocks/divergence`, `/analytics/stocks/after-hours` render honest unavailable-feed states |
-| Guest watchlist | `/watchlist` and `/account` provide local UI; server watchlist/auth is not implemented |
-| CoinGecko Pro/Demo API | Server configuration is retained; availability depends on deployment secrets |
-| Historical OHLCV depth | Token detail requests 12-hour hourly or 7d/30d daily candles; provider availability is shown per selected window |
-| Database | None; no persistence/migration was introduced |
+| Live Monitor and transaction history | Partial. Token metadata uses CoinGecko/GeckoTerminal when the requested mint, name, symbol, decimals and image are present; otherwise it falls back to Helius. Helius WebSocket/SSE and enhanced-history paths remain. CoinGecko token trades omit Helius transaction categories and equivalent SOL amounts/history; field and history parity is not established. |
+| Early Radar and discovery | Partial. CoinGecko/GeckoTerminal pool scoring and discovery exist; scores are heuristics and browser/provider-error coverage is incomplete. |
+| Wallet Radar and profile | Partial. RPC liquidity audit uses bounded, loadable holdings pages; CoinGecko balance/trade/transfer/PnL sections are independent and support pagination. Deep pool enrichment is limited to ten indexed holdings per page; mutable upstream datasets can change between pages. Endpoint and plan failures are isolated. |
+| Smart Money | Partial. Wallet verification uses Solana RPC and wallet history remains Helius; historical coverage and performance methodology remain limited. |
+| Token analytics and comparisons | Partial. Token detail, pool comparisons, events, share/export and widgets exist. Several unavailable fields still need a full zero-versus-missing audit and complete browser verification. |
+| Historical signals and reports | Partial storage only. `observations.sqlite` accumulates token price/reserve/volume observations when data is requested. Coverage requires at least two positive price samples and bounds the maximum gap; a descriptive sample summary is returned only after this gate passes. Collection is not continuous; historical signals and reports remain unavailable until sufficient validated coverage and methodology exist. |
+| Tokenized stocks | Partial. Issuer product pages supply exact mint/symbol pairs cross-checked with CoinGecko and initialized Solana mint accounts; a first-page fallback is explicitly labeled if pagination fails. Other issuers and historical holder data remain unverified. Licensed equity reference prices, after-hours and TradFi comparisons are unavailable. |
+| Wallet and Google authentication | Partial. Signed single-use Solana challenges and user-owned session paths have HTTP tests. Google credentials and exact callback URI must be configured per environment; production callback is configured by the user, but an end-to-end Google login has not been verified. |
+| Favorites and account | Partial. Account favorites sync through SQLite; guest favorites merge after sign-in. Stock watchlists and alert rules are scoped to account or random guest session. Legacy shared-guest records cannot be attributed safely and are not migrated. Account linking and further account settings are unavailable. |
+| Demo portfolios | Partial. Authenticated creation, market execution, pending orders, history, analytics, reset and CSV routes exist. Quote freshness, signature/ownership, decimal accounting and concurrent pending-order behavior have focused checks; live API buy/sell, limit cancellation, analytics and CSV checks passed; broader asset, browser and deployment testing is still needed. Cash and PnL use integer cents; token unit prices use 12-decimal fixed-point USD. Old cent-only records remain readable, and legacy cent price fields become null when they would misrepresent the exact price by over 1%. Prices below the supported precision and trades below one cent are rejected. |
+| Alerts | Partial. Price-above/below rules are checked in bounded batches by a running server and every two minutes while `/alerts` is visible; checks use cached CoinGecko observations and cooldowns. The runtime worker is enabled through the supported Next.js configuration; Serverless instances may stop between requests, so unattended checks are not guaranteed. External delivery is not configured. Other legacy alert types are explicitly unavailable. |
+| AI, narratives, lifecycle, adoption and research | Unavailable until validated data coverage, methodology and/or an AI model are supplied. Dedicated screens state the dependency. |
 
-## Duplicates
+## Provider and storage details
 
-- Long-Tail Accumulation Radar is distinct from F02 Discovery but should feed Discovery candidates.
-- Wallet Radar is an implementation of the original wallet/liquidity feature and contributes to F09/F10 only partially.
-- F02, F11, F15, F18, F19, F21, and F22 now have verified implementations; F01, F06, F07, F10, F13, and F30 remain partial.
-- v3 adds F23–F30. No verified equity feed, auth provider, database, or issuer registry is present.
+For one public demo wallet, all seven non-zero RPC token mints appeared on the first CoinGecko balances page with matching raw amounts; this point-in-time check does not establish equivalence for unindexed tokens, Token-2022 or all wallets. CoinGecko also returned a native holding, while its token-transfer endpoint does not include native SOL transfers. RPC remains in use for the complete SPL/Token-2022 audit. CoinGecko authenticated probes returned HTTP 200 for ping, Solana new pools, token trades, wallet balances, trades, transfers and PnL. Successful responses establish access only for the tested calls; they do not establish complete data coverage or the account's rate limit. The account-specific limits must be checked in the CoinGecko dashboard. CoinGecko's documented wallet and token-trade endpoints require an eligible paid plan. Onchain pool/radar cache is four minutes, token enrichment two minutes, wallet balances ten seconds, wallet PnL one minute; Helius first-page history is cached for ten seconds per key and address; wallet trades and transfers are uncached. After HTTP 429 the client respects `Retry-After`, bounded to 1–300 seconds, or waits 60 seconds if unspecified. Concurrent identical cached requests are coalesced per process. These are application cache settings, not a guarantee of the provider's own refresh interval.
 
-## Pending verification
+For wrapped SOL and BONK, the tested CoinGecko token metadata had the requested mint, name, symbol, decimals and an image, matching Helius for name, symbol and decimals. This is a two-token spot check; partial or unavailable CoinGecko metadata falls back to Helius. A spot comparison of 100 CoinGecko token trades and 100 Helius token-address transactions returned both providers successfully but no overlapping signatures in the two samples; Helius included transfer and account-operation types absent from the trades response. This is not proof of equal time windows or comprehensive field equivalence. Helius remains the source for the existing monitor.
 
-- Browser interaction checks for `/compare`, `/analytics/events`, and `/embed/discovery`
-- API timeout, 429, missing-field, stale, and partial-data states
+`auth.sqlite`, `demo-portfolios.sqlite`, `stocks.sqlite` and `observations.sqlite` use a persistent writable local directory (`data/` or `TOKEN_MONITOR_DATA_DIR`). An ephemeral or isolated serverless filesystem cannot provide durable multi-instance storage.
+
+## Verification evidence
+
+- TypeScript check and focused tests for wallet signature/nonce replay, favorites ownership, provider caching and cursor propagation, 429 cooldown, price-alert thresholds and cooldown, quote freshness, portfolio order idempotency/concurrent execution, and issuer mappings/observation coverage.
+- HTTP checks using generated Solana keypairs verify sign-in, separate user sessions and private portfolio/favorites access, creation, reset, history and export.
+- A live run matched 835 xStocks Solana mints across the traversed issuer pages against CoinGecko and Solana RPC; this is a point-in-time result, not a promise of complete issuer coverage. Chrome desktop and mobile checks covered alerts, watchlist, account, mobile navigation, sign-in dialog and unavailable-state page. This does not yet cover every plan-required empty, error and rate-limit state or wallet interaction.
+- Real production Google OAuth and production persistence have not been verified. See [Google setup](docs/guides/GOOGLE_OAUTH.md).

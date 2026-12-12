@@ -1,21 +1,28 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import axios from 'axios';
 import { NextRequest, NextResponse } from 'next/server';
 import { HeliusService } from '@/lib/helius';
 import { TransactionParser } from '@/lib/transactionParser';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import { extractRateLimit } from '@/lib/heliusRateLimit';
+import { validateSolanaAddress } from '@/lib/utils';
+import bs58 from 'bs58';
 
 export async function POST(request: NextRequest) {
   try {
     const { tokenAddress, before } = await request.json();
 
-    if (!tokenAddress) {
+    if (typeof tokenAddress !== 'string' || !validateSolanaAddress(tokenAddress)) {
       return NextResponse.json(
-        { error: 'Token address is required' },
+        { error: 'A valid Solana token address is required' },
         { status: 400 }
       );
     }
 
+    if (before !== undefined && before !== null) {
+      try { if (typeof before !== 'string' || bs58.decode(before).length !== 64) throw new Error('Invalid cursor'); }
+      catch { return NextResponse.json({ error: 'Invalid transaction cursor' }, { status: 400 }); }
+    }
     const apiKey = getHeliusApiKeyFromRequest(request) || process.env.HELIUS_API_KEY;
     if (!apiKey) {
       const usingUserKey = Boolean(getHeliusApiKeyFromRequest(request));
@@ -36,6 +43,8 @@ export async function POST(request: NextRequest) {
     let hasMore = true;
     let attempts = 0;
     let rateLimitInfo: ReturnType<typeof extractRateLimit> = null;
+    let fetchedAt: number | null = null;
+    let usedCache = false;
     const MAX_ATTEMPTS = 10; // Optimized: Reduced from 15 to 10 to improve response time while still scanning 1000 txs
     
     // Loop to fetch until we have enough valid transactions or run out of history
@@ -48,6 +57,8 @@ export async function POST(request: NextRequest) {
             limit: 100 
         });
         const heliusTxs = heliusResponse.data;
+        fetchedAt = fetchedAt === null ? heliusResponse.fetchedAt : Math.min(fetchedAt, heliusResponse.fetchedAt);
+        usedCache ||= heliusResponse.cached;
         const batchRateLimit = extractRateLimit(heliusResponse.headers || {});
         if (batchRateLimit) {
           rateLimitInfo = batchRateLimit;
@@ -106,10 +117,11 @@ export async function POST(request: NextRequest) {
       rawCount: rawCount,
       hasMore: hasMore,
       lastSignature: lastSignature,
-      rateLimit: rateLimitInfo
+      rateLimit: rateLimitInfo,
+      source: 'helius', fetchedAt, cached: usedCache,
     });
   } catch (error) {
-    console.error('API error:', error);
+    console.error('API error:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       const rateLimit = extractRateLimit(error.response.headers || {});
       const status = error.response.status || 500;

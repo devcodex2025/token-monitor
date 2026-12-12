@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
 import {
-  grossValueCents,
+  grossValueCentsFromPriceUnits,
   parseQuantityUnits,
-  parseUsdToCents,
+  parseUsdPriceUnits,
+  priceUnitsToCents,
+  priceUnitsToUsdString,
+  legacyPriceCents,
+  PRICE_UNITS_PER_CENT,
 } from '@/lib/portfolioAccounting';
 import crypto from 'node:crypto';
+import { checkPortfolioAsset } from '@/lib/portfolioAssets';
 import { getPortfolioQuote } from '@/lib/portfolioQuotes';
 import {
   executeMarketOrder,
@@ -39,6 +44,7 @@ export async function GET(
       asset_symbol AS assetSymbol, side, order_type AS orderType,
       quantity_units AS quantityUnits, limit_price_cents AS limitPriceCents,
       stop_price_cents AS stopPriceCents,
+      limit_price_units AS limitPriceUnits, stop_price_units AS stopPriceUnits,
       reserved_cash_cents AS reservedCashCents,
       reserved_quantity_units AS reservedQuantityUnits,
       status, expires_at AS expiresAt, created_at AS createdAt,
@@ -54,7 +60,12 @@ export async function GET(
   }
   sql += ' ORDER BY created_at DESC LIMIT ?';
   args.push(limit);
-  const orders = getRawDatabase().prepare(sql).all(...args);
+  const rows = getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
+  const orders = rows.map((row) => {
+    const limit = typeof row.limitPriceUnits === 'string' ? BigInt(row.limitPriceUnits) : typeof row.limitPriceCents === 'string' ? BigInt(row.limitPriceCents) * PRICE_UNITS_PER_CENT : null;
+    const stop = typeof row.stopPriceUnits === 'string' ? BigInt(row.stopPriceUnits) : typeof row.stopPriceCents === 'string' ? BigInt(row.stopPriceCents) * PRICE_UNITS_PER_CENT : null;
+    return { ...row, limitPriceCents: limit === null ? null : legacyPriceCents(limit), stopPriceCents: stop === null ? null : legacyPriceCents(stop), limitPriceUsd: limit === null ? null : priceUnitsToUsdString(limit), stopPriceUsd: stop === null ? null : priceUnitsToUsdString(stop) };
+  });
   return NextResponse.json({ orders });
 }
 
@@ -117,6 +128,15 @@ export async function POST(
         { status: 400 }
       );
     }
+    try {
+      const reason = await checkPortfolioAsset(portfolio.portfolioType, assetMint);
+      if (reason) return NextResponse.json({ error: reason }, { status: 400 });
+    } catch {
+      return NextResponse.json({ error: 'Verified stock registry is unavailable; asset classification cannot be checked' }, { status: 503 });
+    }
+    if ((orderType === 'stop_loss' || orderType === 'take_profit') && side !== 'sell') {
+      return NextResponse.json({ error: 'Stop-loss and take-profit orders require a sell side' }, { status: 400 });
+    }
     if (orderType !== 'market') {
       const quote = await getPortfolioQuote(assetMint);
       if (!quote || quote.stale) {
@@ -134,59 +154,40 @@ export async function POST(
           { status: 400 }
         );
       }
-      const rawLimit =
-        body?.limitPriceUsd ?? body?.limitPriceCents;
-      const rawStop =
-        body?.stopPriceUsd ?? body?.stopPriceCents;
-      const limitPriceCents =
-        orderType === 'limit'
-          ? typeof rawLimit === 'string'
-            ? parseUsdToCents(rawLimit)
-            : typeof rawLimit === 'number'
-              ? BigInt(Math.round(rawLimit * 100))
-              : null
-          : null;
-      const stopPriceCents =
-        orderType === 'stop_loss' || orderType === 'take_profit'
-          ? typeof rawStop === 'string'
-            ? parseUsdToCents(rawStop)
-            : typeof rawStop === 'number'
-              ? BigInt(Math.round(rawStop * 100))
-              : null
-          : null;
-      if (orderType === 'limit' && (!limitPriceCents || limitPriceCents <= 0n)) {
-        return NextResponse.json(
-          { error: 'A positive limit price is required' },
-          { status: 400 }
-        );
-      }
-      if (
-        (orderType === 'stop_loss' || orderType === 'take_profit') &&
-        (!stopPriceCents || stopPriceCents <= 0n)
-      ) {
-        return NextResponse.json(
-          { error: 'A positive stop/take-profit price is required' },
-          { status: 400 }
-        );
-      }
+      const parsePrice = (usd: unknown, cents: unknown): bigint | null => {
+        if (typeof usd === 'string' || typeof usd === 'number') return parseUsdPriceUnits(usd);
+        if ((typeof cents === 'string' && /^\d+$/.test(cents)) || (typeof cents === 'number' && Number.isSafeInteger(cents) && cents >= 0)) return BigInt(cents) * PRICE_UNITS_PER_CENT;
+        return null;
+      };
+      const limitPriceUnits = orderType === 'limit' ? parsePrice(body?.limitPriceUsd, body?.limitPriceCents) : null;
+      const stopPriceUnits = orderType === 'stop_loss' || orderType === 'take_profit' ? parsePrice(body?.stopPriceUsd, body?.stopPriceCents) : null;
+      if (orderType === 'limit' && (!limitPriceUnits || limitPriceUnits <= 0n)) return NextResponse.json({ error: 'A positive limit price with up to 12 decimal places is required' }, { status: 400 });
+      if ((orderType === 'stop_loss' || orderType === 'take_profit') && (!stopPriceUnits || stopPriceUnits <= 0n)) return NextResponse.json({ error: 'A positive stop/take-profit price with up to 12 decimal places is required' }, { status: 400 });
+      const limitPriceCents = limitPriceUnits === null ? null : priceUnitsToCents(limitPriceUnits);
+      const stopPriceCents = stopPriceUnits === null ? null : priceUnitsToCents(stopPriceUnits);
       const db = getRawDatabase();
       const duplicate = db.prepare(`
-        SELECT id FROM demo_portfolio_orders
-        WHERE portfolio_id = ? AND idempotency_key = ?
+        SELECT id, asset_mint AS assetMint, side, order_type AS orderType, quantity_units AS quantityUnits,
+          limit_price_units AS limitPriceUnits, stop_price_units AS stopPriceUnits,
+          limit_price_cents AS limitPriceCents, stop_price_cents AS stopPriceCents
+        FROM demo_portfolio_orders WHERE portfolio_id = ? AND idempotency_key = ?
       `).get(portfolio.id, idempotencyKey);
       if (duplicate) {
-        return NextResponse.json({
-          duplicate: true,
-          orderId: (duplicate as { id: string }).id,
-        });
+        const existing = duplicate as { id: string; assetMint: string; side: string; orderType: string; quantityUnits: string; limitPriceUnits: string | null; stopPriceUnits: string | null; limitPriceCents: string | null; stopPriceCents: string | null };
+        const priorLimit = existing.limitPriceUnits ? BigInt(existing.limitPriceUnits) : existing.limitPriceCents === null ? null : BigInt(existing.limitPriceCents) * PRICE_UNITS_PER_CENT;
+        const priorStop = existing.stopPriceUnits ? BigInt(existing.stopPriceUnits) : existing.stopPriceCents === null ? null : BigInt(existing.stopPriceCents) * PRICE_UNITS_PER_CENT;
+        if (existing.assetMint !== assetMint || existing.side !== side || existing.orderType !== orderType || BigInt(existing.quantityUnits) !== quantityUnits || priorLimit !== limitPriceUnits || priorStop !== stopPriceUnits) {
+          return NextResponse.json({ error: 'Idempotency key was already used for a different order' }, { status: 409 });
+        }
+        return NextResponse.json({ duplicate: true, orderId: existing.id });
       }
 
       let reservedCashCents = 0n;
       let reservedQuantityUnits = 0n;
-      if (side === 'buy' && limitPriceCents) {
-        reservedCashCents =
-          grossValueCents(quantityUnits, limitPriceCents) +
-          grossValueCents(quantityUnits, limitPriceCents) * 10n / 10000n;
+      if (side === 'buy' && limitPriceUnits) {
+        const gross = grossValueCentsFromPriceUnits(quantityUnits, limitPriceUnits);
+        if (gross <= 0n) throw new PortfolioTradingError('Order value is below the minimum representable cent');
+        reservedCashCents = gross + (gross * 10n + 9999n) / 10000n;
         const available =
           BigInt(portfolio.cashBalanceCents) -
           BigInt(portfolio.reservedCashCents);
@@ -240,15 +241,25 @@ export async function POST(
       const orderId = crypto.randomUUID();
       const now = Date.now();
       db.transaction(() => {
+        const current = getPortfolioById(portfolio.id, user.id);
+        if (!current || current.sessionId !== portfolio.sessionId || current.status !== 'active') throw new PortfolioTradingError('Portfolio session changed; retry the order');
+        if (db.prepare('SELECT 1 FROM demo_portfolio_orders WHERE portfolio_id = ? AND idempotency_key = ?').get(portfolio.id, idempotencyKey)) throw new PortfolioTradingError('Order was already submitted; retry to retrieve it');
+        if (reservedCashCents > BigInt(current.cashBalanceCents) - BigInt(current.reservedCashCents)) throw new PortfolioTradingError('Insufficient virtual cash for the limit-order reservation');
+        if (side === 'sell') {
+          const position = db.prepare(`SELECT quantity_units AS quantityUnits FROM demo_portfolio_positions WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ?`).get(portfolio.id, portfolio.sessionId, assetMint) as { quantityUnits: string } | undefined;
+          const rows = db.prepare(`SELECT reserved_quantity_units AS quantityUnits FROM demo_portfolio_orders WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ? AND side = 'sell' AND status IN ('pending', 'partially_filled')`).all(portfolio.id, portfolio.sessionId, assetMint) as Array<{ quantityUnits: string }>;
+          const alreadyReserved = rows.reduce((sum, item) => sum + BigInt(item.quantityUnits), 0n);
+          if (!position || quantityUnits > BigInt(position.quantityUnits) - alreadyReserved) throw new PortfolioTradingError('Exit order quantity exceeds the unreserved position');
+        }
         db.prepare(`
           INSERT INTO demo_portfolio_orders (
             id, portfolio_id, session_id, asset_mint,
             asset_name, asset_symbol, side, order_type,
-            quantity_units, limit_price_cents, stop_price_cents,
+            quantity_units, limit_price_cents, stop_price_cents, limit_price_units, stop_price_units,
             reserved_cash_cents, reserved_quantity_units,
             status, expires_at, created_at, updated_at,
             idempotency_key, rejection_reason
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, NULL)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, NULL)
         `).run(
           orderId,
           portfolio.id,
@@ -261,6 +272,8 @@ export async function POST(
           quantityUnits.toString(),
           limitPriceCents?.toString() || null,
           stopPriceCents?.toString() || null,
+          limitPriceUnits?.toString() || null,
+          stopPriceUnits?.toString() || null,
           reservedCashCents.toString(),
           reservedQuantityUnits.toString(),
           expiresAt,
@@ -290,7 +303,7 @@ export async function POST(
           `${side} ${quantityUnits.toString()} units`,
           now
         );
-      })();
+      }).immediate();
       return NextResponse.json({
         demo: true,
         orderId,
@@ -311,7 +324,8 @@ export async function POST(
       demo: true,
       trade: {
         ...result.trade,
-        executionPriceCents: result.trade.executionPriceCents,
+        executionPriceCents: legacyPriceCents(result.executionPriceUnits),
+        executionPriceUsd: priceUnitsToUsdString(result.executionPriceUnits),
         grossValueCents: result.trade.grossValueCents,
         tradingFeeCents: result.trade.tradingFeeCents,
         slippageCents: result.trade.slippageCents,
@@ -320,11 +334,13 @@ export async function POST(
       position: result.position,
       quote: {
         mintAddress: result.quote.mintAddress,
-        priceUsdCents: result.quote.priceUsdCents.toString(),
+        priceUsdCents: result.quote.legacyPriceAccurate ? result.quote.priceUsdCents.toString() : null,
+        priceUsd: priceUnitsToUsdString(result.quote.priceUsdUnits),
         dataSource: result.quote.dataSource,
         quoteTimestamp: result.quote.quoteTimestamp,
       },
-      executionPriceCents: result.executionPriceCents.toString(),
+      executionPriceCents: legacyPriceCents(result.executionPriceUnits),
+      executionPriceUsd: priceUnitsToUsdString(result.executionPriceUnits),
     });
   } catch (error) {
     const status =

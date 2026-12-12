@@ -1,4 +1,5 @@
 export const QUANTITY_SCALE = 100_000_000n;
+export const MAX_QUANTITY_UNITS = 9_000_000_000_000_000_000n;
 export const DEFAULT_FEE_BPS = 10n;
 export const DEFAULT_SLIPPAGE_BPS = 20n;
 
@@ -6,7 +7,7 @@ export function parseUsdToCents(value: string | number): bigint | null {
   const text = typeof value === 'number'
     ? value.toString()
     : value.trim();
-  if (!text) return null;
+  if (!text || text.length > 40) return null;
   const match = /^(\d+(?:\.\d{0,2})?)$/.exec(text);
   if (!match) return null;
   const [whole, fraction = ''] = text.split('.');
@@ -20,14 +21,12 @@ export function parseQuantityUnits(value: string | number): bigint | null {
   const text = typeof value === 'number'
     ? value.toString()
     : value.trim();
-  if (!text) return null;
+  if (!text || text.length > 40) return null;
   const match = /^(\d+(?:\.\d{0,8})?)$/.exec(text);
   if (!match) return null;
   const [whole, fraction = ''] = text.split('.');
-  return (
-    BigInt(whole || '0') * QUANTITY_SCALE +
-    BigInt((fraction + '00000000').slice(0, 8))
-  );
+  const units = BigInt(whole || '0') * QUANTITY_SCALE + BigInt((fraction + '00000000').slice(0, 8));
+  return units <= MAX_QUANTITY_UNITS ? units : null;
 }
 
 export function quantityUnitsToString(units: bigint): string {
@@ -80,4 +79,54 @@ export function calculateSlippageCents(
 ): bigint {
   if (grossCents <= 0n) return 0n;
   return (grossCents * slippageBps + 5000n) / 10000n;
+}
+
+/** Token unit prices use 12 decimal USD places; cash and PnL remain integer cents. */
+export const PRICE_SCALE = 1_000_000_000_000n;
+export const PRICE_UNITS_PER_CENT = PRICE_SCALE / 100n;
+
+export function parseUsdPriceUnits(value: string | number): bigint | null {
+  let text: string;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value < 0 || value >= 1e15) return null;
+    text = value.toFixed(12);
+  } else {
+    text = value.trim();
+  }
+  if (text.length > 40) return null;
+  const match = /^(\d+)(?:\.(\d{1,12}))?$/.exec(text);
+  if (!match) return null;
+  return BigInt(match[1]) * PRICE_SCALE + BigInt(((match[2] || '') + '000000000000').slice(0, 12));
+}
+
+export function priceUnitsToUsdString(units: bigint): string {
+  const negative = units < 0n; const absolute = negative ? -units : units;
+  const whole = absolute / PRICE_SCALE;
+  const fraction = (absolute % PRICE_SCALE).toString().padStart(12, '0').replace(/0+$/, '');
+  return `${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
+}
+
+export function priceUnitsToCents(units: bigint): bigint {
+  return (units + PRICE_UNITS_PER_CENT / 2n) / PRICE_UNITS_PER_CENT;
+}
+
+export function grossValueCentsFromPriceUnits(quantityUnits: bigint, priceUnits: bigint): bigint {
+  if (quantityUnits <= 0n || priceUnits <= 0n) return 0n;
+  const denominator = QUANTITY_SCALE * PRICE_SCALE;
+  return (quantityUnits * priceUnits * 100n + denominator / 2n) / denominator;
+}
+
+export function averagePriceUnits(costCents: bigint, quantityUnits: bigint): bigint {
+  if (costCents <= 0n || quantityUnits <= 0n) return 0n;
+  return (costCents * PRICE_UNITS_PER_CENT * QUANTITY_SCALE + quantityUnits / 2n) / quantityUnits;
+}
+
+/** Return null when a legacy cent price would misstate the price by over 1%. */
+export function legacyPriceCents(units: bigint): string | null {
+  if (units <= 0n) return null;
+  const cents = priceUnitsToCents(units);
+  if (cents <= 0n) return null;
+  const rounded = cents * PRICE_UNITS_PER_CENT;
+  const difference = rounded > units ? rounded - units : units - rounded;
+  return difference * 100n <= units ? cents.toString() : null;
 }

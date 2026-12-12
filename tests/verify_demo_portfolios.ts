@@ -6,6 +6,11 @@ import {
   parseUsdToCents,
   quantityUnitsToString,
   QUANTITY_SCALE,
+  parseUsdPriceUnits,
+  priceUnitsToUsdString,
+  grossValueCentsFromPriceUnits,
+  legacyPriceCents,
+  averagePriceUnits,
 } from '../lib/portfolioAccounting';
 
 assert.equal(parseUsdToCents('100000'), 10_000_000n);
@@ -41,4 +46,12 @@ const saleProceeds =
 const realizedPnl = saleProceeds - soldCost;
 assert.equal(realizedPnl, 110n);
 
+assert.equal(parseUsdPriceUnits('0.000000000001'), 1n);
+assert.equal(parseUsdPriceUnits('0.0000000000001'), null);
+assert.equal(priceUnitsToUsdString(10_020_000n), '0.00001002');
+assert.equal(grossValueCentsFromPriceUnits(100_000_000_000_000n, 10_020_000n), 1002n);
+assert.equal(averagePriceUnits(1003n, 100_000_000_000_000n), 10_030_000n);
+assert.equal(legacyPriceCents(10_020_000n), null);
+assert.equal(legacyPriceCents(100_000_000_000_000n), '10000');
+assert.equal(parseQuantityUnits('90000000001'), null);
 console.log('Demo portfolio decimal accounting checks passed.');

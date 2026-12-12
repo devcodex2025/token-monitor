@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import { validateSolanaAddress } from '@/lib/utils';
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
         ? body.previousSnapshot
         : {};
 
+    const offset = body?.offset === undefined ? 0 : Number(body.offset);
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) return NextResponse.json({ error: 'Invalid holdings offset' }, { status: 400 });
     const heliusApiKey = getHeliusApiKeyFromRequest(req);
     const bypassCache = Boolean(body?.refresh);
 
@@ -47,6 +50,7 @@ export async function POST(req: NextRequest) {
       previousSnapshot,
       heliusApiKey,
       bypassCache,
+      offset,
     });
 
     return NextResponse.json(result);
@@ -61,7 +65,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    console.error('Error in /api/cg/wallet-audit:', error);
+    console.error('Error in /api/cg/wallet-audit:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       const status = error.response.status || 502;
       return NextResponse.json(
@@ -77,9 +81,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to audit Solana wallet',
+          'Failed to audit Solana wallet; check the RPC and CoinGecko provider configuration.',
       },
       { status: 500 }
     );

@@ -70,6 +70,7 @@ export interface TokenizedStock {
   premiumDiscountPct: number | null;
   stale: boolean;
   lastObservedAt: number | null;
+  marketSource?: string | null;
 }
 
 export interface StockOverview {
@@ -81,8 +82,8 @@ export interface StockOverview {
     marketCapUsd: number | null;
     volume24hUsd: number | null;
     dexLiquidityUsd: number | null;
-    new24h: number;
-    new7d: number;
+    new24h: number | null;
+    new7d: number | null;
   };
   coverage: {
     marketCapComplete: boolean;

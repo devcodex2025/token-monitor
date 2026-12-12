@@ -15,6 +15,9 @@ export async function GET() {
         marketCapUsd: number | null;
         volume24hUsd: number | null;
         liquidityUsd: number | null;
+        marketCapCount: number;
+        volumeCount: number;
+        liquidityCount: number;
       }
     >();
     for (const asset of result.assets) {
@@ -25,18 +28,24 @@ export async function GET() {
         marketCapUsd: null,
         volume24hUsd: null,
         liquidityUsd: null,
+        marketCapCount: 0,
+        volumeCount: 0,
+        liquidityCount: 0,
       };
       current.assets += 1;
       if (asset.stale === false) current.activeAssets += 1;
       if (asset.marketCapUsd !== null) {
+        current.marketCapCount += 1;
         current.marketCapUsd =
           (current.marketCapUsd || 0) + asset.marketCapUsd;
       }
       if (asset.volume24hUsd !== null) {
+        current.volumeCount += 1;
         current.volume24hUsd =
           (current.volume24hUsd || 0) + asset.volume24hUsd;
       }
       if (asset.liquidityUsd !== null) {
+        current.liquidityCount += 1;
         current.liquidityUsd =
           (current.liquidityUsd || 0) + asset.liquidityUsd;
       }

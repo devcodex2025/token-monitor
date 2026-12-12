@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const dataDirectory = path.join(process.cwd(), 'data');
+const dataDirectory = process.env.TOKEN_MONITOR_DATA_DIR ? path.resolve(process.env.TOKEN_MONITOR_DATA_DIR) : path.join(process.cwd(), 'data');
 const databasePath = path.join(dataDirectory, 'auth.sqlite');
 
 let database: Database.Database | null = null;
@@ -41,6 +41,14 @@ function getDatabase(): Database.Database {
       nonce TEXT NOT NULL,
       message TEXT NOT NULL,
       expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS user_watchlist (
+      user_id TEXT NOT NULL,
+      asset_id TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      added_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, asset_id),
+      FOREIGN KEY(user_id) REFERENCES auth_users(id)
     );
     CREATE TABLE IF NOT EXISTS auth_sessions (
       token_hash TEXT PRIMARY KEY,
@@ -196,23 +204,42 @@ export function consumeWalletNonce(
   walletAddress: string,
   nonce: string
 ): string | null {
-  const row = getDatabase().prepare(`
-    SELECT message, expires_at AS expiresAt
-    FROM wallet_auth_nonces
-    WHERE wallet_address = ? AND nonce = ?
-  `).get(walletAddress, nonce) as
-    | { message: string; expiresAt: number }
-    | undefined;
-  if (!row || row.expiresAt < Date.now()) {
-    getDatabase().prepare(`
-      DELETE FROM wallet_auth_nonces
-      WHERE wallet_address = ?
-    `).run(walletAddress);
-    return null;
-  }
-  getDatabase().prepare(`
+  const db = getDatabase();
+  // DELETE ... RETURNING makes successful consumption atomic across processes.
+  const row = db.prepare(`
     DELETE FROM wallet_auth_nonces
-    WHERE wallet_address = ?
-  `).run(walletAddress);
-  return row.message;
+    WHERE wallet_address = ? AND nonce = ? AND expires_at >= ?
+    RETURNING message
+  `).get(walletAddress, nonce, Date.now()) as { message: string } | undefined;
+  return row?.message ?? null;
+}
+
+
+export interface FavoriteItem {
+  assetId: string;
+  note: string;
+  addedAt: string;
+}
+
+export function listFavorites(userId: string): FavoriteItem[] {
+  return getDatabase().prepare(`
+    SELECT asset_id AS assetId, note, added_at AS addedAt
+    FROM user_watchlist WHERE user_id = ? ORDER BY added_at DESC, asset_id
+  `).all(userId) as FavoriteItem[];
+}
+
+/** Merging is idempotent and preserves account entries when a guest item conflicts. */
+export function mergeFavorites(userId: string, items: FavoriteItem[]): void {
+  const db = getDatabase();
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO user_watchlist (user_id, asset_id, note, added_at)
+    VALUES (@userId, @assetId, @note, @addedAt)
+  `);
+  db.transaction(() => {
+    for (const item of items) insert.run({ userId, ...item });
+  })();
+}
+
+export function removeFavorite(userId: string, assetId: string): boolean {
+  return getDatabase().prepare(`DELETE FROM user_watchlist WHERE user_id = ? AND asset_id = ?`).run(userId, assetId).changes > 0;
 }
