@@ -44,6 +44,7 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/demo-portfolios/process-orders` | POST | [source](../app/api/demo-portfolios/process-orders/route.ts) |
 | `/api/demo-portfolios` | GET, POST | [source](../app/api/demo-portfolios/route.ts) |
 | `/api/helius-key` | DELETE, GET, POST | [source](../app/api/helius-key/route.ts) |
+| `/api/markets` | GET | [source](../app/api/markets/route.ts) |
 | `/api/smart-money/overlaps` | POST | [source](../app/api/smart-money/overlaps/route.ts) |
 | `/api/smart-money/wallets/[address]/activity` | GET | [source](../app/api/smart-money/wallets/[address]/activity/route.ts) |
 | `/api/smart-money/wallets/[address]/metrics` | GET | [source](../app/api/smart-money/wallets/[address]/metrics/route.ts) |
@@ -73,6 +74,7 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/compare` | GET | [source](../app/compare/page.tsx) |
 | `/embed/discovery` | GET | [source](../app/embed/discovery/page.tsx) |
 | `/embed/token/[mint]` | GET | [source](../app/embed/token/[mint]/page.tsx) |
+| `/monitor` | GET | [source](../app/monitor/page.tsx) |
 | `/` | GET | [source](../app/page.tsx) |
 | `/portfolios/[type]/analytics` | GET | [source](../app/portfolios/[type]/analytics/page.tsx) |
 | `/portfolios/[type]/history` | GET | [source](../app/portfolios/[type]/history/page.tsx) |
