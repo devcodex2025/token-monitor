@@ -15,7 +15,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }

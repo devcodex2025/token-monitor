@@ -93,11 +93,7 @@ export async function GET(req: NextRequest) {
         const apiKey = userKey || serverKey;
         
         if (!apiKey) {
-          const usingUserKey = Boolean(userKey);
-          const message = usingUserKey 
-            ? 'Server configuration error: Missing API Key' 
-            : 'Server rate limit exceeded. Please provide your own Helius API key to continue.';
-          sendEvent({ type: 'error', message, needsApiKey: !usingUserKey });
+          sendEvent({ type: 'error', message: 'Helius API key not configured', needsApiKey: true });
           cleanup();
           return;
         }
@@ -110,7 +106,7 @@ export async function GET(req: NextRequest) {
           heliusWs = new WebSocket(wsUrl);
           console.log('✅ WebSocket object created successfully');
         } catch (e) {
-          console.error('Failed to create WebSocket:', e);
+          console.error('Failed to create Helius WebSocket');
           sendEvent({ type: 'error', message: 'Failed to create WebSocket connection' });
           cleanup();
           return;
@@ -165,33 +161,8 @@ export async function GET(req: NextRequest) {
           }
         };
 
-        heliusWs.onerror = (error) => {
-          console.error('WebSocket error:', safeErrorDetails(error));
-          const usingUserKey = Boolean(userKey);
-          let message = 'Helius WebSocket connection error';
-          
-          if (!usingUserKey && !serverKey) {
-            message = 'Server rate limit exceeded. Please provide your own Helius API key to continue.';
-          } else if (typeof ErrorEvent !== 'undefined' && error instanceof ErrorEvent && error.message?.includes('403')) {
-            message = 'WebSocket not supported by current API plan. Please upgrade your Helius plan or use historical mode instead.';
-          }
-          
-          sendEvent({
-            type: 'error',
-            message,
-            needsApiKey: !usingUserKey && !serverKey
-          });
-        };
-
-        heliusWs.onclose = (event) => {
-          console.log(`🔌 WebSocket disconnected for ${tokenAddress.slice(0, 8)}...`);
-          const reason = event?.reason ? ` (${event.reason})` : '';
-          sendEvent({
-            type: 'error',
-            message: `Helius WebSocket closed${reason}.`,
-            code: event?.code,
-          });
-          // If upstream closes, we close the stream to trigger client reconnect
+        heliusWs.onerror = heliusWs.onclose = () => {
+          sendEvent({ type: 'error', message: 'Helius WebSocket unavailable' });
           cleanup();
         };
       };

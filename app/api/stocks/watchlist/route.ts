@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   const owner = await personalOwner(request);
   return withPersonalCookie(NextResponse.json({
-    items: listStockWatchlistItems(owner.id),
+    items: await listStockWatchlistItems(owner.id),
   }), owner.newCookie);
 }
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
         { status: 404 }
       );
     }
-    const added = addStockWatchlistItem(
+    const added = await addStockWatchlistItem(
       owner.id,
       mintAddress,
       typeof body?.name === 'string' ? body.name.trim() : null
@@ -66,6 +66,6 @@ export async function DELETE(request: NextRequest) {
       { status: 400 }
     );
   }
-  const removed = removeStockWatchlistItem(owner.id, mintAddress);
+  const removed = await removeStockWatchlistItem(owner.id, mintAddress);
   return withPersonalCookie(NextResponse.json({ removed }), owner.newCookie);
 }

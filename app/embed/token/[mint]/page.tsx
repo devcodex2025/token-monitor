@@ -1,26 +1,19 @@
 'use client';
 
+import { formatUsd, snapshotTimes, type SnapshotTimes } from '@/lib/tokenDisplay';
 import { useEffect, useState } from 'react';
 
 interface TokenWidgetPayload {
   token: {
     name: string;
     symbol: string;
+    availability: { price: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
     priceUsd: number;
     totalReserveInUsd: number;
     volume24hUsd: number;
     netFlow24h: { sentiment: string };
   } | null;
-  meta: { source: string; generatedAt: number };
-}
-
-function formatUsd(value: number | null | undefined) {
-  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) {
-    return 'N/A';
-  }
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(2)}K`;
-  return `$${value.toFixed(6)}`;
+  meta: SnapshotTimes & { source: string; generatedAt: number };
 }
 
 export default function TokenWidgetPage({
@@ -46,9 +39,9 @@ export default function TokenWidgetPage({
   }, [params.mint]);
 
   return (
-    <main className="min-h-screen bg-[#0b111c] p-3 font-sans text-[#e5eaf3]">
-      <section className="mx-auto max-w-xl rounded-xl border border-[#1d2a3d] bg-[#101827] p-4">
-        <p className="text-[10px] uppercase tracking-[0.16em] text-[#59a7ff]">Solana token</p>
+    <main className="min-h-screen bg-[#101012] p-3 font-sans text-[#e5eaf3]">
+      <section className="mx-auto max-w-xl rounded-xl border border-[#353334] bg-[#161618] p-4">
+        <p className="text-[10px] uppercase tracking-[0.16em] text-[#ff883c]">Solana token</p>
         <h1 className="mt-1 text-lg font-bold text-white">
           {result?.token ? `${result.token.symbol} · ${result.token.name}` : 'Token snapshot'}
         </h1>
@@ -63,12 +56,12 @@ export default function TokenWidgetPage({
         {result?.token && (
           <dl className="mt-5 grid grid-cols-2 gap-3">
             {[
-              ['Price', formatUsd(result.token.priceUsd)],
-              ['Liquidity', formatUsd(result.token.totalReserveInUsd)],
-              ['24h volume', formatUsd(result.token.volume24hUsd)],
-              ['24h flow', result.token.netFlow24h.sentiment],
+              ['Price', formatUsd(result.token.priceUsd, result.token.availability.price)],
+              ['Liquidity', formatUsd(result.token.totalReserveInUsd, result.token.availability.reserve)],
+              ['24h volume', formatUsd(result.token.volume24hUsd, result.token.availability.volume24h)],
+              ['24h flow', result.token.availability.flow24h ? result.token.netFlow24h.sentiment : 'N/A'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-[#1d2a3d] bg-[#0b111c] p-3">
+              <div key={label} className="rounded-lg border border-[#353334] bg-[#101012] p-3">
                 <dt className="text-[10px] uppercase text-[#8290a4]">{label}</dt>
                 <dd className="mt-1 font-mono text-sm text-white">{value}</dd>
               </div>
@@ -77,13 +70,13 @@ export default function TokenWidgetPage({
         )}
 
         {result?.meta && (
-          <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#1d2a3d] pt-3 text-[10px] text-[#8290a4]">
-            <span>{result.meta.source} · {new Date(result.meta.generatedAt).toLocaleString()}</span>
+          <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#353334] pt-3 text-[10px] text-[#8290a4]">
+            <span>{result.meta.source} · {snapshotTimes(result.meta)}</span>
             <a
               href={`/tokens/${encodeURIComponent(params.mint)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#79bfff]"
+              className="text-[#ff9b61]"
             >
               Open details ↗
             </a>

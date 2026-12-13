@@ -13,8 +13,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   const owner = await personalOwner(request);
   return withPersonalCookie(NextResponse.json({
-    alerts: listStockAlerts(owner.id),
-    events: listStockAlertEvents(owner.id),
+    alerts: await listStockAlerts(owner.id),
+    events: await listStockAlertEvents(owner.id),
   }), owner.newCookie);
 }
 
@@ -66,10 +66,10 @@ export async function POST(request: NextRequest) {
       (!canonicalMintAddress(mintAddress) || thresholdValue === null || thresholdValue <= 0)) {
       return NextResponse.json({ error: 'A canonical Solana mint and a positive USD threshold are required' }, { status: 400 });
     }
-    if (listStockAlerts(owner.id).length >= 100) {
+    if ((await listStockAlerts(owner.id)).length >= 100) {
       return NextResponse.json({ error: 'Maximum 100 alert definitions per owner' }, { status: 400 });
     }
-    const id = createStockAlert({
+    const id = await createStockAlert({
       guestId: owner.id,
       mintAddress:
         typeof body?.mintAddress === 'string'
@@ -102,5 +102,5 @@ export async function DELETE(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const id = Number(body?.id);
   if (!Number.isSafeInteger(id) || id <= 0) return NextResponse.json({ error: 'Invalid alert ID' }, { status: 400 });
-  return withPersonalCookie(NextResponse.json({ removed: deleteStockAlert(owner.id, id) }), owner.newCookie);
+  return withPersonalCookie(NextResponse.json({ removed: await deleteStockAlert(owner.id, id) }), owner.newCookie);
 }

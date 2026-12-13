@@ -1,7 +1,7 @@
 # Token Monitor UI/UX Specification
 
 **Document version:** 2.0
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-13
 **Status:** Implementation specification
 
 This document describes the current UI/UX contract for the Token Monitor
@@ -153,18 +153,18 @@ The Live Monitor is the main application view and contains these modules:
 
 - Validate a Solana mint address before starting.
 - Required fields: token mint address.
-- Helius API key is optional when a server key or rate allowance is available.
+- A personal Helius API key is optional when a server key is configured.
 - Persist the last token address in `localStorage`.
 - Do not persist the Helius key in browser `localStorage`.
-- The API key may be revealed, stored server-side and cleared with explicit
-  user actions.
+- A personal API key may be saved in an HttpOnly cookie, revealed or cleared by explicit user action.
 
 ### Monitoring states
 
 - `disconnected`: no active stream.
 - `connecting`: request or stream initialization in progress.
 - `connected`: live stream established.
-- `reconnecting`: stream interrupted and retry is in progress.
+- `polling` means the subscription failed or timed out. Show the latest history fetch time, the 10-second delay and a warning that the 100-transaction window can miss bursts. The stop control cancels pending requests and timers.
+- Show the retry delay when Helius rate-limits a history check. Resume automatically after the cooldown. Restart monitoring to request a new subscription.
 - Loading state: disable conflicting actions and show progress feedback.
 - Error state: show an actionable message in the monitoring panel.
 
@@ -302,13 +302,19 @@ dependency and must not block other wallet-profile views.
 - Empty asset selectors must not generate fabricated results.
 - Differences use clear labels and units.
 
+### Sampled prices and public research
+
+- The reports page lets users check stored price observations over 24 hours, 7 days or 30 days. Show source, sample count, observation times and the largest gap. Withhold summary statistics when the sample is truncated, has fewer than two distinct observation times or contains gaps over two hours.
+- Token charts indicate received and expected candles. Charts display available closes chronologically, with partial coverage labeled. Each candle represents the requested token in USD.
+- Shared token pages, widgets and comparisons distinguish zero volume and liquidity from missing provider fields. Show the time range of the underlying responses.
+
 ## 10. Demo portfolios
 
 All demo portfolio screens use prominent `DEMO / PAPER TRADING` labeling.
 
 ### Supported views
 
-- Portfolio selection and initialization.
+- Portfolio selection and explicit creation with a chosen starting balance.
 - Stock and crypto portfolio summary.
 - Positions.
 - Orders.
@@ -331,7 +337,7 @@ All demo portfolio screens use prominent `DEMO / PAPER TRADING` labeling.
 
 ### Watchlist
 
-- Guest favorites are stored locally in the browser; authenticated favorites sync through SQLite and guest favorites merge after sign-in.
+- Guest favorites are stored locally in the browser; authenticated favorites sync through PostgreSQL and guest favorites merge after sign-in.
 - Tokenized stock watchlists use an account owner or a random browser session cookie. Legacy shared guest records are not automatically migrated.
 - Asset removal and add actions provide immediate visual feedback.
 - Empty states link to discovery or stock discovery.

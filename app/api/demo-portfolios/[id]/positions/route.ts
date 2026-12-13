@@ -14,23 +14,23 @@ export async function GET(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
-  const rows = getRawDatabase().prepare(`
-    SELECT id, portfolio_id AS portfolioId, session_id AS sessionId,
-      asset_mint AS assetMint, asset_name AS assetName,
-      asset_symbol AS assetSymbol, asset_issuer AS assetIssuer,
-      quantity_units AS quantityUnits,
-      average_entry_price_cents AS averageEntryPriceCents,
-      average_entry_price_units AS averageEntryPriceUnits,
-      cost_basis_cents AS costBasisCents,
-      realized_pnl_cents AS realizedPnlCents,
-      first_purchase_at AS firstPurchaseAt,
-      last_trade_at AS lastTradeAt,
-      updated_at AS updatedAt
-    FROM demo_portfolio_positions
+  const rows = await getRawDatabase().prepare(`
+    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+      asset_mint AS "assetMint", asset_name AS "assetName",
+      asset_symbol AS "assetSymbol", asset_issuer AS "assetIssuer",
+      quantity_units AS "quantityUnits",
+      average_entry_price_cents AS "averageEntryPriceCents",
+      average_entry_price_units AS "averageEntryPriceUnits",
+      cost_basis_cents AS "costBasisCents",
+      realized_pnl_cents AS "realizedPnlCents",
+      first_purchase_at AS "firstPurchaseAt",
+      last_trade_at AS "lastTradeAt",
+      updated_at AS "updatedAt"
+    FROM token_monitor.demo_portfolio_positions
     WHERE portfolio_id = ? AND session_id = ?
   `).all(portfolio.id, portfolio.sessionId) as Array<{
     id: string;

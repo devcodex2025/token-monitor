@@ -22,7 +22,7 @@ export async function authorizeWallet(credentials: { address: string; nonce: str
         } catch {
           return null;
         }
-        const message = consumeWalletNonce(credentials.address, credentials.nonce);
+        const message = await consumeWalletNonce(credentials.address, credentials.nonce);
         if (!message) return null;
         if (
           !nacl.sign.detached.verify(
@@ -33,7 +33,7 @@ export async function authorizeWallet(credentials: { address: string; nonce: str
         ) {
           return null;
         }
-        const user = upsertAuthUser({
+        const user = await upsertAuthUser({
           provider: 'solana',
           providerSubject: credentials.address,
           walletAddress: credentials.address,

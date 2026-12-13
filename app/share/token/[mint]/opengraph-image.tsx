@@ -1,3 +1,4 @@
+import { formatUsd, snapshotTimes } from '@/lib/tokenDisplay';
 import { ImageResponse } from 'next/og';
 import { getTokenShareData } from '@/lib/tokenShare';
 
@@ -5,15 +6,6 @@ export const runtime = 'nodejs';
 export const alt = 'Token Monitor public Solana token research snapshot';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-
-function formatUsd(value: number | null | undefined) {
-  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) {
-    return 'Unavailable';
-  }
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(2)}K`;
-  return `$${value.toFixed(6)}`;
-}
 
 export default async function OpenGraphImage({
   params,
@@ -32,14 +24,14 @@ export default async function OpenGraphImage({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: '#070b12',
+          background: '#0b0b0d',
           color: '#e5eaf3',
           padding: '56px',
           fontFamily: 'sans-serif',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ color: '#59a7ff', fontSize: 24, letterSpacing: 4 }}>
+          <div style={{ color: '#ff883c', fontSize: 24, letterSpacing: 4 }}>
             TOKEN MONITOR · SOLANA
           </div>
           <div style={{ color: '#ffffff', fontSize: 54, fontWeight: 700 }}>
@@ -54,20 +46,20 @@ export default async function OpenGraphImage({
           <div style={{ display: 'flex', gap: 48, fontSize: 24 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span style={{ color: '#8290a4' }}>PRICE</span>
-              <span>{formatUsd(token.priceUsd)}</span>
+              <span>{formatUsd(token.priceUsd, token.availability.price)}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span style={{ color: '#8290a4' }}>LIQUIDITY</span>
-              <span>{formatUsd(token.totalReserveInUsd)}</span>
+              <span>{formatUsd(token.totalReserveInUsd, token.availability.reserve)}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span style={{ color: '#8290a4' }}>24H VOLUME</span>
-              <span>{formatUsd(token.volume24hUsd)}</span>
+              <span>{formatUsd(token.volume24hUsd, token.availability.volume24h)}</span>
             </div>
           </div>
         )}
-        <div style={{ color: '#718096', fontSize: 18 }}>
-          Current provider snapshot · Market &amp; Onchain Data powered by CoinGecko API
+        <div style={{ color: '#aaa8ac', fontSize: 18 }}>
+          {result.meta ? result.meta.source + ' · ' + snapshotTimes(result.meta) : 'Data unavailable'}
         </div>
       </div>
     ),

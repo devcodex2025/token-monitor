@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import './commerce.css';
+import './orange.css';
 import SolanaWalletProvider from '@/components/SolanaWalletProvider';
 import AuthProvider from '@/components/AuthProvider';
 
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
   description:
     'Real-time Solana token monitoring, early accumulation signals, and wallet liquidity risk audits.',
   icons: {
-    icon: '/favicon.ico',
+    icon: '/orange-icon.svg',
   },
 };
 
@@ -22,7 +24,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body id="top" className={inter.className}>
         <AuthProvider>
           <SolanaWalletProvider>{children}</SolanaWalletProvider>
         </AuthProvider>

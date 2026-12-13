@@ -10,7 +10,7 @@ export default function PortfolioHistoryPlaceholder({
   if (!valid) {
     return (
       <DashboardShell title="Portfolio History">
-        <main className="p-6 text-sm text-[#718096]">Unsupported portfolio type.</main>
+        <main className="p-6 text-sm text-[#aaa8ac]">Unsupported portfolio type.</main>
       </DashboardShell>
     );
   }

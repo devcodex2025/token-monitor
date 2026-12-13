@@ -1,25 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  experimental: { instrumentationHook: true },
+  experimental: {
+    instrumentationHook: true,
+    // Runtime state must never become part of a standalone deployment.
+    outputFileTracingExcludes: {
+      '**': ['**/*.sqlite*', './env/**/*'],
+    },
+  },
   reactStrictMode: true,
   images: {
-    domains: [
-      'ipfs.io', 
-      'arweave.net', 
-      'shdw-drive.genesysgo.net', 
-      'cf-ipfs.com', 
-      'nftstorage.link', 
-      'pump.fun', 
-      'gateway.pinata.cloud', 
-      'raw.githubusercontent.com', 
-      'img.raydium.io', 
-      'cryptologos.cc', 
-      'static.okx.com', 
-      'jup.ag',
-      'coin-images.coingecko.com',
-      'assets.coingecko.com'
-    ],
     remotePatterns: [
       { protocol: 'https', hostname: 'ipfs.io' },
       { protocol: 'https', hostname: 'arweave.net' },

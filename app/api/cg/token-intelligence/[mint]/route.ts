@@ -1,3 +1,4 @@
+import { candleCoverage } from '@/lib/candleCoverage';
 import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
@@ -44,9 +45,7 @@ export async function GET(
     });
     const pools = await fetchSolanaTokenPools(mint, refresh).catch(() => null);
     const token = audit.tokens[0];
-    const primaryPoolAddress = token?.primaryPoolUrl
-      ? token.pools[0]?.poolAddress || null
-      : token?.pools[0]?.poolAddress || null;
+    const primaryPoolAddress = token?.pools[0]?.poolAddress || null;
 
     let ohlcv: Awaited<ReturnType<typeof fetchSolanaPoolOhlcvHour>> | null = null;
     if (primaryPoolAddress) {
@@ -55,18 +54,23 @@ export async function GET(
           primaryPoolAddress,
           12,
           1,
-          refresh
+          refresh,
+          mint
         ).catch(() => null);
       } else {
         ohlcv = await fetchSolanaPoolOhlcvDay(
           primaryPoolAddress,
           requestedPeriod === '7d' ? 7 : 30,
           1,
-          refresh
+          refresh,
+          mint
         ).catch(() => null);
       }
     }
-    const ohlcvCandles = ohlcv?.data?.attributes?.ohlcv_list || [];
+    const rows = ohlcv?.data?.attributes?.ohlcv_list;
+    const { candles: ohlcvCandles, coverage: ohlcvCoverage } = candleCoverage(
+      Array.isArray(rows) ? rows : [], requestedPeriod, Date.now()
+    );
 
     const config = resolveCoinGeckoConfig();
     const generatedAt = Date.now();
@@ -75,6 +79,7 @@ export async function GET(
       token,
       pools: pools?.data || token?.pools || [],
       ohlcv: ohlcvCandles,
+      ohlcvCoverage,
       selectedPeriod: requestedPeriod,
       periods: {
         '12h': requestedPeriod === '12h'
@@ -90,6 +95,7 @@ export async function GET(
       meta: {
         source: config.dataSource,
         generatedAt,
+        ohlcvFetchedAt: ohlcv?.fetchedAt ?? null,
         tokenFetchedAt: audit.meta.marketFetchedAt ?? null,
         poolFetchedAt: audit.meta.poolFetchedAt ?? null,
         simplePriceFetchedAt: audit.meta.simplePriceFetchedAt ?? null,

@@ -16,6 +16,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@solana/spl-token": "^0.4.14",
     "@solana/wallet-adapter-base": "^0.9.28",
     "@solana/wallet-adapter-react": "^0.15.40",
     "@solana/wallet-adapter-react-ui": "^0.9.40",
@@ -28,8 +29,10 @@
     "dotenv": "^16.3.1",
     "next": "^14.0.4",
     "next-auth": "^4.24.11",
+    "pg": "8.23.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "sharp": "^0.34.5",
     "tweetnacl": "^1.0.3",
     "ws": "^8.16.0"
   },
@@ -37,6 +40,7 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/bs58": "^4.0.4",
     "@types/node": "^20.10.5",
+    "@types/pg": "8.23.1",
     "@types/react": "^18.2.45",
     "@types/react-dom": "^18.2.18",
     "@types/ws": "^8.5.10",

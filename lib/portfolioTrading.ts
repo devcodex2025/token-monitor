@@ -1,3 +1,4 @@
+import { limits } from './entitlements';
 import crypto from 'node:crypto';
 import { getRawDatabase, getPortfolioById } from '@/lib/portfolioDb';
 import type {
@@ -52,50 +53,50 @@ export class PortfolioTradingError extends Error {
   }
 }
 
-function getTradeByIdempotency(
+async function getTradeByIdempotency(
   portfolioId: string,
   idempotencyKey: string
-): PortfolioTrade | null {
+): Promise<PortfolioTrade | null> {
   const db = getRawDatabase();
-  const row = db.prepare(`
-    SELECT id, portfolio_id AS portfolioId, session_id AS sessionId,
-      asset_mint AS assetMint, asset_name AS assetName,
-      asset_symbol AS assetSymbol, side, order_type AS orderType,
-      quantity_units AS quantityUnits,
-      execution_price_cents AS executionPriceCents,
-      execution_price_units AS executionPriceUnits,
-      gross_value_cents AS grossValueCents,
-      trading_fee_cents AS tradingFeeCents,
-      slippage_cents AS slippageCents,
-      net_value_cents AS netValueCents,
-      realized_pnl_cents AS realizedPnlCents,
-      data_source AS dataSource, quote_timestamp AS quoteTimestamp,
-      idempotency_key AS idempotencyKey, executed_at AS executedAt
-    FROM demo_portfolio_trades
+  const row = await db.prepare(`
+    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+      asset_mint AS "assetMint", asset_name AS "assetName",
+      asset_symbol AS "assetSymbol", side, order_type AS "orderType",
+      quantity_units AS "quantityUnits",
+      execution_price_cents AS "executionPriceCents",
+      execution_price_units AS "executionPriceUnits",
+      gross_value_cents AS "grossValueCents",
+      trading_fee_cents AS "tradingFeeCents",
+      slippage_cents AS "slippageCents",
+      net_value_cents AS "netValueCents",
+      realized_pnl_cents AS "realizedPnlCents",
+      data_source AS "dataSource", quote_timestamp AS "quoteTimestamp",
+      idempotency_key AS "idempotencyKey", executed_at AS "executedAt"
+    FROM token_monitor.demo_portfolio_trades
     WHERE portfolio_id = ? AND idempotency_key = ?
   `).get(portfolioId, idempotencyKey) as PortfolioTrade | undefined;
   return row || null;
 }
 
-function getPosition(
+async function getPosition(
   portfolioId: string,
   sessionId: string,
   assetMint: string
-): PortfolioPosition | null {
+): Promise<PortfolioPosition | null> {
   const db = getRawDatabase();
-  const row = db.prepare(`
-    SELECT id, portfolio_id AS portfolioId, session_id AS sessionId,
-      asset_mint AS assetMint, asset_name AS assetName,
-      asset_symbol AS assetSymbol, asset_issuer AS assetIssuer,
-      quantity_units AS quantityUnits,
-      average_entry_price_cents AS averageEntryPriceCents,
-      average_entry_price_units AS averageEntryPriceUnits,
-      cost_basis_cents AS costBasisCents,
-      realized_pnl_cents AS realizedPnlCents,
-      first_purchase_at AS firstPurchaseAt,
-      last_trade_at AS lastTradeAt,
-      updated_at AS updatedAt
-    FROM demo_portfolio_positions
+  const row = await db.prepare(`
+    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+      asset_mint AS "assetMint", asset_name AS "assetName",
+      asset_symbol AS "assetSymbol", asset_issuer AS "assetIssuer",
+      quantity_units AS "quantityUnits",
+      average_entry_price_cents AS "averageEntryPriceCents",
+      average_entry_price_units AS "averageEntryPriceUnits",
+      cost_basis_cents AS "costBasisCents",
+      realized_pnl_cents AS "realizedPnlCents",
+      first_purchase_at AS "firstPurchaseAt",
+      last_trade_at AS "lastTradeAt",
+      updated_at AS "updatedAt"
+    FROM token_monitor.demo_portfolio_positions
     WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ?
   `).get(portfolioId, sessionId, assetMint) as PortfolioPosition | undefined;
   return row || null;
@@ -104,7 +105,7 @@ function getPosition(
 export async function executeMarketOrder(
   request: MarketOrderRequest
 ): Promise<MarketOrderResult> {
-  const portfolio = getPortfolioById(
+  const portfolio = await getPortfolioById(
     request.portfolioId,
     request.userId
   );
@@ -119,7 +120,7 @@ export async function executeMarketOrder(
   if (quantityUnits === null || quantityUnits === undefined || quantityUnits <= 0n || quantityUnits > MAX_QUANTITY_UNITS) {
     throw new PortfolioTradingError('Quantity must be greater than zero');
   }
-  const existingTrade = getTradeByIdempotency(portfolio.id, request.idempotencyKey);
+  const existingTrade = await getTradeByIdempotency(portfolio.id, request.idempotencyKey);
   if (existingTrade) {
     if (request.pendingOrderId) throw new PortfolioTradingError('Pending order is no longer eligible for execution');
     if (existingTrade.assetMint !== request.assetMint || existingTrade.side !== request.side || BigInt(existingTrade.quantityUnits) !== quantityUnits) {
@@ -134,7 +135,7 @@ export async function executeMarketOrder(
       stale: Date.now() - existingTrade.quoteTimestamp > 60_000,
       freshnessSeconds: Math.max(0, Math.floor((Date.now() - existingTrade.quoteTimestamp) / 1000)),
     };
-    return { trade: existingTrade, portfolio, position: getPosition(portfolio.id, portfolio.sessionId, request.assetMint),
+    return { trade: existingTrade, portfolio, position: await getPosition(portfolio.id, portfolio.sessionId, request.assetMint),
       quote, executionPriceCents: BigInt(existingTrade.executionPriceCents), executionPriceUnits: existingPriceUnits };
   }
 
@@ -169,23 +170,24 @@ export async function executeMarketOrder(
   const tradeId = crypto.randomUUID();
   const positionId = crypto.randomUUID();
 
-  const result = db.transaction(() => {
-    const lockedPortfolio = getPortfolioById(
+  const result = await db.transaction(async () => {
+    const lockedPortfolio = await getPortfolioById(
       portfolio.id,
       request.userId
     );
     if (!lockedPortfolio) {
       throw new PortfolioTradingError('Portfolio access denied');
     }
-    const duplicate = getTradeByIdempotency(
+    const duplicate = await getTradeByIdempotency(
       lockedPortfolio.id,
       request.idempotencyKey
     );
     if (duplicate) {
+      if (request.pendingOrderId) throw new PortfolioTradingError('Pending order is no longer eligible for execution');
       if (duplicate.assetMint !== request.assetMint || duplicate.side !== request.side || BigInt(duplicate.quantityUnits) !== quantityUnits) throw new PortfolioTradingError('Idempotency key was already used for a different order');
       return {
         trade: duplicate,
-        position: getPosition(
+        position: await getPosition(
           lockedPortfolio.id,
           lockedPortfolio.sessionId,
           request.assetMint
@@ -195,9 +197,9 @@ export async function executeMarketOrder(
 
     let pendingOrder: { orderType: string; side: string; quantityUnits: string; assetMint: string; reservedCashCents: string; limitPriceCents: string | null; stopPriceCents: string | null; limitPriceUnits: string | null; stopPriceUnits: string | null; expiresAt: number | null } | undefined;
     if (request.pendingOrderId) {
-      pendingOrder = db.prepare(`SELECT order_type AS orderType, side, quantity_units AS quantityUnits, asset_mint AS assetMint,
-        reserved_cash_cents AS reservedCashCents, limit_price_cents AS limitPriceCents, stop_price_cents AS stopPriceCents, limit_price_units AS limitPriceUnits, stop_price_units AS stopPriceUnits, expires_at AS expiresAt
-        FROM demo_portfolio_orders WHERE id = ? AND portfolio_id = ? AND session_id = ? AND status = 'pending'`).get(
+      pendingOrder = await db.prepare(`SELECT order_type AS "orderType", side, quantity_units AS "quantityUnits", asset_mint AS "assetMint",
+        reserved_cash_cents AS "reservedCashCents", limit_price_cents AS "limitPriceCents", stop_price_cents AS "stopPriceCents", limit_price_units AS "limitPriceUnits", stop_price_units AS "stopPriceUnits", expires_at AS "expiresAt"
+        FROM token_monitor.demo_portfolio_orders WHERE id = ? AND portfolio_id = ? AND session_id = ? AND status = 'pending'`).get(
           request.pendingOrderId, lockedPortfolio.id, lockedPortfolio.sessionId
         ) as typeof pendingOrder;
       if (!pendingOrder || pendingOrder.assetMint !== request.assetMint || pendingOrder.side !== request.side ||
@@ -212,13 +214,13 @@ export async function executeMarketOrder(
       if (!matches) throw new PortfolioTradingError('Pending order condition is no longer met');
       const reserved = BigInt(pendingOrder.reservedCashCents);
       if (reserved > BigInt(lockedPortfolio.reservedCashCents)) throw new PortfolioTradingError('Invalid reserved cash');
-      db.prepare(`UPDATE demo_portfolios SET reserved_cash_cents = ?, updated_at = ? WHERE id = ?`).run(
+      await db.prepare(`UPDATE token_monitor.demo_portfolios SET reserved_cash_cents = ?, updated_at = ? WHERE id = ?`).run(
         (BigInt(lockedPortfolio.reservedCashCents) - reserved).toString(), now, lockedPortfolio.id);
       lockedPortfolio.reservedCashCents = (BigInt(lockedPortfolio.reservedCashCents) - reserved).toString();
-      db.prepare(`UPDATE demo_portfolio_orders SET status = 'filled', reserved_cash_cents = '0', reserved_quantity_units = '0', updated_at = ? WHERE id = ?`).run(now, request.pendingOrderId);
+      await db.prepare(`UPDATE token_monitor.demo_portfolio_orders SET status = 'filled', reserved_cash_cents = '0', reserved_quantity_units = '0', updated_at = ? WHERE id = ?`).run(now, request.pendingOrderId);
     }
 
-    const position = getPosition(
+    const position = await getPosition(
       lockedPortfolio.id,
       lockedPortfolio.sessionId,
       quote.mintAddress
@@ -249,8 +251,8 @@ export async function executeMarketOrder(
         const nextCost = existingCost + grossValue + feeCents;
         const averageEntryUnits = averagePriceUnits(nextCost, nextQuantity);
         const averageEntry = priceUnitsToCents(averageEntryUnits);
-        db.prepare(`
-          UPDATE demo_portfolio_positions
+        await db.prepare(`
+          UPDATE token_monitor.demo_portfolio_positions
           SET quantity_units = ?,
             average_entry_price_cents = ?,
             average_entry_price_units = ?,
@@ -267,15 +269,21 @@ export async function executeMarketOrder(
           now,
           position.id
         );
-        nextPosition = getPosition(
+        nextPosition = (await getPosition(
           lockedPortfolio.id,
           lockedPortfolio.sessionId,
           quote.mintAddress
-        )!;
+        ))!;
       } else {
+        const plan = await limits(request.userId);
+        const count = await db.prepare(`SELECT count(*) AS total FROM token_monitor.demo_portfolio_positions
+          WHERE portfolio_id = ? AND session_id = ?`).get(lockedPortfolio.id, lockedPortfolio.sessionId) as {total:number};
+        if (count.total >= plan.limit) {
+          throw new PortfolioTradingError(`${plan.name} allows ${plan.limit} open positions per portfolio. Close a position or change plans.`);
+        }
         const costBasis = grossValue + feeCents;
-        db.prepare(`
-          INSERT INTO demo_portfolio_positions (
+        await db.prepare(`
+          INSERT INTO token_monitor.demo_portfolio_positions (
             id, portfolio_id, session_id, asset_mint,
             asset_name, asset_symbol, asset_issuer,
             quantity_units, average_entry_price_cents, average_entry_price_units,
@@ -298,11 +306,11 @@ export async function executeMarketOrder(
           now,
           now
         );
-        nextPosition = getPosition(
+        nextPosition = (await getPosition(
           lockedPortfolio.id,
           lockedPortfolio.sessionId,
           quote.mintAddress
-        )!;
+        ))!;
       }
       netValueCents = totalCost;
     } else {
@@ -310,9 +318,9 @@ export async function executeMarketOrder(
         throw new PortfolioTradingError('No existing position for this asset');
       }
       const existingQuantity = BigInt(position.quantityUnits);
-      const reservedRows = db.prepare(`
-        SELECT COALESCE(SUM(CAST(reserved_quantity_units AS INTEGER)), 0) AS reserved
-        FROM demo_portfolio_orders
+      const reservedRows = await db.prepare(`
+        SELECT COALESCE(SUM(CAST(reserved_quantity_units AS BIGINT)), 0) AS reserved
+        FROM token_monitor.demo_portfolio_orders
         WHERE portfolio_id = ? AND session_id = ?
           AND side = 'sell'
           AND status IN ('pending', 'partially_filled')
@@ -321,9 +329,8 @@ export async function executeMarketOrder(
         lockedPortfolio.id,
         lockedPortfolio.sessionId,
         quote.mintAddress
-      ) as { reserved: number };
-      const reservedQuantity =
-        BigInt(reservedRows?.reserved?.toString() || '0');
+      ) as { reserved: string };
+      const reservedQuantity = BigInt(reservedRows.reserved);
       if (quantityUnits > existingQuantity - reservedQuantity) {
         throw new PortfolioTradingError('Cannot sell more assets than the position holds');
       }
@@ -340,21 +347,21 @@ export async function executeMarketOrder(
       const remainingQuantity = existingQuantity - quantityUnits;
       const remainingCost = existingCost - soldCost;
       if (remainingQuantity === 0n) {
-        db.prepare(`
-          DELETE FROM demo_portfolio_positions
+        await db.prepare(`
+          DELETE FROM token_monitor.demo_portfolio_positions
           WHERE id = ?
         `).run(position.id);
         nextPosition = null;
       } else {
         const remainingAverageUnits = averagePriceUnits(remainingCost, remainingQuantity);
         const remainingAverage = priceUnitsToCents(remainingAverageUnits);
-        db.prepare(`
-          UPDATE demo_portfolio_positions
+        await db.prepare(`
+          UPDATE token_monitor.demo_portfolio_positions
           SET quantity_units = ?,
             average_entry_price_cents = ?,
             average_entry_price_units = ?,
             cost_basis_cents = ?,
-            realized_pnl_cents = realized_pnl_cents + ?,
+            realized_pnl_cents = (realized_pnl_cents::numeric + ?::numeric)::text,
             last_trade_at = ?,
             updated_at = ?
           WHERE id = ?
@@ -368,23 +375,23 @@ export async function executeMarketOrder(
           now,
           position.id
         );
-        nextPosition = getPosition(
+        nextPosition = (await getPosition(
           lockedPortfolio.id,
           lockedPortfolio.sessionId,
           quote.mintAddress
-        )!;
+        ))!;
       }
     }
 
-    db.prepare(`
-      UPDATE demo_portfolios
+    await db.prepare(`
+      UPDATE token_monitor.demo_portfolios
       SET cash_balance_cents = ?,
         updated_at = ?
       WHERE id = ?
     `).run(nextCashCents.toString(), now, lockedPortfolio.id);
 
-    db.prepare(`
-      INSERT INTO demo_portfolio_trades (
+    await db.prepare(`
+      INSERT INTO token_monitor.demo_portfolio_trades (
         id, portfolio_id, session_id, asset_mint,
         asset_name, asset_symbol, side, order_type,
         quantity_units, execution_price_cents, execution_price_units,
@@ -418,8 +425,8 @@ export async function executeMarketOrder(
       now
     );
 
-    db.prepare(`
-      INSERT INTO demo_portfolio_ledger (
+    await db.prepare(`
+      INSERT INTO token_monitor.demo_portfolio_ledger (
         id, portfolio_id, session_id, entry_type,
         asset_mint, debit_cash_cents, credit_cash_cents,
         quantity_units, trade_id, memo, created_at
@@ -438,8 +445,8 @@ export async function executeMarketOrder(
       now
     );
 
-    db.prepare(`
-      INSERT INTO demo_portfolio_events (
+    await db.prepare(`
+      INSERT INTO token_monitor.demo_portfolio_events (
         id, portfolio_id, session_id, event_type,
         asset_mint, asset_symbol, title, detail, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -458,25 +465,25 @@ export async function executeMarketOrder(
     );
 
     if (pendingOrder) {
-      db.prepare(`INSERT INTO demo_portfolio_events (id, portfolio_id, session_id, event_type, asset_mint, asset_symbol, title, detail, created_at)
+      await db.prepare(`INSERT INTO token_monitor.demo_portfolio_events (id, portfolio_id, session_id, event_type, asset_mint, asset_symbol, title, detail, created_at)
         VALUES (?, ?, ?, 'limit_order_executed', ?, ?, ?, ?, ?)`).run(crypto.randomUUID(), lockedPortfolio.id, lockedPortfolio.sessionId,
           quote.mintAddress, quote.symbol, `${pendingOrder.orderType.replace('_', ' ')} order filled`, `Simulated net value ${netValueCents.toString()} cents`, now);
     }
     return {
-      trade: getTradeByIdempotency(
+      trade: (await getTradeByIdempotency(
         lockedPortfolio.id,
         request.idempotencyKey
-      )!,
+      ))!,
       position: nextPosition,
     };
-  }).immediate();
+  });
 
   return {
     trade: result.trade,
-    portfolio: getPortfolioById(
+    portfolio: (await getPortfolioById(
       portfolio.id,
       request.userId
-    )!,
+    ))!,
     position: result.position,
     quote,
     executionPriceCents,

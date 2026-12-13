@@ -1,0 +1,269 @@
+.tm-page,
+.tm-footer {
+  --fire: #ff903e;
+  --foot: #101013;
+  --hair: #ffffff17;
+  --muted: #b4b3b8;
+  --lit: #ff631c;
+  color: #faf9f8;
+  line-height: 1.55;
+}
+.tm-page {
+  max-width: 1120px;
+  margin: auto;
+  padding: clamp(22px, 5vw, 64px) clamp(16px, 3vw, 40px);
+  display: grid;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.tm-page h1 {
+  font-size: clamp(32px, 4vw, 51px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.13;
+}
+.tm-page h2 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tm-page p,
+.tm-page small,
+.tm-page li,
+.tm-page details,
+.tm-footer p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.tm-page p {
+  max-width: 72ch;
+}
+.tm-page summary {
+  color: white;
+  cursor: pointer;
+  padding: 12px 0;
+}
+.tm-page details {
+  border-top: 1px solid var(--hair);
+}
+.tm-page a:not(.tm-action) {
+  color: var(--fire);
+  font-weight: 550;
+  font-size: 14px;
+}
+.tm-page a:hover {
+  text-decoration: underline;
+}
+.tm-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.tm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 14px;
+  padding: clamp(17px, 2.5vw, 32px);
+  border-radius: 21px;
+  background: linear-gradient(140deg, #1b1a1c, #111215);
+  border: 1px solid var(--hair);
+  min-width: 0;
+}
+.tm-highlight {
+  background: radial-gradient(ellipse at 105% -10%, #ff842a 0%, #ff580e44 22%, transparent 57%), #18171a;
+  border-color: #f9743266;
+  box-shadow: inset -2px 3px 14px #ff5c141a;
+}
+.tm-page .tm-price {
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  font-weight: 600;
+  margin-top: auto;
+}
+.tm-price small {
+  letter-spacing: normal;
+}
+.tm-card ul {
+  padding: 14px 0;
+  border-top: 1px solid var(--hair);
+  display: grid;
+  gap: 9px;
+  width: 100%;
+}
+.tm-card li:before {
+  content: '✓';
+  color: var(--fire);
+  margin-right: 8px;
+}
+.tm-card code {
+  color: #ffcb96;
+  word-break: break-all;
+  font-size: 14px;
+}
+.tm-links,
+.tm-bottom {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tm-page .tm-action,
+.tm-footer a.tm-action {
+  padding: 11px 16px;
+  color: #180e06;
+  background: linear-gradient(115deg, #ffb060, var(--lit));
+  font-size: 14px;
+  border-radius: 11px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+}
+.tm-action:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.tm-symbol {
+  width: 72px;
+  aspect-ratio: 1.95;
+  display: block;
+  background: linear-gradient(165deg, #fff1b4, var(--fire), var(--lit));
+  mask: url('/pump-monitor-logo-opt.png') center/contain no-repeat;
+}
+.tm-footer {
+  margin-top: 32px;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 71% 28%,
+    color-mix(in srgb, var(--lit) 15%, transparent),
+    transparent 38%
+  );
+  font-size: 13px;
+}
+.tm-hills {
+  display: block;
+  width: 100%;
+  height: clamp(85px, 13vw, 180px);
+  color: var(--fire);
+}
+.tm-footbody {
+  background: var(--foot);
+  padding: 10px clamp(20px, 4vw, 56px) 24px;
+  margin-top: -1px;
+}
+.tm-footgrid,
+.tm-bottom {
+  max-width: 1220px;
+  margin: auto;
+}
+.tm-footgrid {
+  display: grid;
+  grid-template-columns: 1.7fr repeat(4, 1fr);
+  gap: 24px;
+}
+.tm-footer h3 {
+  margin: 0 0 14px;
+  color: #faf9f8;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tm-footer a {
+  display: block;
+  color: var(--muted);
+  padding: 5px 0;
+  text-decoration: none;
+}
+.tm-footer a:hover,
+.tm-footer .tm-word span {
+  color: var(--fire);
+}
+.tm-footer .tm-word {
+  display: flex;
+  align-items: center;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  color: #fff;
+}
+.tm-word .tm-symbol {
+  width: 39px;
+  margin-right: 8px;
+}
+.tm-footer p {
+  margin: 12px 0 18px;
+  max-width: 28ch;
+}
+.tm-bottom {
+  margin-top: 32px;
+  padding-top: 15px;
+  border-top: 1px solid var(--hair);
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 1050px) {
+  .tm-footgrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tm-footgrid > div:first-child {
+    grid-column: 1/-1;
+  }
+  .tm-footer p {
+    max-width: none;
+  }
+}
+@media (max-width: 980px) {
+  .tm-plans {
+    grid-template-columns: 1fr;
+  }
+}
+.tm-billing {
+  display: flex;
+  justify-self: start;
+  background: #101115;
+  border: 1px solid var(--hair);
+  padding: 4px;
+  border-radius: 16px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tm-billing button {
+  padding: 11px 15px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+  color: var(--muted);
+}
+.tm-billing button[aria-pressed='true'] {
+  color: #fff;
+  background: #392319;
+  box-shadow: inset 0 0 0 1px #f6773166;
+}
+.tm-billing span,
+.tm-save {
+  display: inline-block;
+  margin-left: 8px;
+  color: #ffac71;
+  background: #ff80231c;
+  font-size: 12px;
+  padding: 3px 7px;
+  border-radius: 9px;
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+.tm-page small.tm-saving {
+  font-size: 13px;
+  color: #ffb36d;
+}
+@media (max-width: 420px) {
+  .tm-billing button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .tm-billing span {
+    margin-left: 4px;
+    font-size: 11px;
+  }
+}

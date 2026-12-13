@@ -1,0 +1,60 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token Monitor · Економіка тарифів</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:980px;background:#101012;color:#fff;font:16px/1.5 system-ui;padding:4vw}h1{letter-spacing:-.04em}h2{font-size:17px;margin:0 0 14px}p,small,label{color:#c5c4cb}section,article{background:#19191c;padding:20px;border:1px solid #383538;border-radius:18px}section{margin:16px 0}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}strong{font-size:25px;display:block;color:#ff994a}select,input{display:block;width:100%;margin-top:6px;font:inherit;background:#0e0e10;color:white;border:1px solid #444;border-radius:8px;padding:8px}label{font-size:14px}a{color:#ffac65}button{background:#ff9744;border:0;padding:12px;border-radius:9px;font:inherit;cursor:pointer}output{display:block;margin-top:12px}#summary{border-left:3px solid #ff9744;padding-left:15px}small{display:block}
+input:disabled{opacity:.4}select{font-size:16px}output{color:#ffbe8b}</style>
+<h1>Token Monitor · Тарифи</h1>
+<p>Модель на 10 платних підписок. Ціни прив’язані до USDC, оплата лише в $TMR. Для оцінки 1 USDC = 1 USD. Значення можна змінювати локально.</p>
+<form>
+<section><h2>Період розрахунку</h2>
+<div><label>Оплата клієнтами<select name="term"><option value="12">Рік · 365 днів</option><option value="1">30 днів</option></select></label>
+<label>Оплата API<select name="billing"><option value="1">Річна передплата</option><option value="0">Щомісяця</option></select></label></div>
+<output id="scenario"></output></section>
+<div aria-live="polite"><article>Виторг, USDC<strong id="rev"></strong></article><article>Витрати, USD<strong id="cost"></strong></article><article>Прибуток, USD<strong id="profit"></strong></article><article>Маржа<strong id="margin"></strong></article></div>
+<p id="summary"></p>
+<section><h2>Підписки</h2><div>
+<label>Free, осіб<input name="free" min="0" type="number" value="0"></label>
+<label>Standard, осіб<input name="s" min="0" type="number" value="10"></label>
+<label>Premium, осіб<input name="p" min="0" type="number" value="0"></label>
+<label>Standard за 30 днів, USDC<input name="sp" step=".01" min="0" type="number" value="30"></label>
+<label>Premium за 30 днів, USDC<input name="pp" step=".01" min="0" type="number" value="60"></label>
+<label>Знижка Standard, %<input name="ds" type="number" step=".1" min="0" max="100" value="15"></label>
+<label>Знижка Premium, %<input name="dp" type="number" step=".1" min="0" max="100" value="20"></label>
+</div></section>
+<section><h2>Бюджет у USD</h2><div>
+<label><a href="https://www.coingecko.com/en/api/pricing">CoinGecko Analyst</a> / міс.<input name="cg" min="0" step=".01" type="number" value="129"></label>
+<label><a href="https://www.helius.dev/pricing">Helius Developer</a> / міс.<input name="he" min="0" step=".01" type="number" value="49"></label>
+<label><a href="https://vercel.com/pricing">Vercel Pro</a> / міс.<input name="ve" min="0" step=".01" type="number" value="20"></label>
+<label><a href="https://supabase.com/pricing">Supabase Pro</a> / міс.<input name="su" min="0" step=".01" type="number" value="25"></label>
+<label>CoinGecko за рік<input name="cgy" min="0" step=".01" type="number" value="1238"></label>
+<label>Helius за рік<input name="hey" min="0" step=".01" type="number" value="490"></label>
+<label>Інші витрати / міс.<input name="extra" min="0" step=".01" type="number" value="0"></label>
+<label>На Free / міс.<input name="fc" min="0" step=".01" type="number" value="0"></label>
+<label>На платника / міс.<input name="pc" min="0" step=".01" type="number" value="0"></label>
+<label>Втрати на обмін, %<input name="loss" min="0" max="100" step=".1" type="number" value="5"></label>
+<label>Цільова маржа, %<input name="goal" min="0" max="100" step=".1" type="number" value="20"></label>
+</div><output id="floor"></output></section>
+<button type="reset">Повернути базову модель</button></form>
+<p>Це розрахунок, а не фактичний дохід. Виторг = Standard × ціна + Premium × ціна. Маржа = (виторг − витрати) / виторг. Резерв на обмін — припущення. Якщо продати $TMR неможливо, грошова окупність не підтверджена.</p>
+<small>Базова модель передбачає до 500 тис. кредитів CoinGecko та 10 млн кредитів Helius на місяць. До базових тарифів не включено податки, зарплати, рекламу, перевищення квот і сторонні платні послуги. Додайте їх вище. Планові ціни провайдерів перевірено 13.12.2026.</small>
+<script>
+const form=document.querySelector('form'),put=(id,value)=>document.getElementById(id).textContent=value;
+const fmt=x=>x.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){
+for(const k of ['ds','dp'])form.elements[k].disabled=form.elements.term.value==='1';
+for(const k of ['cg','he'])form.elements[k].disabled=form.elements.billing.value==='1';
+for(const k of ['cgy','hey'])form.elements[k].disabled=form.elements.billing.value==='0';
+const d=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]));
+if(!form.checkValidity()){for(const id of ['rev','cost','profit','margin','floor','scenario'])put(id,'—');put('summary','Перевірте числові значення');return}
+const api=d.billing?(d.cgy+d.hey)/12:d.cg+d.he;
+const s=d.sp*d.term*(1-(d.ds||0)/100),p=d.pp*d.term*(1-(d.dp||0)/100);
+const n=d.s+d.p,r=d.s*s+d.p*p,pc=d.pc*d.term;
+const f=(api+d.ve+d.su+d.extra+d.free*d.fc)*d.term,base=f+n*pc,c=base+r*d.loss/100,net=r-c,m=1-(d.loss+d.goal)/100;
+put('scenario','Standard '+fmt(s)+' USDC · Premium '+fmt(p)+' USDC · '+(d.term===12?'за 365 днів':'за 30 днів')+'. Фіксовані витрати за період — '+fmt(f)+' USD. '+(d.billing?'Передплата за API — '+fmt(d.cgy+d.hey)+' USD за рік.':'API оплачуються щомісяця.'));
+put('rev',fmt(r));put('cost',fmt(c));put('profit',fmt(net));put('margin',r?fmt(100*net/r)+'%':'—');
+put('summary',n+' платних підписок. '+(r&&net/r>=d.goal/100?'Цільову маржу досягнуто.':'Цільової маржі не досягнуто.'));
+put('floor',m>0?'Потрібний виторг для цілі — '+fmt(Math.ceil(base/m*100)/100)+' USDC'+(n?', мінімум на платника — '+fmt(Math.ceil(base/m/n*100)/100)+' USDC.':'.')+(s*m>pc?' За умови лише Standard потрібно '+Math.ceil(f/(s*m-pc))+' підписок для цільової маржі.':''):'Зменште резерв або цільову маржу.');
+}
+for(const field of form.querySelectorAll('input'))field.required=true;
+form.oninput=calc;form.onreset=()=>queueMicrotask(calc);calc()
+</script></html>

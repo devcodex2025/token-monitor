@@ -22,18 +22,48 @@ fabricated identity, unverified mint, or incomplete acceptance criterion.
 When a provider or credential is unavailable, record a visible unavailable state
 and an exact dependency, not a success-shaped fallback.
 
+## 2026-12-13 — in-app event and trade checks
+
+- The optional Chrome suite now checks the full alert and paper order forms with real prices against an isolated database. It verifies persistence after reload and covers cancellation of a pending order. No production test portfolios or alert rules are created.
+
+## 2026-12-13 — hosted release
+
+- Applied the [server role migration](../supabase/migrations/20261213113336_runtime_role.sql) on Supabase. All 21 tables use RLS. The server uses the Frankfurt transaction pooler and validates TLS with the Supabase CA. Production uses the empty hosted schema with no import of local records.
+- Released the working tree directly to the existing Vercel project under its configured `apps/web` root. A subsequent deployment from a different Git revision can replace this release. Run `node tests/verify_deployed_app.mjs` for read-only production checks. The discovery of both login providers does not establish a Google session.
+
+## 2026-12-13 — navigation and portfolio concurrency
+
+- The monitoring tabs synchronize the URL fragment with the visible section. Selecting a token from Early Radar returns to Live Monitor. Chrome checks cover both history directions with a live positive signal on mobile and desktop.
+- When first-time creation requests race, the existing portfolio is returned after rollback. Reset checks the current session inside the transaction and responds with HTTP 409 if another reset superseded the request. The schema is unchanged.
+
+## 2026-12-13 — PostgreSQL, account data and monitoring
+
+- The server uses PostgreSQL for all persistent state. Apply [the migration](../supabase/migrations/20261213013947_token_monitor.sql) before starting the app. The [storage guide](guides/POSTGRES.md) covers read-only SQLite import, local startup and transfer to an empty Supabase database. Local import and local PostgreSQL transfer passed. The hosted migration is applied. The production coverage query passed. Google consent and session verification remain pending.
+- Guest token favorites merge in batches after authentication. Stock watchlists and alerts follow the account session. The browser tests cover account ownership and guest import.
+- Pending orders rotate by check sequence. Analytics use actual closed trades for win rate, profit factor and holding time. Snapshot gaps can suppress drawdown and volatility. Annualized return remains unavailable.
+- Auto refresh uses Helius SSE when the upstream subscription succeeds. A rejected or disconnected subscription switches to a labeled history check with a 10-second delay, signature deduplication and rate-limit backoff. The latest page may miss bursts of more than 100 transactions. See [verification evidence](../IMPLEMENTATION_STATUS.md).
+
+## 2026-12-13 — coverage, provider checks and paper trading
+
+- [Route inventory](ROUTES.md) maps pages and handlers to entry points in the production manifest. [Implementation status](../IMPLEMENTATION_STATUS.md) records provider limits and remaining acceptance work.
+- The CoinGecko usage check returned 500 requests per minute and 500,000 monthly credits for this installation. Live Monitor continues using Helius subscriptions for complete transaction categories.
+- Token pages request USD candles for the specified mint, with cache entries separated by mint and period. Comparison, public cards and widgets use availability flags to distinguish zero liquidity and volume from missing observations. Export includes source fetch times.
+- The reports page checks the stored PostgreSQL price sample for 1, 7 or 30 days. It withholds descriptive statistics on insufficient coverage. Published research still requires validated methodology and historical data.
+- Crypto and stock portfolios require an explicit creation action and starting balance. The local Google OAuth origin restriction prevents offering a callback outside the configured origin.
+- Browser checks cover guest pages, dialog behavior, simulated 429 and 503 responses, empty radar retry, comparison and a signed wallet creating a crypto portfolio. Provider mock responses test presentation only. Live quote HTTP tests cover crypto market execution and cancellation.
+
 ## 2026-12-12 — approved plan in progress
 
 The current feature-by-feature evidence and remaining dependencies are in [implementation status](../IMPLEMENTATION_STATUS.md). No plan stage is declared complete.
 
 - `/api/token-info` uses CoinGecko/GeckoTerminal for complete metadata and falls back to Helius on partial or unavailable data; source and fetch time are returned. Wrapped SOL and BONK metadata were compared against Helius.
 - Wallet trade/transfer cursor pagination and cache-origin timestamps were added. CoinGecko 429 cooldown and in-process request coalescing reduce duplicate requests.
-- Account-owned favorites synchronize through SQLite, with idempotent guest import. Stock lists and alert rules use session ownership or a random guest cookie; unidentified legacy shared-guest data is not migrated.
+- Account-owned favorites synchronize through PostgreSQL, with idempotent guest import. Stock lists and alert rules use session ownership or a random guest cookie; unidentified legacy shared-guest data is not migrated.
 - `/alerts` saves price-above/below rules and displays events. A running server checks rules in bounded batches; the page also checks while open. Serverless background operation is not guaranteed, and external delivery is not configured.
 - Helius first-page history uses a 10-second key-isolated cache, coalesces identical requests and observes a bounded rate-limit cooldown.
 - CoinGecko token observations are stored with their fetch timestamp; `/api/v1/tokens/:mint/coverage` reports sample gaps without claiming continuous history.
 - Official xStocks product pages are matched by exact mint and symbol against CoinGecko, then checked as initialized Solana token mints. If pagination fails, only the labeled first-page subset is used; other issuers remain uncovered.
-- Portfolio quotes retain their actual fetch time; stale quotes are rejected. Unit prices use 12-decimal fixed-point USD, with backward-compatible SQLite columns and legacy cent fields omitted when materially inaccurate; trade totals and cash use integer cents. Pending-order fills and reservation release are atomic; the manual process API is restricted to the signed-in owner.
+- Portfolio quotes retain their actual fetch time; stale quotes are rejected. Unit prices use 12-decimal fixed-point USD, with compatibility for imported cent-only records and legacy cent fields omitted when materially inaccurate; trade totals and cash use integer cents. Pending-order fills and reservation release are atomic; the manual process API is restricted to the signed-in owner.
 - Google credentials are configured per environment rather than committed; the production redirect is configured by the user, and end-to-end Google login has not been verified. See [setup](guides/GOOGLE_OAUTH.md).
 
 ## Demo Portfolio System
@@ -56,7 +86,7 @@ features are explicitly limited below.
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 
-Google sign-in is unavailable until real Google OAuth credentials are configured.
+Google sign-in requires valid Google credentials. If set, `GOOGLE_OAUTH_ORIGIN` must match the origin of `NEXTAUTH_URL`.
 Solana wallet sign-in works without a third-party auth provider.
 
 ### Routes
@@ -141,12 +171,7 @@ All portfolio pages display explicit `DEMO / PAPER TRADING` labels.
 
 ### Persistence
 
-SQLite database files are stored under `data/`:
-
-- `data/auth.sqlite`
-- `data/demo-portfolios.sqlite`
-- `data/stocks.sqlite`
-- `data/observations.sqlite`
+PostgreSQL uses the private `token_monitor` schema. See [local setup and Supabase transfer](guides/POSTGRES.md).
 
 Tables include authenticated users, nonce challenges, portfolios, sessions,
 balances, positions, orders, trades, append-only ledger entries, snapshots,
@@ -236,11 +261,11 @@ See [SMART_MONEY.md](guides/SMART_MONEY.md).
 - Authenticated users can initialize independent stock and crypto portfolios.
 - Authenticated private portfolio APIs reject unauthenticated access.
 - Buy and sell market trades were exercised with real CoinGecko/GeckoTerminal
-  price paths and persistent SQLite ledger/trades.
+  price paths and persistent PostgreSQL ledger/trades.
 - Position quantity, cost basis and realized PnL were checked.
 - Limit order creation and cancellation were exercised.
 - Server order processor route and worker are present.
-- Portfolio watchlist/reset/export APIs are present.
+- Portfolio reset and export APIs are present. Favorites use the separate /api/watchlist endpoint.
 
 ## Explicit unresolved dependencies
 

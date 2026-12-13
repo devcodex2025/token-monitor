@@ -12,7 +12,8 @@ function csvCell(value: string | number | null): string {
 export function buildTokenSnapshotCsv(
   token: WalletTokenAuditItem,
   dataSource: string,
-  generatedAt: number
+  generatedAt: number,
+  times: import('./tokenDisplay').SnapshotTimes = {}
 ): string {
   const headers = [
     'mint',
@@ -28,6 +29,9 @@ export function buildTokenSnapshotCsv(
     'flow_sentiment',
     'data_source',
     'generated_at',
+    'token_fetched_at',
+    'pool_fetched_at',
+    'simple_price_fetched_at',
   ];
   const values = [
     token.mint,
@@ -43,6 +47,7 @@ export function buildTokenSnapshotCsv(
     token.netFlow24h.sentiment,
     dataSource,
     new Date(generatedAt).toISOString(),
+    ...[times.tokenFetchedAt, times.poolFetchedAt, times.simplePriceFetchedAt].map(time => time ? new Date(time).toISOString() : null),
   ];
 
   return `${headers.map(csvCell).join(',')}\r\n${values.map(csvCell).join(',')}\r\n`;

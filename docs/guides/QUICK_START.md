@@ -1,3 +1,5 @@
+> Historical document. For current setup and provider behavior see the [README](../../README.md) and [verified implementation status](../../IMPLEMENTATION_STATUS.md). Earlier performance estimates and proposed features do not establish current coverage.
+
 # ✅ Оптимізація завершена!
 
 ## Що було зроблено

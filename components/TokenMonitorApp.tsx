@@ -1,6 +1,7 @@
 'use client';
+import DashboardShell from './DashboardShell';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { validateSolanaAddress, shortenAddress } from '@/lib/utils';
@@ -12,7 +13,7 @@ import EarlyRadar from '@/components/EarlyRadar';
 import WalletRadar from '@/components/WalletRadar';
 import MarketIntelligence from '@/components/MarketIntelligence';
 import SmartMoneyTracker from '@/components/SmartMoneyTracker';
-import SignInModal from '@/components/SignInModal';
+
 import { RateLimitInfo, Transaction, TokenMonitorConfig } from '@/types';
 import {
   TRANSACTION_TYPES,
@@ -20,7 +21,7 @@ import {
   DEX_INFO,
   TransactionType
 } from '@/lib/constants';
-import Image from 'next/image';
+
 
 interface TokenInfo {
   name: string;
@@ -41,11 +42,19 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   const { publicKey, connected, disconnect, wallet } = useWallet();
   const { setVisible: setWalletModalVisible } = useWalletModal();
 
-  const [activeTab, setActiveTab] = useState<ApplicationTab>(initialTab);
+  const [activeTab, showTab] = useState<ApplicationTab>(initialTab);
+  const setActiveTab = useCallback((tab: ApplicationTab) => {
+    const hash = tab === initialTab ? '' : '#' + tab;
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, '', window.location.pathname + window.location.search + hash);
+      window.dispatchEvent(new Event('hashchange'));
+    }
+    showTab(tab);
+  }, [initialTab]);
   const [isDemoWalletMode, setIsDemoWalletMode] = useState(false);
   const [pendingWalletTabSwitch, setPendingWalletTabSwitch] = useState(false);
   const [auditTokenAddress, setAuditTokenAddress] = useState<string | null>(null);
-  const [signInOpen, setSignInOpen] = useState(false);
+
 
   const [config, setConfig] = useState<TokenMonitorConfig>({
     tokenAddress: '',
@@ -56,7 +65,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [isMonitoring, setIsMonitoring] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'disconnected' | 'connecting' | 'connected' | 'reconnecting'>('disconnected');
+  const [connectionStatus, setConnectionStatus] = useState<'disconnected' | 'connecting' | 'connected' | 'polling'>('disconnected');
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -145,6 +154,8 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     totalVolumeSOL: 0
   });
 
+  const monitorRun = useRef(0);
+  const pollRef = useRef<AbortController | null>(null);
   const wsRef = useRef<EventSource | WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -212,7 +223,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   };
 
   const startMonitoring = async () => {
-    const trimmedApiKey = (config.heliusApiKey || '').trim();
+    const run = ++monitorRun.current;
     if (!config.tokenAddress) {
       setError('Token address is required');
       return;
@@ -249,6 +260,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
       // Fetch token info
       try {
         const infoResponse = await fetch(`/api/token-info?address=${config.tokenAddress}`);
+        if (run !== monitorRun.current) return;
         if (infoResponse.ok) {
           const info = await infoResponse.json();
           if (info?.rateLimit) setRateLimit(info.rateLimit);
@@ -271,6 +283,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         }
       }
 
+      if (run !== monitorRun.current) return;
       // Fetch historical transactions if "all" mode
       if (config.mode === 'all') {
         const response = await fetch('/api/transactions', {
@@ -282,11 +295,9 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         });
 
         const data = await response.json();
+        if (run !== monitorRun.current) return;
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!response.ok) {
-          if (data?.needsApiKey) {
-            throw new Error('Server rate limit exceeded. Please provide your own Helius API key to continue.');
-          }
           throw new Error(data?.error || 'Failed to fetch transactions');
         }
         const txs = data.transactions || [];
@@ -307,9 +318,10 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         } else if (txs.length < 100) {
           setHasMore(false);
         }
+        setConnectionStatus('disconnected');
         setIsMonitoring(true);
       } else {
-        // Connect to WebSocket only in live mode
+        setIsMonitoring(true);
         connectWebSocket();
       }
     } catch (err) {
@@ -383,9 +395,6 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (typeof data?.fetchedAt === 'number') setLastUpdatedAt(data.fetchedAt);
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!apiResponse.ok) {
-          if (data?.needsApiKey) {
-            throw new Error('Server rate limit exceeded. Please provide your own Helius API key to continue.');
-          }
           throw new Error(data?.error || 'Failed to fetch more transactions');
         }
         const newTransactions = data.transactions || [];
@@ -476,6 +485,9 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   };
 
   const stopMonitoring = () => {
+    monitorRun.current++;
+    pollRef.current?.abort();
+    pollRef.current = null;
     if (wsRef.current) {
       wsRef.current.close();
       wsRef.current = null;
@@ -486,6 +498,54 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     }
     setIsMonitoring(false);
     setConnectionStatus('disconnected');
+  };
+
+  const startHistoryPolling = () => {
+    const abort = new AbortController();
+    pollRef.current = abort;
+    setConnectionStatus('polling');
+    setHasMore(false);
+    setError(null);
+    const poll = async () => {
+      let delay = 10_000;
+      try {
+        const response = await fetch('/api/transactions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tokenAddress: config.tokenAddress, latestOnly: true }),
+          signal: abort.signal,
+        });
+        const page = await response.json();
+        if (abort.signal.aborted) return;
+        setRateLimit(page.rateLimit ?? null);
+        if (response.status === 429) {
+          delay = Math.max(delay, Math.min(300_000, (page.rateLimit?.retryAfter ?? 60) * 1000));
+          setError(`Helius rate limit. Retrying in ${Math.ceil(delay / 1000)} seconds.`);
+        } else if (page.needsApiKey || [400, 401, 403].includes(response.status)) {
+          stopMonitoring();
+          setError(page.error || 'Helius history unavailable');
+          return;
+        } else if (response.ok && Array.isArray(page.transactions) && Number.isFinite(page.fetchedAt)) {
+          setError(null);
+          setLastUpdatedAt(page.fetchedAt);
+          setTransactions(previous => {
+            const seen = new Set(previous.map(tx => tx.signature));
+            const additions = page.transactions.filter((tx: Transaction) => {
+              if (seen.has(tx.signature)) return false;
+              seen.add(tx.signature);
+              return true;
+            });
+            return additions.length ? [...additions, ...previous].slice(0, 2000) : previous;
+          });
+        } else {
+          throw new Error('History unavailable');
+        }
+      } catch {
+        if (abort.signal.aborted) return;
+        setError('Helius history unavailable. Retrying in 10 seconds.');
+      }
+      if (!abort.signal.aborted) reconnectTimeoutRef.current = setTimeout(poll, delay);
+    };
+    void poll();
   };
 
   const connectWebSocket = () => {
@@ -504,12 +564,22 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     // Use Server-Sent Events for Vercel compatibility
     const eventSource = new EventSource(`/api/stream?token=${encodeURIComponent(config.tokenAddress)}`);
 
+    const fallback = () => {
+      if (wsRef.current !== eventSource) return;
+      eventSource.close();
+      wsRef.current = null;
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      startHistoryPolling();
+    };
+    reconnectTimeoutRef.current = setTimeout(fallback, 12_000);
     eventSource.onopen = () => {
+      if (wsRef.current !== eventSource) return;
       console.log('SSE connected');
       setConnectionStatus('connecting');
     };
 
     eventSource.onmessage = (event) => {
+      if (wsRef.current !== eventSource) return;
       const data = JSON.parse(event.data);
 
       if (data.type === 'transaction') {
@@ -538,6 +608,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
       } else if (data.type === 'connected') {
         console.log(`✅ ${data.message} - ${data.tokenAddress}`);
         setError(null);
+        if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
         setConnectionStatus('connected');
         setIsMonitoring(true);
       } else if (data.type === 'connecting') {
@@ -545,45 +616,16 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
       } else if (data.type === 'heartbeat') {
         // Heartbeat to keep connection alive (silent)
       } else if (data.type === 'error') {
-        console.error('❌ Stream error:', data.message);
         if (data.needsApiKey) {
-          setError('Server rate limit exceeded. Please provide your own Helius API key to continue.');
+          stopMonitoring();
+          setError(data.message);
         } else {
-          setError(data.message || 'Live stream error');
+          fallback();
         }
-        setConnectionStatus('disconnected');
-        // Stop monitoring on explicit server error (bad key, rate limit, etc.)
-        if (wsRef.current) {
-          wsRef.current.close();
-          wsRef.current = null;
-        }
-        if (reconnectTimeoutRef.current) {
-          clearTimeout(reconnectTimeoutRef.current);
-          reconnectTimeoutRef.current = null;
-        }
-        setIsMonitoring(false);
       }
     };
-
-    eventSource.onerror = (error) => {
-      if (wsRef.current !== eventSource) return;
-      console.error('SSE error:', error);
-      setConnectionStatus('reconnecting');
-      setError('Live stream disconnected. Reconnecting...');
-      eventSource.close();
-
-      // Only reconnect if we are supposed to be monitoring
-      // We check the ref or state. Since this closure captures state, we need to be careful.
-      // However, if stopMonitoring is called, we clear the timeout.
-
-      console.log('Attempting to reconnect in 3s...');
-      reconnectTimeoutRef.current = setTimeout(() => {
-        connectWebSocket();
-      }, 3000);
-    };
-
-    // Store as any to reuse wsRef
-    wsRef.current = eventSource as any;
+    eventSource.onerror = fallback;
+    wsRef.current = eventSource;
   };
 
   useEffect(() => {
@@ -627,20 +669,23 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         setPendingWalletTabSwitch(false);
       }
     }
-  }, [connected, publicKey, pendingWalletTabSwitch]);
+  }, [connected, publicKey, pendingWalletTabSwitch, setActiveTab]);
 
   useEffect(() => {
     const syncTabFromHash = () => {
-      if (window.location.hash === '#early-radar') {
-        setActiveTab('early-radar');
-      } else if (window.location.hash === '#wallet-radar') {
-        setActiveTab('wallet-radar');
-      }
+      const tab = window.location.hash.slice(1);
+      if (!tab) showTab(initialTab);
+      else if (tab === 'early-radar' || tab === 'wallet-radar' || tab === 'live' ||
+               tab === 'analytics' || tab === 'smart-money') showTab(tab);
     };
     syncTabFromHash();
     window.addEventListener('hashchange', syncTabFromHash);
-    return () => window.removeEventListener('hashchange', syncTabFromHash);
-  }, []);
+    window.addEventListener('popstate', syncTabFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncTabFromHash);
+      window.removeEventListener('popstate', syncTabFromHash);
+    };
+  }, [initialTab]);
 
   const handleConnectWalletClick = () => {
     if (connected && publicKey) {
@@ -670,6 +715,10 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   };
 
   const handleSelectTokenFromRadar = (tokenAddress: string) => {
+    stopMonitoring();
+    setLastUpdatedAt(null);
+    setTransactions([]);
+    setTokenInfo(null);
     setConfig((prev) => ({ ...prev, tokenAddress }));
     setActiveTab('live');
   };
@@ -690,8 +739,11 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
   useEffect(() => {
     return () => {
+      monitorRun.current++;
+      pollRef.current?.abort();
       if (wsRef.current) {
         wsRef.current.close();
+        wsRef.current = null;
       }
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
@@ -700,43 +752,17 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   }, []);
 
   return (
-    <main className="min-h-screen p-4 md:p-8 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-terminal-panel via-terminal-bg to-terminal-bg">
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-terminal-border/50 pb-6">
+    <DashboardShell>
+    <main className="p-4 md:p-8">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="flex flex-wrap justify-between gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight">{activeTab === 'analytics' ? 'Market overview' : 'Solana workspace'}</h1>
           <div>
-            <div className="flex items-center gap-3 mb-2">
-
-              <Image
-                src="/pump-monitor-logo-opt.png"
-                alt="PumpMonitor Logo"
-                width={817}
-                height={418}
-                className="h-8 w-auto"
-              />
-
-              <h1 className="text-3xl font-bold tracking-tight text-white">
-                Token<span className="text-terminal-success">Monitor</span>
-              </h1>
-            </div>
-            <p className="text-terminal-muted text-sm md:text-base max-w-md">
-              Real-time Solana transaction tracker for Pump.fun and Solana tokens on other Dexes.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSignInOpen(true)}
-              className="rounded-md border border-[#1d64a8] bg-[#153861] px-3 py-2 text-xs font-semibold text-[#79bfff]"
-            >
-              Sign In
-            </button>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-terminal-panel border border-terminal-border text-xs font-medium text-terminal-muted transition-colors duration-300">
             <span className="relative flex h-2 w-2">
               <span
                 className={`absolute inline-flex h-full w-full rounded-full opacity-75 transition-all duration-500 ${
-                  (connectionStatus === 'connected' || (isMonitoring && config.mode === 'all'))
+                  (connectionStatus === 'connected' || connectionStatus === 'polling' || (isMonitoring && config.mode === 'all'))
                     ? 'animate-ping bg-terminal-success'
                     : (config.tokenAddress && (config.heliusApiKey?.trim() || hasStoredHeliusKey))
                       ? 'bg-terminal-warning'
@@ -745,7 +771,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               ></span>
               <span
                 className={`relative inline-flex rounded-full h-2 w-2 transition-all duration-500 ${
-                  (connectionStatus === 'connected' || (isMonitoring && config.mode === 'all'))
+                  (connectionStatus === 'connected' || connectionStatus === 'polling' || (isMonitoring && config.mode === 'all'))
                     ? 'bg-terminal-success'
                     : (config.tokenAddress && (config.heliusApiKey?.trim() || hasStoredHeliusKey))
                       ? 'bg-terminal-warning'
@@ -756,173 +782,16 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
             <span className="transition-opacity duration-300">
               {connectionStatus === 'connected'
                 ? 'System Online'
+                : connectionStatus === 'polling' ? 'Polling Helius history'
                 : (isMonitoring && config.mode === 'all')
                   ? 'System Online (historic mode)'
                   : (config.tokenAddress && (config.heliusApiKey?.trim() || hasStoredHeliusKey))
                     ? 'System ready to start'
-                    : 'System Offline'}
+                    : 'Monitor idle'}
             </span>
             </div>
           </div>
         </div>
-
-        {/* Tokenized Stocks Entry Point */}
-        <section
-          aria-labelledby="tokenized-stocks-heading"
-          className="terminal-panel p-4 md:p-5 border-[#2c74bd]/40 bg-gradient-to-r from-[#101827] via-[#101827] to-[#153861]/50 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
-        >
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-[#1d63bd]/20 text-[#75baff] border border-[#2c74bd]/40">
-                Tokenized Assets
-              </span>
-              <span className="text-xs text-terminal-muted">Verified Solana listings</span>
-            </div>
-            <p id="tokenized-stocks-heading" className="text-sm md:text-base font-medium text-white">
-              Explore tokenized stocks and ETFs by issuer, mint address, market price, liquidity, and 24h activity.
-            </p>
-            <p className="text-xs text-terminal-muted">
-              Browse individual assets or open the Stock Demo Portfolio for paper trading.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
-            <a
-              href="/stocks"
-              className="terminal-button-primary px-4 py-2 text-xs md:text-sm"
-            >
-              Explore Tokenized Stocks
-            </a>
-            <a
-              href="/portfolios/stocks"
-              className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap"
-            >
-              Stock Demo Portfolio
-            </a>
-          </div>
-        </section>
-
-        <section aria-label="Platform features" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              label: 'Live Monitor',
-              description: 'Real-time Solana transaction feed',
-              action: () => setActiveTab('live'),
-              href: null,
-              accent: 'text-[#75baff]',
-            },
-            {
-              label: 'Early Radar',
-              description: 'Accumulation and new pool signals',
-              action: () => setActiveTab('early-radar'),
-              href: null,
-              accent: 'text-[#63d7a0]',
-            },
-            {
-              label: 'Wallet Radar',
-              description: 'Wallet and token risk audit',
-              action: () => setActiveTab('wallet-radar'),
-              href: null,
-              accent: 'text-[#75baff]',
-            },
-            {
-              label: 'Smart Money',
-              description: 'Tracked KOL wallets and shared trades',
-              action: () => setActiveTab('smart-money'),
-              href: null,
-              accent: 'text-[#63d7a0]',
-            },
-            {
-              label: 'Market Analytics',
-              description: 'Discovery, events and market intelligence',
-              action: () => setActiveTab('analytics'),
-              href: null,
-              accent: 'text-[#75baff]',
-            },
-            {
-              label: 'Tokenized Stocks',
-              description: 'Stocks, ETFs and verified Solana mints',
-              action: null,
-              href: '/stocks',
-              accent: 'text-[#75baff]',
-            },
-            {
-              label: 'Demo Portfolios',
-              description: 'Stock and crypto paper trading',
-              action: null,
-              href: '/portfolios',
-              accent: 'text-[#e1bf67]',
-            },
-            {
-              label: 'Watchlists',
-              description: 'Saved tokens and tokenized assets',
-              action: null,
-              href: '/watchlist',
-              accent: 'text-[#63d7a0]',
-            },
-            {
-              label: 'Compare Assets',
-              description: 'Compare tokenized representations',
-              action: null,
-              href: '/stocks/compare',
-              accent: 'text-[#75baff]',
-            },
-            {
-              label: 'New Listings',
-              description: 'Recently verified tokenized stock listings',
-              action: null,
-              href: '/stocks/new',
-              accent: 'text-[#63d7a0]',
-            },
-            {
-              label: 'Issuers',
-              description: 'Verified tokenization issuers',
-              action: null,
-              href: '/stocks/issuers',
-              accent: 'text-[#75baff]',
-            },
-            {
-              label: 'Stock Analytics',
-              description: 'Rankings, performance and market coverage',
-              action: null,
-              href: '/stocks/analytics',
-              accent: 'text-[#e1bf67]',
-            },
-            {
-              label: 'My Account',
-              description: 'Personal dashboard and account settings',
-              action: null,
-              href: '/account',
-              accent: 'text-[#75baff]',
-            },
-          ].map((feature) =>
-            feature.href ? (
-              <a
-                key={feature.label}
-                href={feature.href}
-                className="group rounded-lg border border-terminal-border/70 bg-terminal-panel p-4 transition hover:border-terminal-success/50 hover:bg-terminal-success/5"
-              >
-                <div className={`text-sm font-semibold ${feature.accent}`}>{feature.label}</div>
-                <p className="mt-1 text-xs leading-5 text-terminal-muted">{feature.description}</p>
-                <span className="mt-3 block text-[11px] text-terminal-success opacity-0 transition group-hover:opacity-100">
-                  Open feature →
-                </span>
-              </a>
-            ) : (
-              <button
-                key={feature.label}
-                type="button"
-                onClick={feature.action || undefined}
-                className="group rounded-lg border border-terminal-border/70 bg-terminal-panel p-4 text-left transition hover:border-terminal-success/50 hover:bg-terminal-success/5"
-              >
-                <div className={`text-sm font-semibold ${feature.accent}`}>{feature.label}</div>
-                <p className="mt-1 text-xs leading-5 text-terminal-muted">{feature.description}</p>
-                <span className="mt-3 block text-[11px] text-terminal-success opacity-0 transition group-hover:opacity-100">
-                  Open feature →
-                </span>
-              </button>
-            )
-          )}
-        </section>
 
         {/* Interactive Wallet & Token Audit Banner (Feature 2 Trigger) */}
         <section
@@ -1134,7 +1003,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                 onChange={(address) =>
                   setConfig((prev) => ({ ...prev, tokenAddress: address }))
                 }
-                disabled={isMonitoring}
+                disabled={isMonitoring || isLoading}
               />
 
               <div className="space-y-2">
@@ -1148,7 +1017,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                     onChange={(e) =>
                       setConfig((prev) => ({ ...prev, heliusApiKey: e.target.value }))
                     }
-                    disabled={isMonitoring}
+                    disabled={isMonitoring || isLoading}
                     placeholder={hasStoredHeliusKey ? 'Key stored securely, click to change' : 'Enter your Helius API key to use your own quota...'}
                     className="terminal-input w-full py-3 bg-terminal-bg/50 focus:bg-terminal-bg transition-all border-terminal-border focus:border-terminal-success/50 focus:ring-1 focus:ring-terminal-success/50"
                     autoComplete="off"
@@ -1164,7 +1033,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                   <button
                     type="button"
                     onClick={toggleShowApiKey}
-                    disabled={isMonitoring}
+                    disabled={isMonitoring || isLoading}
                     className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap flex items-center gap-2"
                     title={showApiKey ? 'Hide API key' : 'Show API key'}
                   >
@@ -1198,7 +1067,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                 onModeChange={(mode) =>
                   setConfig((prev) => ({ ...prev, mode }))
                 }
-                disabled={isMonitoring}
+                disabled={isMonitoring || isLoading}
               />
 
               {error && (
@@ -1253,6 +1122,12 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6 pb-24">
+            {connectionStatus === 'polling' && (
+              <p role="status" className="terminal-panel p-3 text-sm text-terminal-warning">
+                Subscription unavailable. Checking the latest 100 Helius transactions every 10 seconds.
+                Busy periods may have gaps. Restart monitoring to retry the subscription.
+              </p>
+            )}
             <TransactionFeed
               transactions={transactions}
               onLoadMore={loadMore}
@@ -1280,122 +1155,15 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               stats={stats}
               rateLimit={rateLimit}
               lastUpdatedAt={lastUpdatedAt}
-              mode={config.mode}
+              mode={connectionStatus === 'polling' ? 'polling' : config.mode}
             />
           </div>
         </div>
 
-        {/* Footer */}
-        <footer className="mt-16 pt-8 border-t border-terminal-border/50">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-              {/* Contribute */}
-              <div>
-                <h3 className="text-terminal-text font-semibold mb-4 text-sm uppercase tracking-wider">Contribute</h3>
-                <div className="space-y-2">
-                  <a
-                    href="https://github.com/devcodex2025/token-monitor-2"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-terminal-muted hover:text-terminal-success transition-colors text-sm"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                    </svg>
-                    GitHub Repository
-                  </a>
-                </div>
-              </div>
 
-              {/* Support project on */}
-              <div>
-                <h3 className="text-terminal-text font-semibold mb-4 text-sm uppercase tracking-wider">Support project on</h3>
-                <div className="space-y-2">
-                  <a
-                    href="https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-terminal-muted hover:text-terminal-success transition-colors text-sm"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                    Jupiter Aggregator
-                  </a>
-                  <a
-                    href="https://photon-sol.tinyastro.io/en/lp/AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-terminal-muted hover:text-terminal-success transition-colors text-sm"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    Photon SOL
-                  </a>
-                  <a
-                    href="https://axiom.trade/t/AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-terminal-muted hover:text-terminal-success transition-colors text-sm"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                    Axiom Trade
-                  </a>
-                  <a
-                    href="https://bags.fm/app-links"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-terminal-muted hover:text-terminal-success transition-colors text-sm"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                    </svg>
-                    Bags Mobile
-                  </a>
-                </div>
-              </div>
-
-              {/* Token Monitor ($TMR) */}
-              <div>
-                <h3 className="text-terminal-text font-semibold mb-4 text-sm uppercase tracking-wider">Token Monitor ($TMR)</h3>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value="AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS"
-                      readOnly
-                      className="terminal-input flex-1 py-2 bg-terminal-bg/50 text-xs font-mono"
-                    />
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText('AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS');
-                      }}
-                      className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap flex items-center gap-2"
-                      title="Copy address"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                      </svg>
-                      Copy
-                    </button>
-                  </div>
-                  <p className="text-terminal-muted text-xs">
-                    Support Token Monitor development by purchasing $TMR tokens
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="text-center text-terminal-muted text-xs pt-8">
-              <p>© 2024 Token Monitor. Real-time Solana transaction tracking.</p>
-            </div>
-          </div>
-        </footer>
       </div>
-      <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
+
     </main>
+    </DashboardShell>
   );
 }

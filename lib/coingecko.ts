@@ -259,36 +259,38 @@ export async function fetchSolanaPoolOhlcvHour(
   poolAddress: string,
   limit = 12,
   aggregate = 1,
-  bypassCache = false
-): Promise<CgOhlcvResponse> {
+  bypassCache = false,
+  token = 'base'
+): Promise<CgOhlcvResponse & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
-  const url = `${cfg.onchainBaseUrl}/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/hour?aggregate=${aggregate}&limit=${limit}`;
-  const { data } = await fetchJsonWithCache<CgOhlcvResponse>(
-    `cg:${cfg.dataSource}:ohlcv:${poolAddress}:${aggregate}:${limit}`,
+  const url = `${cfg.onchainBaseUrl}/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/hour?aggregate=${aggregate}&limit=${limit}&token=${encodeURIComponent(token)}&currency=usd`;
+  const { data, fetchedAt } = await fetchJsonWithCache<CgOhlcvResponse>(
+    `cg:${cfg.dataSource}:ohlcv:${poolAddress}:${aggregate}:${limit}:${token}`,
     url,
     cfg.headers,
     RADAR_CACHE_TTL_MS,
     bypassCache
   );
-  return data;
+  return { ...data, fetchedAt };
 }
 
 export async function fetchSolanaPoolOhlcvDay(
   poolAddress: string,
   limit = 30,
   aggregate = 1,
-  bypassCache = false
-): Promise<CgOhlcvResponse> {
+  bypassCache = false,
+  token = 'base'
+): Promise<CgOhlcvResponse & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
-  const url = `${cfg.onchainBaseUrl}/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/day?aggregate=${aggregate}&limit=${limit}`;
-  const { data } = await fetchJsonWithCache<CgOhlcvResponse>(
-    `cg:${cfg.dataSource}:ohlcv_day:${poolAddress}:${aggregate}:${limit}`,
+  const url = `${cfg.onchainBaseUrl}/networks/solana/pools/${encodeURIComponent(poolAddress)}/ohlcv/day?aggregate=${aggregate}&limit=${limit}&token=${encodeURIComponent(token)}&currency=usd`;
+  const { data, fetchedAt } = await fetchJsonWithCache<CgOhlcvResponse>(
+    `cg:${cfg.dataSource}:ohlcv_day:${poolAddress}:${aggregate}:${limit}:${token}`,
     url,
     cfg.headers,
     RADAR_CACHE_TTL_MS,
     bypassCache
   );
-  return data;
+  return { ...data, fetchedAt };
 }
 
 export async function fetchSolanaTokensMulti(
@@ -323,7 +325,7 @@ export async function fetchSolanaTokensMulti(
 
     fetchedAt = fetchedAt === null ? chunkFetchedAt : Math.min(fetchedAt, chunkFetchedAt);
     if (Array.isArray(data?.data)) {
-      try { recordTokenObservations(data.data, cfg.dataSource, chunkFetchedAt); }
+      try { await recordTokenObservations(data.data, cfg.dataSource, chunkFetchedAt); }
       catch (error) { console.warn('Unable to persist token observations:', safeErrorDetails(error)); }
       allTokens.push(...data.data);
     }
@@ -492,4 +494,22 @@ export async function fetchSolanaWalletPnlWithMeta(
 
 export async function fetchSolanaWalletPnl(walletAddress: string, bypassCache = false): Promise<{ data: unknown }> {
   return (await fetchSolanaWalletPnlWithMeta(walletAddress, bypassCache)).data;
+}
+
+export async function marketOverview() {
+  const { mainBaseUrl, headers } = resolveCoinGeckoConfig();
+  const url = mainBaseUrl + '/coins/markets?vs_currency=usd&ids=solana,bitcoin,ethereum&sparkline=true';
+  const { data } = await fetchJsonWithCache<{
+    id: string; symbol: string; image: string; current_price: number;
+    last_updated: string; price_change_percentage_24h: number | null;
+    sparkline_in_7d?: { price?: number[] };
+  }[]>('home:markets:usd', url, headers, RADAR_CACHE_TTL_MS);
+  return data.filter(row => ['solana', 'bitcoin', 'ethereum'].includes(row.id) &&
+    Number.isFinite(row.current_price) && Number.isFinite(Date.parse(row.last_updated)))
+    .map(row => ({
+      symbol: row.symbol.toUpperCase(), price: row.current_price, updated: row.last_updated,
+      change: Number.isFinite(row.price_change_percentage_24h) ? row.price_change_percentage_24h : null,
+      image: row.image?.startsWith('https://coin-images.coingecko.com/') ? row.image : null,
+      points: row.sparkline_in_7d?.price?.filter(Number.isFinite) ?? [],
+    }));
 }

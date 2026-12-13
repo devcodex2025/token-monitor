@@ -5,7 +5,7 @@ import {
   fetchSolanaTokensMulti,
   resolveCoinGeckoConfig,
 } from '@/lib/coingecko';
-import { upsertStock } from '@/lib/stocksDb';
+import { upsertStocks } from '@/lib/stocksDb';
 import type { CgPoolResource } from '@/types/coingecko';
 import type {
   StockCategory,
@@ -350,10 +350,10 @@ async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryR
       lastObservedAt: market === undefined ? null : marketResult.fetchedAt,
       marketSource: market === undefined ? null : marketResult.dataSource,
     };
-    upsertStock(asset);
     assets.push(asset);
   }
 
+  await upsertStocks(assets);
   const coverageLimitations = [
     ...(marketUnavailable ? ['CoinGecko/GeckoTerminal market enrichment failed; prices and market metrics are unavailable.'] : []),
     officialRegistry.complete

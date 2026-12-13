@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const challenge = createWalletNonce(address);
+    const challenge = await createWalletNonce(address);
     return NextResponse.json({
       nonce: challenge.nonce,
       message: challenge.message,

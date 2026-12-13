@@ -9,6 +9,7 @@ import SignInModal from '@/components/SignInModal';
 export default function PortfoliosPage() {
   const { status } = useSession();
   const [signInOpen, setSignInOpen] = useState(false);
+  const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
   const [portfolios, setPortfolios] = useState<Array<{
     id: string;
     portfolioType: 'stocks' | 'crypto';
@@ -17,12 +18,17 @@ export default function PortfoliosPage() {
 
   useEffect(() => {
     if (status !== 'authenticated') return;
-    fetch('/api/demo-portfolios', { cache: 'no-store' })
+    const controller = new AbortController();
+    setListState('loading');
+    fetch('/api/demo-portfolios', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         const payload = await response.json();
-        if (response.ok) setPortfolios(payload.portfolios || []);
+        if (!response.ok || !Array.isArray(payload.portfolios)) throw new Error();
+        setPortfolios(payload.portfolios);
+        setListState('ready');
       })
-      .catch(() => setPortfolios([]));
+      .catch(() => { if (!controller.signal.aborted) setListState('error'); });
+    return () => controller.abort();
   }, [status]);
 
   return (
@@ -39,7 +45,11 @@ export default function PortfoliosPage() {
             </p>
           </header>
 
-          {status === 'unauthenticated' ? (
+          {status === 'loading' || (status === 'authenticated' && listState === 'loading') ? (
+            <p role="status">Loading demo portfolios…</p>
+          ) : status === 'authenticated' && listState === 'error' ? (
+            <p role="alert">Could not load your portfolios. <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>
+          ) : status === 'unauthenticated' ? (
             <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-8">
               <h2 className="font-semibold text-[#e1bf67]">Authentication required</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[#b2a98f]">
@@ -49,7 +59,7 @@ export default function PortfoliosPage() {
               <button
                 type="button"
                 onClick={() => setSignInOpen(true)}
-                className="mt-4 rounded-md bg-[#1f63d3] px-4 py-2 text-sm font-semibold text-white"
+                className="mt-4 rounded-md bg-[#bc410a] px-4 py-2 text-sm font-semibold text-white"
               >
                 Sign In
               </button>
@@ -76,13 +86,13 @@ export default function PortfoliosPage() {
                   (item) => item.portfolioType === card.type
                 );
                 return (
-                  <article key={card.type} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-5">
+                  <article key={card.type} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-5">
                     <div className="text-xs font-bold uppercase tracking-[0.12em] text-[#e1bf67]">
                       DEMO
                     </div>
                     <h2 className="mt-2 text-lg font-bold text-white">{card.title}</h2>
                     <p className="mt-2 min-h-10 text-sm text-[#8e9db1]">{card.description}</p>
-                    <p className="mt-4 text-xs text-[#718096]">
+                    <p className="mt-4 text-xs text-[#aaa8ac]">
                       Virtual cash:{' '}
                       {portfolio
                         ? `$${(
@@ -95,7 +105,7 @@ export default function PortfoliosPage() {
                     </p>
                     <Link
                       href={card.href}
-                      className="mt-4 inline-block rounded-md bg-[#1f63d3] px-4 py-2 text-xs font-semibold text-white"
+                      className="mt-4 inline-block rounded-md bg-[#bc410a] px-4 py-2 text-xs font-semibold text-white"
                     >
                       Open Portfolio
                     </Link>

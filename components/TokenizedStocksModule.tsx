@@ -121,7 +121,7 @@ export default function TokenizedStocksModule() {
       <div className="mx-auto max-w-[1500px] space-y-5">
         <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#59a7ff]">
+            <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">
               Tokenized Stocks
             </p>
             <h1 className="mt-1 text-2xl font-bold text-white">Market Overview</h1>
@@ -131,10 +131,10 @@ export default function TokenizedStocksModule() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Link href="/stocks/new" className="rounded-md border border-[#243751] px-3 py-2 text-xs text-[#aab8ca] hover:text-white">
+            <Link href="/stocks/new" className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#c6c1be] hover:text-white">
               New Listings
             </Link>
-            <Link href="/stocks/analytics" className="rounded-md border border-[#243751] px-3 py-2 text-xs text-[#aab8ca] hover:text-white">
+            <Link href="/stocks/analytics" className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#c6c1be] hover:text-white">
               Analytics
             </Link>
           </div>
@@ -157,58 +157,58 @@ export default function TokenizedStocksModule() {
             ['New 24H', overview?.totals.new24h ?? 'N/A'],
             ['New 7D', overview?.totals.new7d ?? 'N/A'],
           ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
-              <div className="text-[10px] uppercase tracking-wide text-[#718096]">{label}</div>
+            <div key={String(label)} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
+              <div className="text-[10px] uppercase tracking-wide text-[#aaa8ac]">{label}</div>
               <div className="mt-2 text-lg font-semibold text-white">{value}</div>
             </div>
           ))}
         </section>
 
-        <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
-          <div className="flex items-center justify-between border-b border-[#1b2b3f] px-4 py-3">
+        <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+          <div className="flex items-center justify-between border-b border-[#2c2b2d] px-4 py-3">
             <div>
               <h2 className="text-sm font-semibold text-white">Top 10 by Market Capitalization</h2>
-              <p className="mt-1 text-[11px] text-[#718096]">Verified Solana tokenized assets with source-reported market data</p>
+              <p className="mt-1 text-[11px] text-[#aaa8ac]">Verified Solana tokenized assets with source-reported market data</p>
             </div>
-            <Link href="/stocks/analytics" className="text-xs text-[#69aefa] hover:text-[#91c3ff]">
+            <Link href="/stocks/analytics" className="text-xs text-[#ff984f] hover:text-[#91c3ff]">
               Full analytics
             </Link>
           </div>
           {loading ? (
-            <div className="p-8 text-center text-xs text-[#718096]">Loading market rankings…</div>
+            <div className="p-8 text-center text-xs text-[#aaa8ac]">Loading market rankings…</div>
           ) : topAssets.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#718096]">No complete market-cap rankings are currently available.</div>
+            <div className="p-8 text-center text-xs text-[#aaa8ac]">No complete market-cap rankings are currently available.</div>
           ) : (
             <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
               {topAssets.map((asset, index) => (
                 <Link
                   key={asset.mintAddress}
                   href={`/stocks/${asset.mintAddress}`}
-                  className="group rounded-lg border border-[#1b2b3f] bg-[#0b1320] p-3 transition hover:border-[#2c74bd] hover:bg-[#111e30]"
+                  className="group rounded-lg border border-[#2c2b2d] bg-[#0b1320] p-3 transition hover:border-[#ba5725] hover:bg-[#111e30]"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#26364b] bg-[#101827] text-[10px] font-bold text-[#75baff]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#26364b] bg-[#161618] text-[10px] font-bold text-[#ff985a]">
                       {index + 1}
                     </span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={asset.logoUrl || ''}
                       alt=""
-                      className="h-10 w-10 rounded-full border border-[#26364b] bg-[#101827] object-cover"
+                      className="h-10 w-10 rounded-full border border-[#26364b] bg-[#161618] object-cover"
                       onError={(event) => {
                         event.currentTarget.src =
                           `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
                       }}
                     />
                   </div>
-                  <div className="mt-3 truncate text-sm font-semibold text-white group-hover:text-[#75baff]">
+                  <div className="mt-3 truncate text-sm font-semibold text-white group-hover:text-[#ff985a]">
                     {asset.companyName}
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-mono text-[#69aefa]">{asset.tokenTicker}</span>
+                    <span className="font-mono text-[#ff984f]">{asset.tokenTicker}</span>
                     <span className="font-mono text-white">{formatUsd(asset.marketCapUsd)}</span>
                   </div>
-                  <div className="mt-2 text-[10px] text-[#718096]">
+                  <div className="mt-2 text-[10px] text-[#aaa8ac]">
                     Volume {formatUsd(asset.volume24hUsd)}
                   </div>
                 </Link>
@@ -233,18 +233,18 @@ export default function TokenizedStocksModule() {
           ) : null}
         </section>
 
-        <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
-          <div className="grid gap-3 border-b border-[#1b2b3f] p-3 md:grid-cols-[1fr_180px_180px]">
+        <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+          <div className="grid gap-3 border-b border-[#2c2b2d] p-3 md:grid-cols-[1fr_180px_180px]">
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search company, ticker, or mint..."
-              className="h-10 rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
+              className="h-10 rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
             />
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value)}
-              className="h-10 rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
+              className="h-10 rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
             >
               <option value="">All categories</option>
               <option value="Tokenized stock">Stocks</option>
@@ -254,7 +254,7 @@ export default function TokenizedStocksModule() {
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value)}
-              className="h-10 rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
+              className="h-10 rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
             >
               <option value="market_cap">Market cap</option>
               <option value="volume">24H volume</option>
@@ -265,15 +265,15 @@ export default function TokenizedStocksModule() {
           </div>
 
           {loading ? (
-            <div className="p-10 text-center text-sm text-[#718096]">Loading verified registry…</div>
+            <div className="p-10 text-center text-sm text-[#aaa8ac]">Loading verified registry…</div>
           ) : assets.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#718096]">
+            <div className="p-10 text-center text-sm text-[#aaa8ac]">
               No verified assets match this view.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1180px] text-left text-xs">
-                <thead className="border-b border-[#1b2b3f] text-[10px] uppercase text-[#718096]">
+                <thead className="border-b border-[#2c2b2d] text-[10px] uppercase text-[#aaa8ac]">
                   <tr>
                     <th className="p-3">Asset</th>
                     <th className="p-3">Underlying / token</th>
@@ -290,14 +290,14 @@ export default function TokenizedStocksModule() {
                 </thead>
                 <tbody>
                   {assets.map((asset) => (
-                    <tr key={asset.mintAddress} className="border-b border-[#1b2b3f]/60 hover:bg-[#111e30]">
+                    <tr key={asset.mintAddress} className="border-b border-[#2c2b2d]/60 hover:bg-[#111e30]">
                       <td className="p-3">
-                        <Link href={`/stocks/${asset.mintAddress}`} className="flex items-center gap-2 text-white hover:text-[#75baff]">
+                        <Link href={`/stocks/${asset.mintAddress}`} className="flex items-center gap-2 text-white hover:text-[#ff985a]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={asset.logoUrl || ''}
                             alt=""
-                            className="h-8 w-8 rounded-full border border-[#26364b] bg-[#0a101a] object-cover"
+                            className="h-8 w-8 rounded-full border border-[#26364b] bg-[#101012] object-cover"
                             onError={(event) => {
                               event.currentTarget.src =
                                 `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
@@ -305,25 +305,25 @@ export default function TokenizedStocksModule() {
                           />
                           <span>
                             <span className="block font-semibold">{asset.companyName}</span>
-                            <span className="mt-0.5 block text-[10px] text-[#718096]">{asset.category}</span>
+                            <span className="mt-0.5 block text-[10px] text-[#aaa8ac]">{asset.category}</span>
                           </span>
                         </Link>
                       </td>
                       <td className="p-3">
-                        <div className="font-mono text-[#aab8ca]">{asset.underlyingTicker}</div>
-                        <div className="mt-1 text-[#59a7ff]">{asset.tokenTicker}</div>
+                        <div className="font-mono text-[#c6c1be]">{asset.underlyingTicker}</div>
+                        <div className="mt-1 text-[#ff883c]">{asset.tokenTicker}</div>
                       </td>
-                      <td className="p-3 text-[#aab8ca]">{asset.issuer.name}</td>
+                      <td className="p-3 text-[#c6c1be]">{asset.issuer.name}</td>
                       <td className="p-3 text-right font-mono text-white">{formatUsd(asset.tokenPriceUsd)}</td>
-                      <td className="p-3 text-right text-[#718096]">N/A</td>
+                      <td className="p-3 text-right text-[#aaa8ac]">N/A</td>
                       <td className={`p-3 text-right font-mono ${(asset.change24hPct || 0) >= 0 ? 'text-[#63d7a0]' : 'text-[#f28f8f]'}`}>
                         {formatPct(asset.change24hPct)}
                       </td>
-                      <td className="p-3 text-right text-[#aab8ca]">{formatUsd(asset.marketCapUsd)}</td>
-                      <td className="p-3 text-right text-[#aab8ca]">{formatUsd(asset.volume24hUsd)}</td>
-                      <td className="p-3 text-right text-[#aab8ca]">{formatUsd(asset.liquidityUsd)}</td>
+                      <td className="p-3 text-right text-[#c6c1be]">{formatUsd(asset.marketCapUsd)}</td>
+                      <td className="p-3 text-right text-[#c6c1be]">{formatUsd(asset.volume24hUsd)}</td>
+                      <td className="p-3 text-right text-[#c6c1be]">{formatUsd(asset.liquidityUsd)}</td>
                       <td className="p-3">
-                        <a href={asset.solscanUrl} target="_blank" rel="noreferrer" className="font-mono text-[#69aefa]">
+                        <a href={asset.solscanUrl} target="_blank" rel="noreferrer" className="font-mono text-[#ff984f]">
                           {shortenAddress(asset.mintAddress)}
                         </a>
                       </td>
@@ -346,7 +346,7 @@ export default function TokenizedStocksModule() {
               </table>
             </div>
           )}
-          <div className="border-t border-[#1b2b3f] px-4 py-3 text-xs text-[#718096]">
+          <div className="border-t border-[#2c2b2d] px-4 py-3 text-xs text-[#aaa8ac]">
             Showing {filteredCount} verified token
           </div>
         </section>

@@ -41,6 +41,8 @@ assert.equal((await guest.json('/api/demo-portfolios/process-orders', 'POST')).s
 const alice = new Client(); const bob = new Client();
 await alice.signWallet(); await bob.signWallet();
 const entry = { assetId: 'mint-a', note: 'private note', addedAt: new Date().toISOString() };
+assert.equal((await alice.json('/api/watchlist', 'POST', { expectedUserId: 'changed-account', items: [entry] })).status, 409);
+assert.deepEqual((await alice.json('/api/watchlist')).payload.items, []);
 assert.equal((await alice.json('/api/watchlist', 'POST', { items: [entry] })).status, 200);
 assert.equal((await alice.json('/api/watchlist')).payload.items.length, 1);
 assert.deepEqual((await bob.json('/api/watchlist')).payload.items, []);
@@ -55,6 +57,11 @@ assert.equal((await alice.json(`/api/demo-portfolios/${id}/orders`, 'POST', { si
 assert.equal((await alice.json(`/api/demo-portfolios/${id}/history`)).status, 200);
 assert.equal((await alice.request(`/api/demo-portfolios/${id}/export`)).status, 200);
 assert.equal((await alice.json(`/api/demo-portfolios/${id}/reset`, 'POST', { startingCapitalUsd: '500' })).status, 200);
+const resets = await Promise.all(Array.from({ length: 4 }, () =>
+  alice.json(`/api/demo-portfolios/${id}/reset`, 'POST', { startingCapitalUsd: '500' })));
+assert.ok(resets.some(r => r.status === 200));
+assert.ok(resets.every(r => r.status === 200 || r.status === 409));
+console.log('Concurrent portfolio reset statuses', resets.map(r => r.status));
 if (process.env.TEST_LIVE_QUOTES === '1') {
   const mint = 'So11111111111111111111111111111111111111112';
   const quote = await alice.json(`/api/demo-portfolios/${id}/quote`, 'POST', { assetMint: mint });
@@ -91,6 +98,52 @@ if (process.env.TEST_LIVE_QUOTES === '1') {
   assert.equal((await alice.json(`/api/demo-portfolios/${id}/analytics`)).status, 200);
   const csv = await (await alice.request(`/api/demo-portfolios/${id}/export`)).text();
   assert.match(csv, /http-buy|SOL|Solana/);
+  const submit = (params: object) => alice.json(`/api/demo-portfolios/${id}/orders`, 'POST', { assetMint: mint, ...params });
+  assert.equal((await submit({side:'buy',quantity:'0.1',orderType:'market',idempotencyKey:'buy-for-exits'})).status,200);
+  for (const [orderType, stopPriceUsd] of [['stop_loss','100000'], ['take_profit','0.001']]) {
+    const exit = await submit({orderType,side:'sell',quantity:'0.05',stopPriceUsd,idempotencyKey:orderType});
+    assert.equal(exit.status,201);
+  }
+  assert.equal((await bob.json('/api/demo-portfolios/process-orders','POST')).payload.processed,0);
+  assert.equal((await alice.json('/api/demo-portfolios/process-orders','POST')).status,200);
+  const fills = await alice.json(`/api/demo-portfolios/${id}/orders?status=filled`);
+  assert.deepEqual(fills.payload.orders.map((row: {orderType:string})=>row.orderType).sort(),['stop_loss','take_profit']);
+  const assets = await alice.json('/api/stocks?sort=liquidity&limit=10');
+  const stock = assets.payload.data?.find((asset: {tokenPriceUsd:number})=>asset.tokenPriceUsd>1);
+  assert.ok(stock, 'Expected a priced, verified stock');
+  const metrics = (await alice.json(`/api/demo-portfolios/${id}/analytics`)).payload;
+  assert.equal(metrics.completedTradeCount, 4);
+  assert.equal(metrics.activePositionCount, 0);
+  assert.ok(metrics.bestTradeCents !== null && metrics.worstTradeCents !== null);
+  assert.equal(BigInt(metrics.cashBalanceCents) - BigInt(metrics.initialCapitalCents), BigInt(metrics.realizedPnlCents));
+  assert.equal(metrics.maximumDrawdownPct, null);
+  assert.equal(metrics.volatilityPct, null);
+  const stored = (await alice.json(`/api/demo-portfolios/${id}/history`)).payload.snapshots;
+  assert.equal(stored[0].portfolioValueCents,metrics.portfolioValueCents);
+  const alert = await guest.json('/api/stocks/alerts','POST',{mintAddress:mint,alertType:'price_above',thresholdValue:0.001,cooldownMinutes:60});
+  assert.equal(alert.status,200);
+  const check = await guest.json('/api/stocks/alerts/evaluate','POST');
+  assert.equal(check.status,200);
+  assert.equal(check.payload.events.length,1);
+  assert.equal((await guest.json('/api/stocks/alerts/evaluate','POST')).payload.created,0);
+  assert.equal((await guest.json('/api/stocks/watchlist','POST',{mintAddress:stock.mintAddress,name:stock.companyName})).status,200);
+  await guest.signWallet();
+  assert.equal((await guest.json('/api/stocks/watchlist')).payload.items.length,1);
+  assert.equal((await guest.json('/api/stocks/alerts')).payload.events.length,1);
+  assert.equal((await bob.json('/api/stocks/alerts','DELETE',{id:alert.payload.id})).payload.removed,false);
+  assert.equal((await guest.json('/api/stocks/alerts','DELETE',{id:alert.payload.id})).payload.removed,true);
+  assert.equal((await guest.json('/api/stocks/watchlist','DELETE',{mintAddress:stock.mintAddress})).payload.removed,true);
+  console.log('Live valuations, alert event, cooldown, stock watchlist migration and ownership checks passed');
+  const stockPortfolio = await alice.json('/api/demo-portfolios','POST',{portfolioType:'stocks',startingCapitalUsd:'100000'});
+  const stockId = stockPortfolio.payload.portfolio.id;
+  const stockOrder = {assetMint:stock.mintAddress,orderType:'market',quantity:'0.1'};
+  assert.equal((await submit({...stockOrder,side:'buy',idempotencyKey:'wrong-class'})).status,400);
+  for (const side of ['buy','sell']) {
+    const trade = await alice.json(`/api/demo-portfolios/${stockId}/orders`,'POST',{...stockOrder,side,idempotencyKey:'stock-'+side});
+    assert.equal(trade.status,200,trade.payload.error);
+  }
+  assert.equal((await alice.json(`/api/demo-portfolios/${stockId}/trades`)).payload.trades.length,2);
+  console.log('Live stock buy/sell, cross-class exclusion and pending stop-loss/take-profit execution checks passed');
   console.log('Live CoinGecko demo buy, sell, idempotency, pending order, cancellation, analytics and export checks passed');
 }
 console.log('HTTP wallet sign-in, session ownership, favorites, portfolio creation, reset, history and export checks passed');

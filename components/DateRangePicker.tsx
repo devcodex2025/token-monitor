@@ -35,7 +35,7 @@ export default function DateRangePicker({
             )}
             <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${mode === 'live' ? 'bg-terminal-success' : 'bg-terminal-muted'}`}></span>
           </span>
-          Live Feed
+          Auto refresh
         </button>
         
         <button

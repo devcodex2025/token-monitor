@@ -1,0 +1,13 @@
+.env*
+env/
+data/
+*.sqlite*
+*.pem
+*.tsbuildinfo
+client_secret*.json
+tests/
+test-transactions/
+docs/
+instructions/
+scripts/
+supabase/

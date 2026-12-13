@@ -9,14 +9,14 @@ module.exports = {
     extend: {
       colors: {
         terminal: {
-          bg: '#0a0e17',
-          panel: '#121826',
-          border: '#1e293b',
-          text: '#e2e8f0',
-          success: '#10b981',
+          bg: '#0b0b0d',
+          panel: '#161618',
+          border: '#2c2b2d',
+          text: '#fffaf6',
+          success: '#63df9c',
           danger: '#ef4444',
           warning: '#f59e0b',
-          muted: '#64748b',
+          muted: '#aaa8ac',
         },
       },
       animation: {

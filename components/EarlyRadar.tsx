@@ -146,7 +146,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
     : [];
 
   const showingFallbackCandidates =
-    Boolean(data) && !showAllCandidates && (data?.signals.length ?? 0) === 0;
+    Boolean(data?.candidates.length) && !showAllCandidates && (data?.signals.length ?? 0) === 0;
 
   return (
     <div className="terminal-panel overflow-hidden flex flex-col">
@@ -239,10 +239,11 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
         )}
 
         {error && (
-          <div className="p-4 rounded-md bg-terminal-danger/10 border border-terminal-danger/30 text-sm text-terminal-danger flex items-center justify-between gap-3">
+          <div role="alert" className="p-4 rounded-md bg-terminal-danger/10 border border-terminal-danger/30 text-sm text-terminal-danger flex items-center justify-between gap-3">
             <span>{error}</span>
             <button
               type="button"
+              disabled={isLoading}
               onClick={() => loadRadar(true)}
               className="px-3 py-1 rounded bg-terminal-danger/20 hover:bg-terminal-danger/30 text-xs font-semibold"
             >

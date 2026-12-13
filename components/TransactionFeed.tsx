@@ -14,7 +14,7 @@ interface TransactionFeedProps {
   transactions: Transaction[];
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
-  status?: 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
+  status?: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'polling';
   hasMore?: boolean;
   scannedCount?: number;
   
@@ -116,6 +116,8 @@ export default function TransactionFeed({
       message = 'Connecting...';
     } else if (status === 'connected') {
       message = 'Connection established, waiting for transactions';
+    } else if (status === 'polling') {
+      message = 'Checking recent history for matching transactions';
     } else if (status === 'reconnecting') {
       message = 'Reconnecting, connection lost';
     }
@@ -124,7 +126,7 @@ export default function TransactionFeed({
       <div className="terminal-panel p-8 text-center">
         <div className="text-terminal-muted">
           <div className="text-4xl mb-3">📊</div>
-          <p className="text-lg">Instant Solana activity, ready on start</p>
+          <p className="text-lg">Solana activity</p>
           <p className="text-sm mt-2">{message}</p>
         </div>
       </div>

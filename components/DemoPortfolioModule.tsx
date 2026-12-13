@@ -82,6 +82,27 @@ export default function DemoPortfolioModule({
   const [submitting, setSubmitting] = useState(false);
   const [startingCapital, setStartingCapital] = useState('100000');
 
+  const [revision, setRevision] = useState(0);
+  const [needsCreation, setNeedsCreation] = useState(false);
+
+  async function createPortfolio() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await fetch('/api/demo-portfolios', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ portfolioType: type, startingCapitalUsd: startingCapital }),
+      });
+      if (!result.ok) throw new Error((await result.json()).error || 'Unable to create portfolio');
+      setRevision(value => value + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to create portfolio');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   useEffect(() => {
     if (status === 'unauthenticated') {
       setLoading(false);
@@ -91,6 +112,7 @@ export default function DemoPortfolioModule({
 
     const load = async () => {
       setLoading(true);
+      setNeedsCreation(false);
       setError(null);
       try {
         const listResponse = await fetch('/api/demo-portfolios', {
@@ -103,26 +125,13 @@ export default function DemoPortfolioModule({
         }
         const listPayload = await listResponse.json();
         if (!listResponse.ok) throw new Error(listPayload.error || 'Unable to load portfolios');
-        let nextPortfolio = (listPayload.portfolios || []).find(
+        const nextPortfolio = (listPayload.portfolios || []).find(
           (item: Portfolio) => item.portfolioType === type
         ) as Portfolio | undefined;
         if (!nextPortfolio) {
-          const createResponse = await fetch('/api/demo-portfolios', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              portfolioType: type,
-              startingCapitalUsd: startingCapital,
-            }),
-          });
-          const createPayload = await createResponse.json();
-          if (!createResponse.ok) {
-            throw new Error(createPayload.error || 'Unable to create portfolio');
-          }
-          nextPortfolio = createPayload.portfolio;
-        }
-        if (!nextPortfolio) {
-          throw new Error('Unable to initialize demo portfolio');
+          setNeedsCreation(true);
+          setPortfolio(null);
+          return;
         }
         setPortfolio(nextPortfolio);
 
@@ -159,34 +168,15 @@ export default function DemoPortfolioModule({
           setError('Some portfolio data could not be loaded. Retry by refreshing the page.');
         }
 
-        if (type === 'stocks') {
-          const assetResponse = await fetch('/api/stocks?limit=100', {
-            cache: 'no-store',
-          });
-          const assetPayload = await assetResponse.json();
-          if (assetResponse.ok) {
-            setAssets(
-              (assetPayload.data || []).map((asset: {
-                mintAddress: string;
-                companyName: string;
-                tokenTicker: string;
-                issuer?: { name?: string };
-              }) => ({
-                mintAddress: asset.mintAddress,
-                name: asset.companyName,
-                symbol: asset.tokenTicker,
-                issuer: asset.issuer?.name || null,
-                source: 'Verified Tokenized Stocks',
-              }))
-            );
-          }
-        } else {
+        if (type === 'crypto') {
           const assetResponse = await fetch(
-            '/api/analytics/discovery?refresh=1&minLiquidity=5000',
+            '/api/analytics/discovery?minLiquidity=5000',
             { cache: 'no-store' }
           );
           const assetPayload = await assetResponse.json();
-          if (assetResponse.ok) {
+          if (!assetResponse.ok) {
+            setError(assetPayload.error || 'Discovery unavailable. Enter a token mint manually.');
+          } else {
             setAssets(
               (assetPayload.candidates || assetPayload.signals || [])
                 .slice(0, 100)
@@ -211,10 +201,10 @@ export default function DemoPortfolioModule({
       }
     };
     void load();
-  }, [status, type, startingCapital]);
+  }, [status, type, revision]);
 
   useEffect(() => {
-    if (status !== 'authenticated' || type !== 'stocks') return;
+    if (status !== 'authenticated' || type !== 'stocks' || !portfolio) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/stocks?limit=100&q=${encodeURIComponent(assetSearch)}`, { cache: 'no-store', signal: controller.signal })
@@ -223,10 +213,10 @@ export default function DemoPortfolioModule({
         }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to search stocks'); });
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [assetSearch, status, type]);
+  }, [assetSearch, status, type, portfolio]);
 
   useEffect(() => {
-    setQuote(null); setQuoteError(null);
+    setQuote(null); setQuoteError(null); setQuoteLoading(false);
     if (!portfolio || !selectedMint) return;
     const controller = new AbortController();
     setQuoteLoading(true);
@@ -332,7 +322,7 @@ export default function DemoPortfolioModule({
   if (status === 'loading' || loading) {
     return (
       <main className="min-h-screen p-4 md:p-6">
-        <div className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-10 text-center text-sm text-[#718096]">
+        <div className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-10 text-center text-sm text-[#aaa8ac]">
           Loading authenticated demo portfolio…
         </div>
       </main>
@@ -356,7 +346,7 @@ export default function DemoPortfolioModule({
             <button
               type="button"
               onClick={() => setSignInOpen(true)}
-              className="mt-5 rounded-md bg-[#1f63d3] px-4 py-2 text-sm font-semibold text-white"
+              className="mt-5 rounded-md bg-[#bc410a] px-4 py-2 text-sm font-semibold text-white"
             >
               Sign In
             </button>
@@ -364,6 +354,42 @@ export default function DemoPortfolioModule({
         </main>
         <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
       </>
+    );
+  }
+
+  const capitalSelector = (
+              <select id="capital"
+                value={startingCapital}
+                onChange={(event) => setStartingCapital(event.target.value)}
+                className="mt-1 h-10 w-full rounded-md border border-[#4a4028] bg-[#101012] px-3 text-sm text-white"
+              >
+                {['1000', '5000', '10000', '25000', '50000', '100000', '1000000'].map(
+                  (value) => (
+                    <option key={value} value={value}>
+                      ${Number(value).toLocaleString()}
+                    </option>
+                  )
+                )}
+              </select>
+  );
+
+  if (!portfolio) {
+    return (
+      <main className="mx-auto max-w-lg p-6">
+        <section className="space-y-4 rounded-lg border border-[#503f20] bg-[#18150e] p-6">
+          <p className="text-xs font-bold text-[#e1bf67]">DEMO / PAPER TRADING</p>
+          <h1 className="text-xl font-bold text-white">{type === 'stocks' ? 'Stock' : 'Crypto'} Demo Portfolio</h1>
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+          {needsCreation ? <>
+            <p className="text-sm text-[#b2a98f]">Choose a simulated balance. No real funds or blockchain transactions are used.</p>
+            <label htmlFor="capital" className="block text-sm text-white">Starting virtual capital (USD)</label>
+            {capitalSelector}
+            <button disabled={submitting} onClick={createPortfolio} className="terminal-button-primary w-full py-3">
+              {submitting ? 'Creating…' : 'Create demo portfolio'}
+            </button>
+          </> : <button onClick={() => setRevision(value => value + 1)} className="terminal-button-secondary p-3">Retry</button>}
+        </section>
+      </main>
     );
   }
 
@@ -390,19 +416,19 @@ export default function DemoPortfolioModule({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/portfolios" className="rounded-md border border-[#243751] px-3 py-2 text-xs text-[#aab8ca]">
+            <Link href="/portfolios" className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#c6c1be]">
               Overview
             </Link>
-            <Link href={`/portfolios/${type}/history`} className="rounded-md border border-[#243751] px-3 py-2 text-xs text-[#aab8ca]">
+            <Link href={`/portfolios/${type}/history`} className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#c6c1be]">
               History
             </Link>
-            <Link href={`/portfolios/${type}/analytics`} className="rounded-md border border-[#243751] px-3 py-2 text-xs text-[#aab8ca]">
+            <Link href={`/portfolios/${type}/analytics`} className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#c6c1be]">
               Analytics
             </Link>
             {portfolio && (
               <a
                 href={`/api/demo-portfolios/${portfolio.id}/export`}
-                className="rounded-md border border-[#243751] px-3 py-2 text-xs text-[#69aefa]"
+                className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#ff984f]"
               >
                 Export CSV
               </a>
@@ -427,8 +453,8 @@ export default function DemoPortfolioModule({
             ['Active positions', String(analytics?.activePositionCount ?? positions.length)],
             ['Completed trades', String(analytics?.completedTradeCount ?? 0)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
-              <div className="text-[10px] uppercase text-[#718096]">{label}</div>
+            <div key={label} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
+              <div className="text-[10px] uppercase text-[#aaa8ac]">{label}</div>
               <div className="mt-2 font-mono text-lg font-bold text-white">{value}</div>
             </div>
           ))}
@@ -436,18 +462,18 @@ export default function DemoPortfolioModule({
 
         <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-5">
-            <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
-              <div className="border-b border-[#1b2b3f] px-4 py-3 text-sm font-semibold text-white">
+            <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+              <div className="border-b border-[#2c2b2d] px-4 py-3 text-sm font-semibold text-white">
                 Holdings
               </div>
               {positions.length === 0 ? (
-                <div className="p-10 text-center text-sm text-[#718096]">
+                <div className="p-10 text-center text-sm text-[#aaa8ac]">
                   No positions in this demo portfolio.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[900px] text-left text-xs">
-                    <thead className="border-b border-[#1b2b3f] text-[10px] uppercase text-[#718096]">
+                    <thead className="border-b border-[#2c2b2d] text-[10px] uppercase text-[#aaa8ac]">
                       <tr>
                         <th className="p-3">Asset</th>
                         <th className="p-3 text-right">Quantity</th>
@@ -460,14 +486,14 @@ export default function DemoPortfolioModule({
                     </thead>
                     <tbody>
                       {positions.map((position) => (
-                        <tr key={String(position.id)} className="border-b border-[#1b2b3f]/60">
+                        <tr key={String(position.id)} className="border-b border-[#2c2b2d]/60">
                           <td className="p-3">
                             <div className="font-semibold text-white">{String(position.assetName)}</div>
-                            <div className="mt-1 text-[#718096]">{String(position.assetSymbol)}</div>
+                            <div className="mt-1 text-[#aaa8ac]">{String(position.assetSymbol)}</div>
                           </td>
-                          <td className="p-3 text-right font-mono text-[#aab8ca]">{formatQuantity(String(position.quantityUnits))}</td>
-                          <td className="p-3 text-right text-[#aab8ca]">{typeof position.averageEntryPriceUsd === 'string' ? `$${position.averageEntryPriceUsd}` : cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
-                          <td className="p-3 text-right text-[#aab8ca]">{typeof position.currentPriceUsd === 'string' ? `$${position.currentPriceUsd}` : cents(typeof position.currentPriceCents === 'string' ? position.currentPriceCents : null)}</td>
+                          <td className="p-3 text-right font-mono text-[#c6c1be]">{formatQuantity(String(position.quantityUnits))}</td>
+                          <td className="p-3 text-right text-[#c6c1be]">{typeof position.averageEntryPriceUsd === 'string' ? `$${position.averageEntryPriceUsd}` : cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
+                          <td className="p-3 text-right text-[#c6c1be]">{typeof position.currentPriceUsd === 'string' ? `$${position.currentPriceUsd}` : cents(typeof position.currentPriceCents === 'string' ? position.currentPriceCents : null)}</td>
                           <td className="p-3 text-right text-white">{cents(typeof position.marketValueCents === 'string' ? position.marketValueCents : null)}</td>
                           <td className="p-3 text-right">{cents(typeof position.unrealizedPnlCents === 'string' ? position.unrealizedPnlCents : null)}</td>
                           <td className="p-3 text-right">{position.returnPct === null || position.returnPct === undefined ? 'N/A' : `${Number(position.returnPct).toFixed(2)}%`}</td>
@@ -479,22 +505,22 @@ export default function DemoPortfolioModule({
               )}
             </section>
 
-            <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
-              <div className="border-b border-[#1b2b3f] px-4 py-3 text-sm font-semibold text-white">Pending paper orders</div>
-              {!orders.length ? <p className="p-5 text-sm text-[#9aa6b8]">No pending orders.</p> : <ul className="divide-y divide-[#1b2b3f]">{orders.map((order) => <li key={String(order.id)} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs text-[#aab8ca]"><span>{String(order.assetSymbol)} · {String(order.side)} · {String(order.orderType).replace('_', ' ')} · {formatQuantity(String(order.quantityUnits))} · {typeof order.limitPriceUsd === 'string' ? `$${order.limitPriceUsd}` : typeof order.stopPriceUsd === 'string' ? `$${order.stopPriceUsd}` : 'N/A'}</span><button type="button" disabled={submitting} onClick={() => void cancelOrder(String(order.id))} className="text-[#e47575]">Cancel order</button></li>)}</ul>}
+            <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+              <div className="border-b border-[#2c2b2d] px-4 py-3 text-sm font-semibold text-white">Pending paper orders</div>
+              {!orders.length ? <p className="p-5 text-sm text-[#b9b6b4]">No pending orders.</p> : <ul className="divide-y divide-[#2c2b2d]">{orders.map((order) => <li key={String(order.id)} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs text-[#c6c1be]"><span>{String(order.assetSymbol)} · {String(order.side)} · {String(order.orderType).replace('_', ' ')} · {formatQuantity(String(order.quantityUnits))} · {typeof order.limitPriceUsd === 'string' ? `$${order.limitPriceUsd}` : typeof order.stopPriceUsd === 'string' ? `$${order.stopPriceUsd}` : 'N/A'}</span><button type="button" disabled={submitting} onClick={() => void cancelOrder(String(order.id))} className="text-[#e47575]">Cancel order</button></li>)}</ul>}
             </section>
-            <section className="overflow-hidden rounded-lg border border-[#1b2b3f] bg-[#101827]">
-              <div className="border-b border-[#1b2b3f] px-4 py-3 text-sm font-semibold text-white">
+            <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+              <div className="border-b border-[#2c2b2d] px-4 py-3 text-sm font-semibold text-white">
                 Recent activity
               </div>
               {events.length === 0 ? (
-                <div className="p-8 text-center text-sm text-[#718096]">No portfolio events yet.</div>
+                <div className="p-8 text-center text-sm text-[#aaa8ac]">No portfolio events yet.</div>
               ) : (
-                <div className="divide-y divide-[#1b2b3f]/60">
+                <div className="divide-y divide-[#2c2b2d]/60">
                   {events.slice(0, 10).map((event) => (
                     <div key={String(event.id)} className="px-4 py-3">
                       <div className="text-sm text-white">{String(event.title)}</div>
-                      <div className="mt-1 text-xs text-[#718096]">{String(event.detail || '')}</div>
+                      <div className="mt-1 text-xs text-[#aaa8ac]">{String(event.detail || '')}</div>
                     </div>
                   ))}
                 </div>
@@ -503,9 +529,9 @@ export default function DemoPortfolioModule({
           </div>
 
           <aside className="space-y-5">
-            <section className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
+            <section className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
               <h2 className="font-semibold text-white">Simulated trade</h2>
-              <div className="mt-4 flex rounded-md bg-[#0a101a] p-1">
+              <div className="mt-4 flex rounded-md bg-[#101012] p-1">
                 {(['buy', 'sell'] as const).map((item) => (
                   <button
                     key={item}
@@ -515,7 +541,7 @@ export default function DemoPortfolioModule({
                     className={`flex-1 rounded px-3 py-2 text-xs font-semibold ${
                       side === item
                         ? item === 'buy'
-                          ? 'bg-[#1f63d3] text-white'
+                          ? 'bg-[#bc410a] text-white'
                           : 'bg-[#7c3038] text-white'
                         : 'text-[#91a0b3]'
                     }`}
@@ -524,19 +550,19 @@ export default function DemoPortfolioModule({
                   </button>
                 ))}
               </div>
-              <label className="mt-3 block text-[11px] uppercase text-[#718096]">Order type<select value={orderType} onChange={(event) => { const next = event.target.value as typeof orderType; setOrderType(next); if (next === 'stop_loss' || next === 'take_profit') setSide('sell'); }} className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"><option value="market">Market</option><option value="limit">Limit</option><option value="stop_loss">Stop loss (sell)</option><option value="take_profit">Take profit (sell)</option></select></label>
+              <label className="mt-3 block text-[11px] uppercase text-[#aaa8ac]">Order type<select value={orderType} onChange={(event) => { const next = event.target.value as typeof orderType; setOrderType(next); if (next === 'stop_loss' || next === 'take_profit') setSide('sell'); }} className="mt-1 h-10 w-full rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"><option value="market">Market</option><option value="limit">Limit</option><option value="stop_loss">Stop loss (sell)</option><option value="take_profit">Take profit (sell)</option></select></label>
               <input
                 aria-label="Search asset"
                 value={assetSearch}
                 onChange={(event) => setAssetSearch(event.target.value)}
                 placeholder="Search asset..."
-                className="mt-3 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
+                className="mt-3 h-10 w-full rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
               />
               <select
                 aria-label="Asset"
                 value={selectedMint}
                 onChange={(event) => setSelectedMint(event.target.value)}
-                className="mt-2 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
+                className="mt-2 h-10 w-full rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
               >
                 <option value="">Select asset</option>
                 {filteredAssets.map((asset) => (
@@ -545,23 +571,23 @@ export default function DemoPortfolioModule({
                   </option>
                 ))}
               </select>
-              {type === 'crypto' && <label className="mt-3 block text-[11px] uppercase text-[#718096]">Or enter Solana mint<input value={selectedMint} onChange={(event) => setSelectedMint(event.target.value.trim())} className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-xs text-white" /></label>}
-              <label className="mt-3 block text-[11px] uppercase text-[#718096]" htmlFor="paper-quantity">Fractional quantity</label>
+              {type === 'crypto' && <label className="mt-3 block text-[11px] uppercase text-[#aaa8ac]">Or enter Solana mint<input value={selectedMint} onChange={(event) => setSelectedMint(event.target.value.trim())} className="mt-1 h-10 w-full rounded-md border border-[#353334] bg-[#101012] px-3 text-xs text-white" /></label>}
+              <label className="mt-3 block text-[11px] uppercase text-[#aaa8ac]" htmlFor="paper-quantity">Fractional quantity</label>
               <input
                 id="paper-quantity"
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
                 placeholder="0.00"
                 inputMode="decimal"
-                className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white"
+                className="mt-1 h-10 w-full rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
               />
-              {orderType !== 'market' && <label className="mt-3 block text-[11px] uppercase text-[#718096]">{orderType === 'limit' ? 'Limit price (USD)' : orderType === 'stop_loss' ? 'Stop price (USD)' : 'Take-profit price (USD)'}<input type="number" min="0.000000000001" step="any" value={conditionPrice} onChange={(event) => setConditionPrice(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-[#23344a] bg-[#0a101a] px-3 text-sm text-white" /></label>}
-              <p role="status" className="mt-3 text-xs text-[#9aa6b8]">{quoteLoading ? 'Loading quote…' : quote ? `Latest quote ${`$${quote.priceUsd}`} · ${quote.dataSource} · ${new Date(quote.quoteTimestamp).toLocaleString()}` : quoteError || 'Select an asset for a quote.'}</p>
+              {orderType !== 'market' && <label className="mt-3 block text-[11px] uppercase text-[#aaa8ac]">{orderType === 'limit' ? 'Limit price (USD)' : orderType === 'stop_loss' ? 'Stop price (USD)' : 'Take-profit price (USD)'}<input type="number" min="0.000000000001" step="any" value={conditionPrice} onChange={(event) => setConditionPrice(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white" /></label>}
+              <p role="status" className="mt-3 text-xs text-[#b9b6b4]">{quoteLoading ? 'Loading quote…' : quote ? `Latest quote ${`$${quote.priceUsd}`} · ${quote.dataSource} · ${new Date(quote.quoteTimestamp).toLocaleString()}` : quoteError || 'Select an asset for a quote.'}</p>
               <button
                 type="button"
                 onClick={executeTrade}
                 disabled={submitting || quoteLoading || !quote || !selectedMint || !quantity || (orderType !== 'market' && !conditionPrice)}
-                className="mt-3 h-10 w-full rounded-md bg-[#1f63d3] text-sm font-semibold text-white disabled:opacity-50"
+                className="mt-3 h-10 w-full rounded-md bg-[#bc410a] text-sm font-semibold text-white disabled:opacity-50"
               >
                 {submitting
                   ? 'Executing…'
@@ -571,20 +597,8 @@ export default function DemoPortfolioModule({
 
             <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-4">
               <h2 className="text-sm font-semibold text-[#e1bf67]">Reset portfolio</h2>
-              <label className="mt-3 block text-[11px] uppercase text-[#718096]">New virtual capital</label>
-              <select
-                value={startingCapital}
-                onChange={(event) => setStartingCapital(event.target.value)}
-                className="mt-1 h-10 w-full rounded-md border border-[#4a4028] bg-[#0a101a] px-3 text-sm text-white"
-              >
-                {['1000', '5000', '10000', '25000', '50000', '100000', '1000000'].map(
-                  (value) => (
-                    <option key={value} value={value}>
-                      ${Number(value).toLocaleString()}
-                    </option>
-                  )
-                )}
-              </select>
+              <label htmlFor="capital" className="mt-3 block text-[11px] uppercase text-[#aaa8ac]">New virtual capital</label>
+              {capitalSelector}
               <button
                 type="button"
                 onClick={resetPortfolio}

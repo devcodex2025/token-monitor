@@ -1,17 +1,9 @@
+import { formatUsd, snapshotTimes } from '@/lib/tokenDisplay';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { getTokenShareData } from '@/lib/tokenShare';
 
 export const dynamic = 'force-dynamic';
-
-function formatUsd(value: number | null | undefined) {
-  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) {
-    return 'Unavailable';
-  }
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(2)}K`;
-  return `$${value.toFixed(6)}`;
-}
 
 export async function generateMetadata({
   params,
@@ -23,10 +15,11 @@ export async function generateMetadata({
     ? `${result.token.symbol} (${result.token.name}) · Token Monitor`
     : 'Solana Token Research · Token Monitor';
   const description = result.token
-    ? `${result.token.symbol} token snapshot: price ${formatUsd(result.token.priceUsd)}, liquidity ${formatUsd(result.token.totalReserveInUsd)}, 24h volume ${formatUsd(result.token.volume24hUsd)}. Source coverage is shown on the report.`
+    ? `${result.token.symbol} token snapshot: price ${formatUsd(result.token.priceUsd, result.token.availability.price)}, liquidity ${formatUsd(result.token.totalReserveInUsd, result.token.availability.reserve)}, 24h volume ${formatUsd(result.token.volume24hUsd, result.token.availability.volume24h)}. Source coverage is shown on the report.`
     : result.error || 'Live token data is unavailable.';
 
   return {
+    metadataBase: process.env.NEXTAUTH_URL ? new URL(process.env.NEXTAUTH_URL) : undefined,
     title,
     description,
     openGraph: {
@@ -53,9 +46,9 @@ export default async function ShareTokenPage({
   const token = result.token;
 
   return (
-    <main className="min-h-screen bg-[#070b12] p-5 text-[#e5eaf3] md:p-10">
-      <article className="mx-auto max-w-3xl rounded-xl border border-[#1a2637] bg-[#0b111c] p-6 md:p-8">
-        <p className="text-xs uppercase tracking-[0.16em] text-[#59a7ff]">
+    <main className="min-h-screen bg-[#0b0b0d] p-5 text-[#e5eaf3] md:p-10">
+      <article className="mx-auto max-w-3xl rounded-xl border border-[#2c2b2d] bg-[#101012] p-6 md:p-8">
+        <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">
           Token Monitor · Public Research Snapshot
         </p>
         <h1 className="mt-2 text-2xl font-bold text-white">
@@ -72,15 +65,15 @@ export default async function ShareTokenPage({
         {token && (
           <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
             {[
-              ['Price USD', formatUsd(token.priceUsd)],
-              ['Liquidity', formatUsd(token.totalReserveInUsd)],
-              ['24h volume', formatUsd(token.volume24hUsd)],
+              ['Price USD', formatUsd(token.priceUsd, token.availability.price)],
+              ['Liquidity', formatUsd(token.totalReserveInUsd, token.availability.reserve)],
+              ['24h volume', formatUsd(token.volume24hUsd, token.availability.volume24h)],
               ['Market cap', formatUsd(token.marketCapUsd)],
               ['FDV', formatUsd(token.fdvUsd)],
-              ['24h flow', token.netFlow24h.sentiment],
+              ['24h flow', token.availability.flow24h ? token.netFlow24h.sentiment : 'N/A'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-[#1a2637] bg-[#101827] p-4">
-                <dt className="text-[10px] uppercase tracking-wider text-[#718096]">{label}</dt>
+              <div key={label} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
+                <dt className="text-[10px] uppercase tracking-wider text-[#aaa8ac]">{label}</dt>
                 <dd className="mt-1 font-mono text-sm font-semibold text-white">{value}</dd>
               </div>
             ))}
@@ -91,19 +84,19 @@ export default async function ShareTokenPage({
           Current provider snapshot, not historical research. Data source and coverage can be
           checked on the full token page. This is not investment advice.
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#1a2637] pt-4 text-xs">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#2c2b2d] pt-4 text-xs">
           <div className="flex flex-wrap gap-4">
-            <Link href={`/tokens/${encodeURIComponent(params.mint)}`} className="text-[#79bfff] hover:underline">
+            <Link href={`/tokens/${encodeURIComponent(params.mint)}`} className="text-[#ff9b61] hover:underline">
               Open full token intelligence →
             </Link>
-            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=csv`} className="text-[#79bfff] hover:underline">
+            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=csv`} className="text-[#ff9b61] hover:underline">
               Download CSV
             </a>
-            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=json`} className="text-[#79bfff] hover:underline">
+            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=json`} className="text-[#ff9b61] hover:underline">
               Download JSON
             </a>
           </div>
-          <span className="text-[#718096]">Market &amp; Onchain Data powered by CoinGecko API</span>
+          <span className="text-[#aaa8ac]">{result.meta && <>{result.meta.source} · {snapshotTimes(result.meta)}</>}</span>
         </div>
       </article>
     </main>

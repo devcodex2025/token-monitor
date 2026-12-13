@@ -8,7 +8,7 @@ export default function StockDivergencePage() {
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           <header>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#59a7ff]">
+            <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">
               Tokenized Assets
             </p>
             <h1 className="mt-1 text-2xl font-bold text-white">Price Divergence</h1>
@@ -23,8 +23,8 @@ export default function StockDivergencePage() {
               ['Normalized reference', 'N/A'],
               ['Premium / discount', 'Unavailable'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-[#1b2b3f] bg-[#101827] p-4">
-                <div className="text-[11px] uppercase text-[#718096]">{label}</div>
+              <div key={label} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
+                <div className="text-[11px] uppercase text-[#aaa8ac]">{label}</div>
                 <div className="mt-2 font-mono text-lg font-bold text-white">{value}</div>
               </div>
             ))}
@@ -40,7 +40,7 @@ export default function StockDivergencePage() {
             </p>
           </section>
 
-          <footer className="text-xs text-[#718096]">
+          <footer className="text-xs text-[#aaa8ac]">
             Source status: CoinGecko onchain data may be available; equity feed unavailable.
           </footer>
         </div>

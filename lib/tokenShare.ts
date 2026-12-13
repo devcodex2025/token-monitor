@@ -5,6 +5,7 @@ import { runSingleTokenAudit } from '@/lib/walletAudit';
 import { WalletTokenAuditItem } from '@/types/coingecko';
 
 export interface TokenShareResult {
+  meta?: import('./tokenDisplay').SnapshotTimes & { source: string };
   mint: string;
   token: WalletTokenAuditItem | null;
   error: string | null;
@@ -23,7 +24,12 @@ export const getTokenShareData = cache(
       });
       const token = audit.tokens[0] || null;
       return token
-        ? { mint, token, error: null }
+        ? { mint, token, error: null, meta: {
+            source: audit.meta.dataSource,
+            tokenFetchedAt: audit.meta.marketFetchedAt,
+            poolFetchedAt: audit.meta.poolFetchedAt,
+            simplePriceFetchedAt: audit.meta.simplePriceFetchedAt,
+          } }
         : { mint, token: null, error: 'No token data was returned by the provider.' };
     } catch (error) {
       console.error(`Failed to load share data for ${mint}:`, safeErrorDetails(error));

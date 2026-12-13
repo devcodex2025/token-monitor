@@ -1,5 +1,6 @@
 'use client';
 
+import { formatUsd } from '@/lib/tokenDisplay';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
@@ -47,11 +48,13 @@ interface IntelligencePayload {
   token: TokenMetric | null;
   pools: unknown[];
   ohlcv: [number, number, number, number, number, number][];
+  ohlcvCoverage: { status: string; expected: number; received: number };
   selectedPeriod: OhlcvPeriod;
   periods: Record<string, string>;
   meta: {
     source: string;
     generatedAt: number;
+    ohlcvFetchedAt: number | null;
     tokenFetchedAt: number | null;
     poolFetchedAt: number | null;
     simplePriceFetchedAt: number | null;
@@ -67,14 +70,6 @@ const OHLCV_PERIODS: Array<{ value: OhlcvPeriod; label: string }> = [
   { value: '7d', label: '7d' },
   { value: '30d', label: '30d' },
 ];
-
-function formatUsd(value: number | null | undefined) {
-  if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A';
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
-  if (value > 0) return `$${value.toFixed(4)}`;
-  return '$0.00';
-}
 
 function formatDivergence(priceUsd: number, referencePriceUsd: number) {
   const divergencePct = calculatePriceDivergencePct(priceUsd, referencePriceUsd);
@@ -138,7 +133,8 @@ export default function TokenDetailPage({
         time: Number(candle[0]),
         close: Number(candle[4]),
       }))
-      .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close));
+      .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close))
+      .sort((a, b) => a.time - b.time);
     if (candles.length < 2) return null;
     const closes = candles.map((candle) => candle.close);
     const max = Math.max(...closes);
@@ -234,7 +230,8 @@ export default function TokenDetailPage({
                   <div>
                     <h2 className="font-bold text-white">{period} OHLCV</h2>
                     <span className="text-xs text-terminal-muted">
-                      Primary pool · {data.periods[period] || 'availability unknown'}
+                      Primary pool · {data.ohlcvCoverage.status} · {data.ohlcvCoverage.received}/{data.ohlcvCoverage.expected} candles
+                      {data.meta.ohlcvFetchedAt && <> · Fetched {new Date(data.meta.ohlcvFetchedAt).toLocaleString()}</>}
                     </span>
                   </div>
                   <div className="flex gap-1" aria-label="OHLCV period">
@@ -261,14 +258,14 @@ export default function TokenDetailPage({
                       <div
                         key={bar.index}
                         title={`${new Date(bar.time * 1000).toLocaleString()} · ${formatUsd(bar.close)}`}
-                        className="min-w-[8px] flex-1 rounded-t bg-terminal-success/70"
+                        className="min-w-0 flex-1 rounded-t bg-terminal-success/70"
                         style={{ height: `${bar.height}%` }}
                       />
                     ))}
                   </div>
                 ) : (
                   <div className="mt-4 rounded border border-terminal-border p-8 text-center text-sm text-terminal-muted">
-                    {period} OHLCV is unavailable for this token/pool sample.
+                    At least two candles are required to chart this period.
                   </div>
                 )}
               </div>
@@ -290,7 +287,7 @@ export default function TokenDetailPage({
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-terminal-muted">Sentiment</dt>
-                    <dd className="text-terminal-text">{token.netFlow24h.sentiment}</dd>
+                    <dd className="text-terminal-text">{token.availability.flow24h ? token.netFlow24h.sentiment : 'N/A'}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-terminal-muted">New pool alert</dt>

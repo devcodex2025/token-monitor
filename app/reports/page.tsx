@@ -1,3 +1,4 @@
+import ObservationReport from '@/components/ObservationReport';
 import DashboardShell from '@/components/DashboardShell';
 
 export default function ReportsPage() {
@@ -6,11 +7,12 @@ export default function ReportsPage() {
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           <header>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#59a7ff]">Public Research</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">Public Research</p>
             <h1 className="mt-1 text-2xl font-bold text-white">Reports</h1>
           </header>
+          <ObservationReport />
           <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-6">
-            <h2 className="font-semibold text-[#e1bf67]">No validated public report</h2>
+            <h2 className="font-semibold text-[#e1bf67]">Published research unavailable</h2>
             <p className="mt-2 text-sm leading-6 text-[#b2a98f]">
               Reports are not published until source coverage, methodology, snapshots,
               sample size, and limitations have been verified. This page avoids invented findings.

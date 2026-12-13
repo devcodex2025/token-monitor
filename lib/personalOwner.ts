@@ -5,8 +5,8 @@ import { mergeGuestStockData } from '@/lib/stocksDb';
 
 const COOKIE = 'tm_personal_owner';
 
-export function mergePersonalGuest(token: string | undefined, userId: string): void {
-  if (token && /^[a-f0-9]{64}$/.test(token)) mergeGuestStockData(`guest:${token}`, `user:${userId}`);
+export async function mergePersonalGuest(token: string | undefined, userId: string): Promise<void> {
+  if (token && /^[a-f0-9]{64}$/.test(token)) await mergeGuestStockData(`guest:${token}`, `user:${userId}`);
 }
 
 /** Client-supplied legacy guest IDs are deliberately ignored. */
@@ -15,7 +15,7 @@ export async function personalOwner(request: NextRequest) {
   const existing = request.cookies.get(COOKIE)?.value;
   const valid = existing && /^[a-f0-9]{64}$/.test(existing);
   if (user) {
-    mergePersonalGuest(existing, user.id);
+    await mergePersonalGuest(existing, user.id);
     return { id: `user:${user.id}`, newCookie: null as string | null };
   }
   const token = valid ? existing : crypto.randomBytes(32).toString('hex');

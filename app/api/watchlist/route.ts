@@ -1,3 +1,4 @@
+import { PlanLimit } from '@/lib/entitlements';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { listFavorites, mergeFavorites, removeFavorite, type FavoriteItem } from '@/lib/authDb';
@@ -22,17 +23,24 @@ function validateItems(value: unknown): FavoriteItem[] | null {
 export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) return unauthorized();
-  return NextResponse.json({ items: listFavorites(user.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ items: await listFavorites(user.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(request: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return unauthorized();
   const body = await request.json().catch(() => null);
+  if (body?.expectedUserId !== undefined && body.expectedUserId !== user.id) {
+    return NextResponse.json({ error: 'Account changed. Retry the import.' }, { status: 409 });
+  }
   const items = validateItems(body?.items);
   if (!items) return NextResponse.json({ error: 'Expected up to 500 valid favorites' }, { status: 400 });
-  mergeFavorites(user.id, items);
-  return NextResponse.json({ items: listFavorites(user.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
+  try { await mergeFavorites(user.id, items); }
+  catch (error) {
+    if (error instanceof PlanLimit) return NextResponse.json({error:error.message}, {status:409});
+    throw error;
+  }
+  return NextResponse.json({ items: await listFavorites(user.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -41,5 +49,5 @@ export async function DELETE(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const assetId = typeof body?.assetId === 'string' ? body.assetId.trim() : '';
   if (!assetId || assetId.length > 128) return NextResponse.json({ error: 'Invalid asset ID' }, { status: 400 });
-  return NextResponse.json({ removed: removeFavorite(user.id, assetId), items: listFavorites(user.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ removed: await removeFavorite(user.id, assetId), items: await listFavorites(user.id) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

@@ -171,11 +171,11 @@ export default function SignInModal({
           <button
             type="button"
             onClick={onClose}
-            className="mt-2 w-full py-2 text-sm text-[#69aefa]"
+            className="mt-2 w-full py-2 text-sm text-[#ff984f]"
           >
             Continue as Guest
           </button>
-          <p className="text-center text-[11px] text-[#718096]">
+          <p className="text-center text-[11px] text-[#aaa8ac]">
             No wallet required. No transactions.
           </p>
         </div>

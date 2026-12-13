@@ -19,7 +19,7 @@ export async function GET() {
     );
   }
   return NextResponse.json({
-    portfolios: listUserPortfolios(user.id),
+    portfolios: await listUserPortfolios(user.id),
   });
 }
 
@@ -61,8 +61,8 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const existing = getPortfolioByType(user.id, portfolioType);
-    const portfolio = existing || createOrGetPortfolio({
+    const existing = await getPortfolioByType(user.id, portfolioType);
+    const portfolio = existing || await createOrGetPortfolio({
       userId: user.id,
       portfolioType,
       startingCapitalCents,

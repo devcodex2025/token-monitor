@@ -14,7 +14,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
@@ -40,21 +40,23 @@ export async function POST(
   const db = getRawDatabase();
   const now = Date.now();
   const newSessionId = crypto.randomUUID();
-  db.transaction(() => {
-    db.prepare(`
-      UPDATE demo_portfolio_sessions
+  const reset = await db.transaction(async () => {
+    const current = await getPortfolioById(params.id, user.id);
+    if (current?.sessionId !== portfolio.sessionId) return false;
+    await db.prepare(`
+      UPDATE token_monitor.demo_portfolio_sessions
       SET status = 'reset', ending_at = ?
       WHERE id = ?
     `).run(now, portfolio.sessionId);
-    db.prepare(`
-      UPDATE demo_portfolio_orders
+    await db.prepare(`
+      UPDATE token_monitor.demo_portfolio_orders
       SET status = 'cancelled',
         updated_at = ?,
         rejection_reason = 'Cancelled during portfolio reset'
       WHERE portfolio_id = ? AND status IN ('pending', 'partially_filled')
     `).run(now, portfolio.id);
-    db.prepare(`
-      INSERT INTO demo_portfolio_sessions (
+    await db.prepare(`
+      INSERT INTO token_monitor.demo_portfolio_sessions (
         id, portfolio_id, user_id, portfolio_type,
         initial_capital_cents, starting_at, status
       ) VALUES (?, ?, ?, ?, ?, ?, 'active')
@@ -66,8 +68,8 @@ export async function POST(
       startingCapitalCents.toString(),
       now
     );
-    db.prepare(`
-      UPDATE demo_portfolios
+    await db.prepare(`
+      UPDATE token_monitor.demo_portfolios
       SET session_id = ?,
         initial_capital_cents = ?,
         cash_balance_cents = ?,
@@ -82,12 +84,12 @@ export async function POST(
       portfolio.id,
       user.id
     );
-    db.prepare(`
-      DELETE FROM demo_portfolio_positions
+    await db.prepare(`
+      DELETE FROM token_monitor.demo_portfolio_positions
       WHERE portfolio_id = ? AND session_id = ?
     `).run(portfolio.id, portfolio.sessionId);
-    db.prepare(`
-      INSERT INTO demo_portfolio_ledger (
+    await db.prepare(`
+      INSERT INTO token_monitor.demo_portfolio_ledger (
         id, portfolio_id, session_id, entry_type,
         credit_cash_cents, memo, created_at
       ) VALUES (?, ?, ?, 'portfolio_reset', ?, 'New virtual starting capital', ?)
@@ -98,8 +100,8 @@ export async function POST(
       startingCapitalCents.toString(),
       now
     );
-    db.prepare(`
-      INSERT INTO demo_portfolio_events (
+    await db.prepare(`
+      INSERT INTO token_monitor.demo_portfolio_events (
         id, portfolio_id, session_id, event_type,
         title, detail, created_at
       ) VALUES (?, ?, ?, 'portfolio_reset', 'Demo portfolio reset',
@@ -110,8 +112,10 @@ export async function POST(
       newSessionId,
       now
     );
-  })();
-  const resetPortfolio = getPortfolioById(portfolio.id, user.id);
+    return true;
+  });
+  if (!reset) return NextResponse.json({ error: 'Portfolio already reset. Refresh to see the current session.' }, { status: 409 });
+  const resetPortfolio = await getPortfolioById(portfolio.id, user.id);
   return NextResponse.json({
     portfolio: resetPortfolio,
     reset: true,

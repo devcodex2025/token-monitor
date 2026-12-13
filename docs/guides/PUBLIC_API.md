@@ -28,15 +28,15 @@ Successful responses advertise `X-API-Version: 1` and `Cache-Control: public, s-
 
 `GET /api/v1/tokens/{mint}`
 
-Returns token and pool metrics, available OHLCV, supported period availability, and source/coverage metadata. Add `?period=12h`, `?period=7d`, or `?period=30d` to select hourly or daily candles; the default is `12h`. Invalid mint addresses or periods return HTTP 400. Missing fields may retain legacy numeric placeholders; consult the associated `availability` flags before displaying or using those fields. Successful responses include `apiVersion: "1"` and the `X-API-Version` header.
+Returns token and pool metrics, available OHLCV, supported period availability, and source/coverage metadata. Add `?period=12h`, `?period=7d`, or `?period=30d` to select hourly or daily candles; the default is `12h`. Candles use the requested mint within the primary pool and USD prices. `ohlcvCoverage` gives the number of unique, valid candles received inside the requested window, expected count, interval in seconds, current bucket start in Unix seconds and status (`complete`, `partial` or `unavailable`). The window includes the current, possibly unfinished bucket. The legacy `periods` field indicates whether any candles are available. Out-of-window, duplicate and malformed candles are excluded. The optional `meta.ohlcvFetchedAt` timestamp refers to the candle response, separate from the market, pool and simple price times. Invalid mint addresses or periods return HTTP 400. Missing fields may retain legacy numeric placeholders; consult the associated `availability` flags before displaying or using those fields. Successful responses include `apiVersion: "1"` and the `X-API-Version` header.
 
 ### Snapshot export
 
-`GET /api/v1/tokens/{mint}/export?format=csv` downloads a CSV snapshot. Use `format=json` for a versioned JSON envelope. Both formats contain current public token metrics, provider source, and generation time; they do not include wallet balances. CSV text is escaped and neutralized against spreadsheet formula cells.
+`GET /api/v1/tokens/{mint}/export?format=csv` downloads a CSV snapshot. Use `format=json` for a versioned JSON envelope. Both formats contain current public token metrics, provider source, generation time and token/pool/simple price fetch timestamps (ISO dates in CSV and Unix milliseconds in JSON). Missing timestamps are blank in CSV or null in JSON. They exclude wallet balances. CSV text is escaped and neutralized against spreadsheet formula cells.
 
 ### Observation coverage
 
-`GET /api/v1/tokens/{mint}/coverage` checks this application's collected positive-price samples over the last 24 hours, with a default two-hour maximum gap. `from`, `to`, and `maxGapMs` accept Unix milliseconds within the bounds enforced by the endpoint. The response contains source names, first/last timestamps, sample count, largest gap and `complete`. A first/last price change and sampled range appear only when the coverage check passes. These samples are collected on application requests and are not continuous history; their high and low are not market extrema.
+`GET /api/v1/tokens/{mint}/coverage` checks this application's collected positive-price samples over the last 24 hours, with a default two-hour maximum gap. Optional `days` selects a window of 1–365 whole days ending at the server time or at `to`. An explicit `from` overrides its start. `from`, `to`, and `maxGapMs` accept Unix milliseconds within the bounds enforced by the endpoint. The response contains source names, first/last timestamps, sample count, largest gap and `complete`. A first/last price change and sampled range appear only when the coverage check passes. These samples are collected on application requests and are not continuous history; their high and low are not market extrema.
 
 ## Market events
 
@@ -84,6 +84,8 @@ For a token-specific card, set the iframe URL to `https://your-host.example/embe
 
 ## Demo portfolio price precision
 
-Authenticated portfolio quote, order, position, trade and CSV responses add exact `priceUsd`, `executionPriceUsd`, `averageEntryPriceUsd`, `currentPriceUsd`, `limitPriceUsd` or `stopPriceUsd` fields where applicable. Token unit prices have up to 12 fractional USD digits; cash, costs and PnL remain integer cents. Legacy price-in-cents fields may be `null` when rounding would materially misstate a price. Trades whose total rounds below one cent are rejected. Existing cent-only SQLite rows remain readable.
+Authenticated portfolio quote, order, position, trade and CSV responses add exact `priceUsd`, `executionPriceUsd`, `averageEntryPriceUsd`, `currentPriceUsd`, `limitPriceUsd` or `stopPriceUsd` fields where applicable. Token unit prices have up to 12 fractional USD digits; cash, costs and PnL remain integer cents. Legacy price-in-cents fields may be `null` when rounding would materially misstate a price. Trades whose total rounds below one cent are rejected. Imported cent-only SQLite rows remain readable.
+
+## Wallet audit pagination
 
 `POST /api/cg/wallet-audit` accepts an optional nonnegative `offset` to load bounded pages of up to 60 fungible holdings. The additive `meta` fields report total/page coverage, `nextOffset`, the number selected for deep pool enrichment, and the token-market fetch timestamp. Probable one-of-one NFTs are excluded. Balances and holdings can change between pages.

@@ -10,7 +10,7 @@ import bs58 from 'bs58';
 
 export async function POST(request: NextRequest) {
   try {
-    const { tokenAddress, before } = await request.json();
+    const { tokenAddress, before, latestOnly } = await request.json();
 
     if (typeof tokenAddress !== 'string' || !validateSolanaAddress(tokenAddress)) {
       return NextResponse.json(
@@ -25,14 +25,7 @@ export async function POST(request: NextRequest) {
     }
     const apiKey = getHeliusApiKeyFromRequest(request) || process.env.HELIUS_API_KEY;
     if (!apiKey) {
-      const usingUserKey = Boolean(getHeliusApiKeyFromRequest(request));
-      const message = usingUserKey 
-        ? 'Helius API key not configured' 
-        : 'Server rate limit exceeded. Please provide your own Helius API key to continue.';
-      return NextResponse.json(
-        { error: message, needsApiKey: !usingUserKey },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: 'Helius API key not configured', needsApiKey: true }, { status: 503 });
     }
 
     const helius = new HeliusService(apiKey);
@@ -45,7 +38,7 @@ export async function POST(request: NextRequest) {
     let rateLimitInfo: ReturnType<typeof extractRateLimit> = null;
     let fetchedAt: number | null = null;
     let usedCache = false;
-    const MAX_ATTEMPTS = 10; // Optimized: Reduced from 15 to 10 to improve response time while still scanning 1000 txs
+    const MAX_ATTEMPTS = latestOnly === true ? 1 : 10; // Optimized: Reduced from 15 to 10 to improve response time while still scanning 1000 txs
     
     // Loop to fetch until we have enough valid transactions or run out of history
     while (validTransactions.length < 100 && attempts < MAX_ATTEMPTS && hasMore) {

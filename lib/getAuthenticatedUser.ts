@@ -6,5 +6,5 @@ import type { AuthUser } from '@/lib/authDb';
 export async function getAuthenticatedUser(): Promise<AuthUser | null> {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return null;
-  return getAuthUserById(session.user.id);
+  return await getAuthUserById(session.user.id);
 }

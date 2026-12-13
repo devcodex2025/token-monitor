@@ -41,11 +41,11 @@ export default function DiscoveryWidgetPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#0b111c] p-3 font-sans text-[#e5eaf3]">
-      <section className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#1d2a3d] bg-[#101827]">
-        <header className="flex items-start justify-between gap-3 border-b border-[#1d2a3d] p-4">
+    <main className="min-h-screen bg-[#101012] p-3 font-sans text-[#e5eaf3]">
+      <section className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#353334] bg-[#161618]">
+        <header className="flex items-start justify-between gap-3 border-b border-[#353334] p-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-[#59a7ff]">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#ff883c]">
               Token Monitor · Solana
             </p>
             <h1 className="mt-1 text-lg font-bold text-white">Token Discovery</h1>
@@ -54,7 +54,7 @@ export default function DiscoveryWidgetPage() {
             href="/analytics/discovery"
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 rounded border border-[#245184] px-2.5 py-1.5 text-xs text-[#79bfff] hover:bg-[#142b45]"
+            className="shrink-0 rounded border border-[#245184] px-2.5 py-1.5 text-xs text-[#ff9b61] hover:bg-[#142b45]"
           >
             Open dashboard ↗
           </a>
@@ -75,7 +75,7 @@ export default function DiscoveryWidgetPage() {
         {!loading && !error && data && (
           <>
             {data.data.candidates.length > 0 ? (
-              <ul className="divide-y divide-[#1d2a3d]">
+              <ul className="divide-y divide-[#353334]">
                 {data.data.candidates.slice(0, 5).map((candidate) => (
                   <li
                     key={candidate.tokenAddress}
@@ -110,7 +110,7 @@ export default function DiscoveryWidgetPage() {
                 No candidates are available in the current provider sample.
               </p>
             )}
-            <footer className="flex flex-wrap justify-between gap-2 border-t border-[#1d2a3d] px-4 py-2.5 text-[10px] text-[#8290a4]">
+            <footer className="flex flex-wrap justify-between gap-2 border-t border-[#353334] px-4 py-2.5 text-[10px] text-[#8290a4]">
               <span>
                 {data.meta.dataSource} · {new Date(data.meta.generatedAt).toLocaleString()}
               </span>

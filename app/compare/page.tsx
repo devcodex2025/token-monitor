@@ -1,5 +1,6 @@
 'use client';
 
+import { formatUsd, snapshotTimes, type SnapshotTimes } from '@/lib/tokenDisplay';
 import { FormEvent, useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
 
@@ -8,8 +9,9 @@ interface TokenComparisonData {
   token: {
     name: string;
     symbol: string;
+    availability: { price: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
     priceUsd: number;
-    availability: { flow24h: boolean };
+
     marketCapUsd: number | null;
     fdvUsd: number | null;
     totalReserveInUsd: number;
@@ -20,7 +22,7 @@ interface TokenComparisonData {
       sentiment: string;
     };
   } | null;
-  meta: {
+  meta: SnapshotTimes & {
     source: string;
     generatedAt: number;
     coverage: string;
@@ -55,25 +57,17 @@ async function fetchComparison(mint: string): Promise<ComparisonResult> {
   }
 }
 
-function formatUsd(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return 'N/A';
-  if (value >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(2)}B`;
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(2)}K`;
-  return `$${value.toFixed(6)}`;
-}
-
 const metrics: Array<{
   label: string;
   value: (token: NonNullable<TokenComparisonData['token']>) => string;
 }> = [
-  { label: 'Price (USD)', value: (token) => token.priceUsd > 0 ? formatUsd(token.priceUsd) : 'N/A' },
+  { label: 'Price (USD)', value: (token) => formatUsd(token.priceUsd, token.availability.price) },
   { label: 'Market cap', value: (token) => formatUsd(token.marketCapUsd) },
   { label: 'FDV', value: (token) => formatUsd(token.fdvUsd) },
-  { label: 'Total liquidity', value: (token) => token.totalReserveInUsd > 0 ? formatUsd(token.totalReserveInUsd) : 'N/A' },
-  { label: '24h volume', value: (token) => token.volume24hUsd > 0 ? formatUsd(token.volume24hUsd) : 'N/A' },
+  { label: 'Total liquidity', value: (token) => formatUsd(token.totalReserveInUsd, token.availability.reserve) },
+  { label: '24h volume', value: (token) => formatUsd(token.volume24hUsd, token.availability.volume24h) },
   { label: '24h buys / sells', value: (token) => token.availability.flow24h ? `${token.netFlow24h.buys} / ${token.netFlow24h.sells}` : 'N/A' },
-  { label: '24h flow sentiment', value: (token) => token.netFlow24h.sentiment },
+  { label: '24h flow sentiment', value: (token) => token.availability.flow24h ? token.netFlow24h.sentiment : 'N/A' },
 ];
 
 export default function ComparePage() {
@@ -224,6 +218,7 @@ export default function ComparePage() {
                     {results.map((result) => (
                       <td key={result.mint} className="p-3 text-xs text-terminal-text">
                         {result.data?.meta.source || 'Unavailable'}
+                        {result.data && <div>{snapshotTimes(result.data.meta)}</div>}
                       </td>
                     ))}
                   </tr>

@@ -4,8 +4,8 @@ import { listPriceAlertBatch, recordPriceAlertEvents } from '@/lib/stocksDb';
 let cursor = 0;
 /** Bounded batched evaluation; no external notifications are sent. */
 export async function runPriceAlertCycle(): Promise<{ rules: number; created: number }> {
-  let batch = listPriceAlertBatch(cursor);
-  if (!batch.length && cursor !== 0) { cursor = 0; batch = listPriceAlertBatch(cursor); }
+  let batch = await listPriceAlertBatch(cursor);
+  if (!batch.length && cursor !== 0) { cursor = 0; batch = await listPriceAlertBatch(cursor); }
   if (!batch.length) return { rules: 0, created: 0 };
   const mints = Array.from(new Set(batch.map((entry) => entry.mintAddress)));
   const market = await fetchSolanaTokensMulti(mints);
@@ -17,7 +17,7 @@ export async function runPriceAlertCycle(): Promise<{ rules: number; created: nu
     return Number.isFinite(priceUsd) && priceUsd > 0 ? [{ mintAddress: token.attributes.address, priceUsd, observedAt, source: market.dataSource }] : [];
   });
   let created = 0;
-  for (const owner of new Set(batch.map((entry) => entry.ownerId))) created += recordPriceAlertEvents(owner, observations);
+  for (const owner of new Set(batch.map((entry) => entry.ownerId))) created += await recordPriceAlertEvents(owner, observations);
   cursor = batch[batch.length - 1].id;
   return { rules: batch.length, created };
 }

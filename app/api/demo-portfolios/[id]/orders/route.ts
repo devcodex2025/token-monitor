@@ -28,7 +28,7 @@ export async function GET(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
@@ -39,18 +39,18 @@ export async function GET(
     Math.max(1, Number(request.nextUrl.searchParams.get('limit') || 50))
   );
   let sql = `
-    SELECT id, portfolio_id AS portfolioId, session_id AS sessionId,
-      asset_mint AS assetMint, asset_name AS assetName,
-      asset_symbol AS assetSymbol, side, order_type AS orderType,
-      quantity_units AS quantityUnits, limit_price_cents AS limitPriceCents,
-      stop_price_cents AS stopPriceCents,
-      limit_price_units AS limitPriceUnits, stop_price_units AS stopPriceUnits,
-      reserved_cash_cents AS reservedCashCents,
-      reserved_quantity_units AS reservedQuantityUnits,
-      status, expires_at AS expiresAt, created_at AS createdAt,
-      updated_at AS updatedAt, idempotency_key AS idempotencyKey,
-      rejection_reason AS rejectionReason
-    FROM demo_portfolio_orders
+    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+      asset_mint AS "assetMint", asset_name AS "assetName",
+      asset_symbol AS "assetSymbol", side, order_type AS "orderType",
+      quantity_units AS "quantityUnits", limit_price_cents AS "limitPriceCents",
+      stop_price_cents AS "stopPriceCents",
+      limit_price_units AS "limitPriceUnits", stop_price_units AS "stopPriceUnits",
+      reserved_cash_cents AS "reservedCashCents",
+      reserved_quantity_units AS "reservedQuantityUnits",
+      status, expires_at AS "expiresAt", created_at AS "createdAt",
+      updated_at AS "updatedAt", idempotency_key AS "idempotencyKey",
+      rejection_reason AS "rejectionReason"
+    FROM token_monitor.demo_portfolio_orders
     WHERE portfolio_id = ?
   `;
   const args: Array<string | number> = [portfolio.id];
@@ -60,7 +60,7 @@ export async function GET(
   }
   sql += ' ORDER BY created_at DESC LIMIT ?';
   args.push(limit);
-  const rows = getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
+  const rows = await getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
   const orders = rows.map((row) => {
     const limit = typeof row.limitPriceUnits === 'string' ? BigInt(row.limitPriceUnits) : typeof row.limitPriceCents === 'string' ? BigInt(row.limitPriceCents) * PRICE_UNITS_PER_CENT : null;
     const stop = typeof row.stopPriceUnits === 'string' ? BigInt(row.stopPriceUnits) : typeof row.stopPriceCents === 'string' ? BigInt(row.stopPriceCents) * PRICE_UNITS_PER_CENT : null;
@@ -77,7 +77,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
@@ -166,11 +166,11 @@ export async function POST(
       const limitPriceCents = limitPriceUnits === null ? null : priceUnitsToCents(limitPriceUnits);
       const stopPriceCents = stopPriceUnits === null ? null : priceUnitsToCents(stopPriceUnits);
       const db = getRawDatabase();
-      const duplicate = db.prepare(`
-        SELECT id, asset_mint AS assetMint, side, order_type AS orderType, quantity_units AS quantityUnits,
-          limit_price_units AS limitPriceUnits, stop_price_units AS stopPriceUnits,
-          limit_price_cents AS limitPriceCents, stop_price_cents AS stopPriceCents
-        FROM demo_portfolio_orders WHERE portfolio_id = ? AND idempotency_key = ?
+      const duplicate = await db.prepare(`
+        SELECT id, asset_mint AS "assetMint", side, order_type AS "orderType", quantity_units AS "quantityUnits",
+          limit_price_units AS "limitPriceUnits", stop_price_units AS "stopPriceUnits",
+          limit_price_cents AS "limitPriceCents", stop_price_cents AS "stopPriceCents"
+        FROM token_monitor.demo_portfolio_orders WHERE portfolio_id = ? AND idempotency_key = ?
       `).get(portfolio.id, idempotencyKey);
       if (duplicate) {
         const existing = duplicate as { id: string; assetMint: string; side: string; orderType: string; quantityUnits: string; limitPriceUnits: string | null; stopPriceUnits: string | null; limitPriceCents: string | null; stopPriceCents: string | null };
@@ -198,9 +198,9 @@ export async function POST(
         }
       }
       if (side === 'sell') {
-        const position = db.prepare(`
-          SELECT quantity_units AS quantityUnits
-          FROM demo_portfolio_positions
+        const position = await db.prepare(`
+          SELECT quantity_units AS "quantityUnits"
+          FROM token_monitor.demo_portfolio_positions
           WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ?
         `).get(
           portfolio.id,
@@ -211,9 +211,9 @@ export async function POST(
           throw new PortfolioTradingError('No existing position for this asset');
         }
         const existing = BigInt(position.quantityUnits);
-        const reservedRows = db.prepare(`
-          SELECT reserved_quantity_units AS quantityUnits
-          FROM demo_portfolio_orders
+        const reservedRows = await db.prepare(`
+          SELECT reserved_quantity_units AS "quantityUnits"
+          FROM token_monitor.demo_portfolio_orders
           WHERE portfolio_id = ? AND session_id = ?
             AND asset_mint = ? AND side = 'sell'
             AND status IN ('pending', 'partially_filled')
@@ -240,19 +240,19 @@ export async function POST(
             : null;
       const orderId = crypto.randomUUID();
       const now = Date.now();
-      db.transaction(() => {
-        const current = getPortfolioById(portfolio.id, user.id);
+      await db.transaction(async () => {
+        const current = await getPortfolioById(portfolio.id, user.id);
         if (!current || current.sessionId !== portfolio.sessionId || current.status !== 'active') throw new PortfolioTradingError('Portfolio session changed; retry the order');
-        if (db.prepare('SELECT 1 FROM demo_portfolio_orders WHERE portfolio_id = ? AND idempotency_key = ?').get(portfolio.id, idempotencyKey)) throw new PortfolioTradingError('Order was already submitted; retry to retrieve it');
+        if (await db.prepare('SELECT 1 FROM token_monitor.demo_portfolio_orders WHERE portfolio_id = ? AND idempotency_key = ?').get(portfolio.id, idempotencyKey)) throw new PortfolioTradingError('Order was already submitted; retry to retrieve it');
         if (reservedCashCents > BigInt(current.cashBalanceCents) - BigInt(current.reservedCashCents)) throw new PortfolioTradingError('Insufficient virtual cash for the limit-order reservation');
         if (side === 'sell') {
-          const position = db.prepare(`SELECT quantity_units AS quantityUnits FROM demo_portfolio_positions WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ?`).get(portfolio.id, portfolio.sessionId, assetMint) as { quantityUnits: string } | undefined;
-          const rows = db.prepare(`SELECT reserved_quantity_units AS quantityUnits FROM demo_portfolio_orders WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ? AND side = 'sell' AND status IN ('pending', 'partially_filled')`).all(portfolio.id, portfolio.sessionId, assetMint) as Array<{ quantityUnits: string }>;
+          const position = await db.prepare(`SELECT quantity_units AS "quantityUnits" FROM token_monitor.demo_portfolio_positions WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ?`).get(portfolio.id, portfolio.sessionId, assetMint) as { quantityUnits: string } | undefined;
+          const rows = await db.prepare(`SELECT reserved_quantity_units AS "quantityUnits" FROM token_monitor.demo_portfolio_orders WHERE portfolio_id = ? AND session_id = ? AND asset_mint = ? AND side = 'sell' AND status IN ('pending', 'partially_filled')`).all(portfolio.id, portfolio.sessionId, assetMint) as Array<{ quantityUnits: string }>;
           const alreadyReserved = rows.reduce((sum, item) => sum + BigInt(item.quantityUnits), 0n);
           if (!position || quantityUnits > BigInt(position.quantityUnits) - alreadyReserved) throw new PortfolioTradingError('Exit order quantity exceeds the unreserved position');
         }
-        db.prepare(`
-          INSERT INTO demo_portfolio_orders (
+        await db.prepare(`
+          INSERT INTO token_monitor.demo_portfolio_orders (
             id, portfolio_id, session_id, asset_mint,
             asset_name, asset_symbol, side, order_type,
             quantity_units, limit_price_cents, stop_price_cents, limit_price_units, stop_price_units,
@@ -282,15 +282,15 @@ export async function POST(
           idempotencyKey
         );
         if (reservedCashCents > 0n) {
-          db.prepare(`
-            UPDATE demo_portfolios
-            SET reserved_cash_cents = CAST(reserved_cash_cents AS INTEGER) + ?,
+          await db.prepare(`
+            UPDATE token_monitor.demo_portfolios
+            SET reserved_cash_cents = (reserved_cash_cents::bigint + ?::bigint)::text,
               updated_at = ?
             WHERE id = ?
           `).run(reservedCashCents.toString(), now, portfolio.id);
         }
-        db.prepare(`
-          INSERT INTO demo_portfolio_events (
+        await db.prepare(`
+          INSERT INTO token_monitor.demo_portfolio_events (
             id, portfolio_id, session_id, event_type,
             asset_mint, title, detail, created_at
           ) VALUES (?, ?, ?, 'limit_order_created', ?, ?, ?, ?)
@@ -303,7 +303,7 @@ export async function POST(
           `${side} ${quantityUnits.toString()} units`,
           now
         );
-      }).immediate();
+      });
       return NextResponse.json({
         demo: true,
         orderId,

@@ -13,22 +13,22 @@ export async function GET(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
-  const trades = getRawDatabase().prepare(`
-    SELECT id, executed_at AS executedAt, asset_mint AS assetMint,
-      asset_name AS assetName, asset_symbol AS assetSymbol,
-      side, order_type AS orderType, quantity_units AS quantityUnits,
-      execution_price_cents AS executionPriceCents, execution_price_units AS executionPriceUnits,
-      gross_value_cents AS grossValueCents,
-      trading_fee_cents AS tradingFeeCents,
-      slippage_cents AS slippageCents,
-      net_value_cents AS netValueCents,
-      realized_pnl_cents AS realizedPnlCents,
-      data_source AS dataSource, quote_timestamp AS quoteTimestamp
-    FROM demo_portfolio_trades
+  const trades = await getRawDatabase().prepare(`
+    SELECT id, executed_at AS "executedAt", asset_mint AS "assetMint",
+      asset_name AS "assetName", asset_symbol AS "assetSymbol",
+      side, order_type AS "orderType", quantity_units AS "quantityUnits",
+      execution_price_cents AS "executionPriceCents", execution_price_units AS "executionPriceUnits",
+      gross_value_cents AS "grossValueCents",
+      trading_fee_cents AS "tradingFeeCents",
+      slippage_cents AS "slippageCents",
+      net_value_cents AS "netValueCents",
+      realized_pnl_cents AS "realizedPnlCents",
+      data_source AS "dataSource", quote_timestamp AS "quoteTimestamp"
+    FROM token_monitor.demo_portfolio_trades
     WHERE portfolio_id = ? AND session_id = ?
     ORDER BY executed_at ASC
   `).all(portfolio.id, portfolio.sessionId) as Array<

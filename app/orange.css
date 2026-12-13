@@ -1,0 +1,38 @@
+:root {color-scheme:dark; --ember:#ff883c; --edge:#2c2b2d; --soft:#aaa8ac}
+* {scrollbar-color:#423d3b #101012}
+.tm-shell {background:radial-gradient(ellipse 72% 510px at 94% 0,#2d170f88,transparent),#0b0b0d;color:#fffaf6}
+.tm-shell aside nav a {height:34px;border-radius:9px}
+.tm-shell aside nav a:hover,.tm-shell summary:hover {color:var(--ember)}
+.tm-shell header input,.tm-shell header button,.terminal-input,.terminal-button-primary,.terminal-button-secondary {border-radius:10px}
+.tm-shell header button,.terminal-button-primary,[role=tab][aria-selected=true] {background:linear-gradient(115deg,#ffab60,#ff722b);color:#200d02;border-color:#f97c31}
+.terminal-button-primary:hover,.tm-shell header button:hover {filter:brightness(1.12)}
+.terminal-panel {border-radius:15px;box-shadow:none}
+.workspace {max-width:1380px;margin:auto;padding:0 clamp(16px,2.4vw,42px) 40px;font-variant-numeric:tabular-nums}
+.ws-head,.ws-quote,.ws-tile div {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ws-head {margin:24px 0 14px;flex-wrap:wrap}
+.ws-head h1,.ws-head h2 {font-size:22px;font-weight:600;letter-spacing:-.04em}
+.ws-head h1 {font-size:29px}
+.ws-head span,.ws-tile>span,.ws-grid p {font-size:12px;color:var(--soft)}
+.ws-grid {display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ws-grid>* {background:#161618;border:1px solid var(--edge);border-radius:16px;padding:19px;min-width:0}
+.ws-grid p {grid-column:1/-1}
+.ws-grid strong {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.ws-quote small {font-weight:500}
+.ws-quote svg {width:42%;min-width:0;filter:drop-shadow(0 3px 6px #ff642440)}
+.ws-grid b {display:block;font-size:24px;letter-spacing:-.04em;line-height:1.2;font-weight:600;margin-top:10px}
+.ws-tile {position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse 70% 95% at 95% 5%,#54271270,transparent),#161618}
+.ws-tile b {font-size:27px;margin-top:18px}
+.ws-tile i {position:absolute;z-index:-1;top:6px;right:1%;width:min(40%,124px);aspect-ratio:1;background:url(/workspace.webp) no-repeat;background-size:300% 200%;mix-blend-mode:screen;filter:sepia(1) saturate(4.6) hue-rotate(-24deg) brightness(1.08)}
+.ws-tile div {margin-top:16px;border-top:1px solid var(--edge);padding-top:13px;font-size:12px;color:#d8d3d1}
+.tm-icon {display:inline-block;width:19px;flex:none;color:var(--ember)}
+.ws-tool a {display:inline-block;font-size:12px;margin:13px 12px 0 0;color:#bab6b5}
+.ws-tool a:hover,.ws-tile:hover div {color:var(--ember)}
+.ws-tile:hover {border-color:#b05d2b}
+@media(prefers-reduced-motion:no-preference){
+ .ws-tile,.ws-tile i {transition:transform .28s,border-color .28s}
+ .ws-tile:hover i {transform:translateY(-3px) scale(1.07)}
+ .ws-tile:hover {transform:translateY(-3px)}
+}
+@media(max-width:1150px){.ws-grid {gap:10px}.ws-grid>*{padding:14px}.ws-grid b{font-size:21px}.ws-quote svg{width:36%}}
+@media(max-width:850px){.ws-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.ws-grid:first-of-type{grid-template-columns:1fr}.ws-quote svg{height:42px;width:auto}.ws-quote b{font-size:18px;margin-top:4px}}
+@media(max-width:580px){.ws-grid {grid-template-columns:1fr}.ws-tile i{width:108px}.ws-head{gap:3px}.ws-head span{width:100%}.tm-shell header{gap:8px}}

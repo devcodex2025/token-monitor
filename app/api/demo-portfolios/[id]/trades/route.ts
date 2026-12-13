@@ -13,7 +13,7 @@ export async function GET(
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = getPortfolioById(params.id, user.id);
+  const portfolio = await getPortfolioById(params.id, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
@@ -25,21 +25,21 @@ export async function GET(
   const side = request.nextUrl.searchParams.get('side');
   const offset = (page - 1) * limit;
   let sql = `
-    SELECT id, portfolio_id AS portfolioId, session_id AS sessionId,
-      asset_mint AS assetMint, asset_name AS assetName,
-      asset_symbol AS assetSymbol, side, order_type AS orderType,
-      quantity_units AS quantityUnits,
-      execution_price_cents AS executionPriceCents, execution_price_units AS executionPriceUnits,
-      gross_value_cents AS grossValueCents,
-      trading_fee_cents AS tradingFeeCents,
-      slippage_cents AS slippageCents,
-      net_value_cents AS netValueCents,
-      realized_pnl_cents AS realizedPnlCents,
-      data_source AS dataSource,
-      quote_timestamp AS quoteTimestamp,
-      idempotency_key AS idempotencyKey,
-      executed_at AS executedAt
-    FROM demo_portfolio_trades
+    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+      asset_mint AS "assetMint", asset_name AS "assetName",
+      asset_symbol AS "assetSymbol", side, order_type AS "orderType",
+      quantity_units AS "quantityUnits",
+      execution_price_cents AS "executionPriceCents", execution_price_units AS "executionPriceUnits",
+      gross_value_cents AS "grossValueCents",
+      trading_fee_cents AS "tradingFeeCents",
+      slippage_cents AS "slippageCents",
+      net_value_cents AS "netValueCents",
+      realized_pnl_cents AS "realizedPnlCents",
+      data_source AS "dataSource",
+      quote_timestamp AS "quoteTimestamp",
+      idempotency_key AS "idempotencyKey",
+      executed_at AS "executedAt"
+    FROM token_monitor.demo_portfolio_trades
     WHERE portfolio_id = ?
   `;
   const args: Array<string | number> = [portfolio.id];
@@ -49,14 +49,14 @@ export async function GET(
   }
   sql += ' ORDER BY executed_at DESC LIMIT ? OFFSET ?';
   args.push(limit, offset);
-  const rows = getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
+  const rows = await getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
   const trades = rows.map((row) => {
     const units = typeof row.executionPriceUnits === 'string' ? BigInt(row.executionPriceUnits) : BigInt(String(row.executionPriceCents)) * PRICE_UNITS_PER_CENT;
     return { ...row, executionPriceCents: legacyPriceCents(units), executionPriceUsd: priceUnitsToUsdString(units) };
   });
-  const countRow = getRawDatabase().prepare(`
+  const countRow = await getRawDatabase().prepare(`
     SELECT COUNT(*) AS count
-    FROM demo_portfolio_trades
+    FROM token_monitor.demo_portfolio_trades
     WHERE portfolio_id = ?
   `).get(portfolio.id) as { count: number };
   return NextResponse.json({

@@ -2,7 +2,6 @@ import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 import { validateSolanaAddress } from '@/lib/utils';
-import { resolveCoinGeckoConfig } from '@/lib/coingecko';
 import { runSingleTokenAudit } from '@/lib/walletAudit';
 import { buildTokenSnapshotCsv } from '@/lib/tokenExport';
 
@@ -52,19 +51,24 @@ export async function GET(
     }
 
     const generatedAt = Date.now();
-    const dataSource = resolveCoinGeckoConfig().dataSource;
+    const dataSource = audit.meta.dataSource;
+    const times = {
+      tokenFetchedAt: audit.meta.marketFetchedAt ?? null,
+      poolFetchedAt: audit.meta.poolFetchedAt ?? null,
+      simplePriceFetchedAt: audit.meta.simplePriceFetchedAt ?? null,
+    };
     if (format === 'json') {
       return NextResponse.json(
         {
           apiVersion: '1',
           data: { token },
-          meta: { dataSource, generatedAt, coverage: 'Current provider snapshot' },
+          meta: { dataSource, generatedAt, ...times, coverage: 'Current provider snapshot' },
         },
         { headers: SUCCESS_HEADERS }
       );
     }
 
-    return new NextResponse(buildTokenSnapshotCsv(token, dataSource, generatedAt), {
+    return new NextResponse(buildTokenSnapshotCsv(token, dataSource, generatedAt, times), {
       headers: {
         ...SUCCESS_HEADERS,
         'Content-Type': 'text/csv; charset=utf-8',

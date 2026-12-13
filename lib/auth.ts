@@ -3,13 +3,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { upsertAuthUser } from '@/lib/authDb';
 import { authorizeWallet } from '@/lib/walletAuth';
-
-function googleConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_CLIENT_ID &&
-    process.env.GOOGLE_CLIENT_SECRET
-  );
-}
+import { googleConfigured } from '@/lib/googleConfig';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -45,7 +39,7 @@ export const authOptions: NextAuthOptions = {
           typeof profile?.sub === 'string'
             ? profile.sub
             : account.providerAccountId;
-        const googleUser = upsertAuthUser({
+        const googleUser = await upsertAuthUser({
           provider: 'google',
           providerSubject: subject,
           email: user.email || null,
