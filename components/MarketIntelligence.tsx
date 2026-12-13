@@ -85,10 +85,11 @@ export default function MarketIntelligence({ onSelectTab }: MarketIntelligencePr
         <p className="text-xs uppercase tracking-wider text-terminal-success">
           Solana Analytics
         </p>
-        <h1 className="mt-1 text-xl font-bold text-terminal-text">Market Intelligence</h1>
+        <h2 className="mt-1 text-xl font-bold text-terminal-text">Market Intelligence</h2>
         <p className="mt-2 max-w-2xl text-sm text-terminal-muted">
-          Covered onchain Solana sample from available CoinGecko/GeckoTerminal data,
-          with explicit timestamps and source attribution.
+          Follow how new and trending Solana pools move through the liquidity filter and the
+          <a className="text-terminal-link" href="/early-radar"> Early Radar checks</a>. The counts describe the current
+          CoinGecko or GeckoTerminal sample. They cover only the pools scanned at the time shown.
         </p>
       </header>
 

@@ -124,9 +124,10 @@ export default function TokenizedStocksModule() {
             <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">
               Tokenized Stocks
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">Market Overview</h1>
+            <h1 className="mt-1 text-2xl font-bold text-white">Tokenized stocks and ETFs on Solana</h1>
             <p className="mt-2 max-w-3xl text-sm text-[#8e9db1]">
-              Verified onchain representations of tokenized equities and ETFs.
+              Check each token’s issuer and Solana mint before comparing <a href="/stocks/compare" className="text-terminal-link">stock tokens</a>.
+              Prices and volume describe onchain markets.
               Ownership of a token does not grant direct shareholder rights.
             </p>
           </div>

@@ -756,7 +756,23 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     <main className="p-4 md:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-wrap justify-between gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">{activeTab === 'analytics' ? 'Market overview' : 'Solana workspace'}</h1>
+          <div className="max-w-2xl">
+            <h1 className="text-3xl font-semibold tracking-tight">{{
+              analytics: 'Solana market analytics', live: 'Solana trade monitor',
+              'early-radar': 'Early Radar · Solana buying pressure', 'smart-money': 'Smart Money tracker',
+              'wallet-radar': 'Solana wallet and token radar',
+            }[activeTab]}</h1>
+            {activeTab === 'early-radar' && <p className="mt-2 text-sm text-terminal-secondary">
+              Early Radar scans a sample of new and trending Solana pools for rising volume and buying activity.
+              A match describes past transactions and does not predict a price move.{' '}
+              <a className="text-terminal-link" href="/guides/buying-pressure">See the four screening rules →</a>
+            </p>}
+            {activeTab === 'live' && <p className="mt-2 text-sm text-terminal-secondary">
+              Paste a Solana token mint to follow buys, sells and liquidity changes from Helius.
+              Choose live monitoring or review transaction history.{' '}
+              <a className="text-terminal-link" href="/guides/solana-token-mint">How to check a mint →</a>
+            </p>}
+          </div>
           <div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-terminal-panel border border-terminal-border text-xs font-medium text-terminal-muted transition-colors duration-300">
             <span className="relative flex h-2 w-2">

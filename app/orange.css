@@ -94,3 +94,12 @@
 :root:not([data-theme=orange]) :is(.tm-page,.tm-footer) {
   --fire:var(--ember);--lit:var(--strong);--foot:rgb(var(--tm-side));--muted:rgb(var(--tm-secondary))
 }
+
+/* Keep the market panel in place during the initial API request. */
+.ws-markets {min-height:100px}
+.ws-markets>p {display:grid;place-items:center}
+.ws-head>span:empty {min-height:18px}
+@media(max-width:850px) {
+  .ws-markets {min-height:248px}
+  .ws-markets .ws-quote {min-height:76px}
+}

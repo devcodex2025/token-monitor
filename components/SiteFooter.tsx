@@ -5,6 +5,7 @@ const sections = [
   [
     'Markets',
     ['Live monitor', '/monitor'],
+    ['Early Radar', '/early-radar'],
     ['Discover tokens', '/analytics/discovery'],
     ['Tokenized stocks', '/stocks'],
     ['Compare tokens', '/compare'],
@@ -14,7 +15,7 @@ const sections = [
     ['Watchlist', '/watchlist'],
     ['Demo portfolios', '/portfolios'],
     ['Alerts', '/alerts'],
-    ['Reports', '/reports'],
+    ['Research guides', '/guides'],
   ],
   [
     'Token Monitor',

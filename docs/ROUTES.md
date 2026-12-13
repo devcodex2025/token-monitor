@@ -72,8 +72,11 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/watchlist` | DELETE, GET, POST | [source](../app/api/watchlist/route.ts) |
 | `/api/webhook` | POST | [source](../app/api/webhook/route.ts) |
 | `/compare` | GET | [source](../app/compare/page.tsx) |
+| `/early-radar` | GET | [source](../app/early-radar/page.tsx) |
 | `/embed/discovery` | GET | [source](../app/embed/discovery/page.tsx) |
 | `/embed/token/[mint]` | GET | [source](../app/embed/token/[mint]/page.tsx) |
+| `/guides/[slug]` | GET | [source](../app/guides/[slug]/page.tsx) |
+| `/guides` | GET | [source](../app/guides/page.tsx) |
 | `/monitor` | GET | [source](../app/monitor/page.tsx) |
 | `/` | GET | [source](../app/page.tsx) |
 | `/portfolios/[type]/analytics` | GET | [source](../app/portfolios/[type]/analytics/page.tsx) |
@@ -83,8 +86,11 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/portfolios/stocks` | GET | [source](../app/portfolios/stocks/page.tsx) |
 | `/pricing` | GET | [source](../app/pricing/page.tsx) |
 | `/reports` | GET | [source](../app/reports/page.tsx) |
+| `/robots.txt` | GET | [source](../app/robots.ts) |
 | `/share/token/[mint]/opengraph-image` | GET | [source](../app/share/token/[mint]/opengraph-image.tsx) |
 | `/share/token/[mint]` | GET | [source](../app/share/token/[mint]/page.tsx) |
+| `/sitemap.xml` | GET | [source](../app/sitemap.ts) |
+| `/social-card` | GET | [source](../app/social-card/route.tsx) |
 | `/stocks/[mintAddress]` | GET | [source](../app/stocks/[mintAddress]/page.tsx) |
 | `/stocks/analytics` | GET | [source](../app/stocks/analytics/page.tsx) |
 | `/stocks/compare` | GET | [source](../app/stocks/compare/page.tsx) |

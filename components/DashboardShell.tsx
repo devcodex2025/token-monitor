@@ -15,7 +15,7 @@ const navSections = [
       ['Home', '/'],
       ['Smart Money', '/monitor#smart-money'],
       ['Live Monitor', '/monitor'],
-      ['Early Radar', '/monitor#early-radar'],
+      ['Early Radar', '/early-radar'],
       ['Wallet Radar', '/monitor#wallet-radar'],
     ],
   },
@@ -48,6 +48,7 @@ const navSections = [
   {
     label: 'RESEARCH',
     items: [
+      ['Solana guides', '/guides'],
       ['Research Reports', '/analytics/research'],
       ['Compare Assets', '/compare'],
       ['Reports', '/reports'],
