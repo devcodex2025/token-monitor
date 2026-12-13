@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import { decodeHeliusApiKey, encodeHeliusApiKey } from '@/lib/heliusKey';
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     });
     return response;
   } catch (error) {
-    console.error('Failed to store Helius API key:', error);
+    console.error('Failed to store Helius API key:', safeErrorDetails(error));
     return NextResponse.json({ error: 'Failed to store API key' }, { status: 500 });
   }
 }

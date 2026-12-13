@@ -13,3 +13,11 @@ README.md
 tests
 docs
 instructions
+
+.env*
+env/
+data/
+*.sqlite*
+*.pem
+*.tsbuildinfo
+client_secret*.json

@@ -84,7 +84,7 @@ export class PumpFunParser extends BaseParser {
         for (const inner of pumpInstruction.innerInstructions) {
             if (inner.programId === '11111111111111111111111111111111') {
                 try {
-                    const data = bs58.decode(inner.data);
+                    const data = Buffer.from(bs58.decode(inner.data));
                     // Transfer instruction: index (4 bytes) + amount (8 bytes)
                     if (data.length >= 12) {
                         const instructionIndex = data.readUInt32LE(0);

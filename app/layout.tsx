@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import './commerce.css';
+import './orange.css';
 import SolanaWalletProvider from '@/components/SolanaWalletProvider';
+import AuthProvider from '@/components/AuthProvider';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 
 export const metadata: Metadata = {
-  title: 'Pump.fun Token Monitor',
-  description: 'Real-time token transaction monitoring for Pump.fun',
+  title: 'Token Monitor — Live Trades, Early Radar & Wallet Radar',
+  description:
+    'Real-time Solana token monitoring, early accumulation signals, and wallet liquidity risk audits.',
   icons: {
     icon: '/favicon.ico',
   },
@@ -19,9 +23,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <SolanaWalletProvider>{children}</SolanaWalletProvider>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html:
+          "try{if(localStorage.getItem('tm-theme')==='orange')document.documentElement.dataset.theme='orange'}catch{}"
+        }} />
+      </head>
+      <body id="top" className={inter.className}>
+        <AuthProvider>
+          <SolanaWalletProvider>{children}</SolanaWalletProvider>
+        </AuthProvider>
       </body>
     </html>
   );

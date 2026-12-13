@@ -21,7 +21,7 @@ function formatUsdCompact(value: number | null | undefined): string {
 }
 
 function formatPriceUsd(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return '$0.00';
+  if (!Number.isFinite(value) || value <= 0) return 'N/A';
   if (value >= 1) return `$${value.toFixed(3)}`;
   if (value >= 0.001) return `$${value.toFixed(5)}`;
   return `$${value.toExponential(2)}`;
@@ -146,7 +146,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
     : [];
 
   const showingFallbackCandidates =
-    Boolean(data) && !showAllCandidates && (data?.signals.length ?? 0) === 0;
+    Boolean(data?.candidates.length) && !showAllCandidates && (data?.signals.length ?? 0) === 0;
 
   return (
     <div className="terminal-panel overflow-hidden flex flex-col">
@@ -224,7 +224,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
             </span>
           </div>
           <div>
-            {data.meta.cached ? 'Cached (4m TTL)' : 'Fresh scan'} · Updated{' '}
+            {data.meta.cached ? 'Cached calculation' : 'Calculated scan'} · Assembled{' '}
             {new Date(data.meta.generatedAt).toLocaleTimeString()}
           </div>
         </div>
@@ -239,10 +239,11 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
         )}
 
         {error && (
-          <div className="p-4 rounded-md bg-terminal-danger/10 border border-terminal-danger/30 text-sm text-terminal-danger flex items-center justify-between gap-3">
+          <div role="alert" className="p-4 rounded-md bg-terminal-danger/10 border border-terminal-danger/30 text-sm text-terminal-danger flex items-center justify-between gap-3">
             <span>{error}</span>
             <button
               type="button"
+              disabled={isLoading}
               onClick={() => loadRadar(true)}
               className="px-3 py-1 rounded bg-terminal-danger/20 hover:bg-terminal-danger/30 text-xs font-semibold"
             >
@@ -263,6 +264,80 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
         {!isLoading && data && displayedItems.length === 0 && (
           <div className="py-12 text-center text-sm text-terminal-muted">
             No candidate pools found in the $15,000 – $500,000 liquidity corridor right now.
+          </div>
+        )}
+
+        {!isLoading && !data && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                  Accumulation Score
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-success/30 bg-terminal-success/10 text-terminal-success">
+                  0–100
+                </span>
+              </div>
+              <p className="text-xs leading-5 text-terminal-text">
+                Combined score for buyer imbalance, volume acceleration, and price stability.
+              </p>
+              <p className="text-[11px] leading-4 text-terminal-muted">
+                Higher scores indicate stronger accumulation conditions inside the selected
+                $15K–$500K liquidity corridor.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                  Buy Pressure &amp; Volume
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-border bg-terminal-panel text-terminal-muted">
+                  1h / 6h
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded border border-terminal-border/60 bg-terminal-panel/60 p-2">
+                  <div className="text-terminal-muted">1h buy pressure</div>
+                  <div className="mt-1 font-mono text-terminal-success">Buys vs sells</div>
+                </div>
+                <div className="rounded border border-terminal-border/60 bg-terminal-panel/60 p-2">
+                  <div className="text-terminal-muted">3h / 9h volume</div>
+                  <div className="mt-1 font-mono text-terminal-success">Volume surge</div>
+                </div>
+              </div>
+              <p className="text-[11px] leading-4 text-terminal-muted">
+                Shows whether buyers and trading volume are increasing before a potential breakout.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-terminal-border/70 bg-terminal-bg/50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-terminal-muted font-semibold">
+                  Price &amp; Liquidity Safety
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded border border-terminal-warning/30 bg-terminal-warning/10 text-terminal-warning">
+                  Risk filters
+                </span>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-terminal-muted">6h price drift</span>
+                  <span className="font-mono text-terminal-text">-5% to +25%</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-terminal-muted">24h volume / liquidity</span>
+                  <span className="font-mono text-terminal-text">&lt; 15x</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-terminal-muted">Minimum liquidity</span>
+                  <span className="font-mono text-terminal-text">$15K</span>
+                </div>
+              </div>
+              <p className="text-[11px] leading-4 text-terminal-muted">
+                Filters out already-pumped tokens and potentially washed-volume pools.
+              </p>
+            </div>
           </div>
         )}
 
@@ -333,7 +408,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                         item.passedAllCriteria
                       )}`}
                     >
-                      <span className="font-mono text-sm">{item.accumulationScore}/100</span>
+                      <span className="font-mono text-sm">{item.accumulationScore}/100 {Object.values(metrics.availability).every(Boolean) ? '(heuristic)' : '(partial)'}</span>
                       <span>—</span>
                       <span>{item.tier}</span>
                     </div>
@@ -353,8 +428,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                           driftInZone ? 'text-terminal-text' : 'text-terminal-warning'
                         }`}
                       >
-                        {metrics.priceDrift6hPct >= 0 ? '+' : ''}
-                        {metrics.priceDrift6hPct.toFixed(1)}%
+                        {metrics.availability.priceDrift6h ? `${metrics.priceDrift6hPct >= 0 ? '+' : ''}${metrics.priceDrift6hPct.toFixed(1)}%` : 'N/A'}
                       </div>
                     </div>
 
@@ -369,31 +443,27 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                           surgePositive ? 'text-terminal-success' : 'text-terminal-muted'
                         }`}
                       >
-                        {metrics.volumeSurgePct >= 0 ? '+' : ''}
-                        {metrics.volumeSurgePct.toFixed(0)}%{' '}
-                        <span className="text-[11px] font-normal">
-                          ({metrics.volumeAccelerationRatio.toFixed(2)}x)
-                        </span>
+                        {metrics.availability.volumeAcceleration ? <>{metrics.volumeSurgePct >= 0 ? '+' : ''}{metrics.volumeSurgePct.toFixed(0)}% <span className="text-[11px] font-normal">({metrics.volumeAccelerationRatio.toFixed(2)}x)</span></> : 'N/A · incomplete candles'}
                       </div>
                     </div>
                   </div>
 
                   {/* Buy vs Sell 1h / 6h mini-indicators */}
                   <div className="p-3 rounded-md bg-terminal-panel/70 border border-terminal-border/60 space-y-2">
-                    <BuySellBar
+                    {metrics.availability.flow1h ? <BuySellBar
                       label="1h Flow"
                       buys={metrics.h1Buys}
                       sells={metrics.h1Sells}
                       buyers={metrics.h1Buyers}
                       sellers={metrics.h1Sellers}
-                    />
-                    <BuySellBar
+                    /> : <p className="text-xs text-terminal-muted">1h flow unavailable</p>}
+                    {metrics.availability.flow6h ? <BuySellBar
                       label="6h Flow"
                       buys={metrics.h6Buys}
                       sells={metrics.h6Sells}
                       buyers={metrics.h6Buyers}
                       sellers={metrics.h6Sellers}
-                    />
+                    /> : <p className="text-xs text-terminal-muted">6h flow unavailable</p>}
                   </div>
 
                   {/* Safety & Actions */}
@@ -407,7 +477,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                             : 'text-terminal-danger'
                         }`}
                       >
-                        {formatUsdCompact(metrics.volume24hUsd)} ({metrics.volumeToReserveRatio24h.toFixed(1)}x)
+                        {metrics.availability.volume24h ? `${formatUsdCompact(metrics.volume24hUsd)} (${metrics.volumeToReserveRatio24h.toFixed(1)}x)` : 'N/A'}
                       </span>
                     </div>
 

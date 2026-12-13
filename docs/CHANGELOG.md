@@ -1,5 +1,58 @@
 # Changelog - Token Monitor Optimization
 
+## [1.1.0] - 2026-12-10
+
+### Wallet Data by CoinGecko
+- Added a Solana wallet profile for balances, trades, transfers and PnL.
+- Added provider-backed USD holdings, 24-hour balance changes and realized/
+  unrealized PnL views.
+- Added uncached trade/transfer retrieval with cursor pagination.
+- Added explicit unavailable states for missing Analyst-plan wallet access.
+- Documented native-SOL transfer coverage limitations.
+
+### v3 Dashboard Shell
+- Added authenticated Demo Portfolio System with stock/crypto paper trading, SQLite ledger, market/limit/stop/take-profit orders, history, analytics, resets and CSV exports
+- Added `/stocks` Tokenized Stocks module with live xStocks discovery, market data, individual assets, issuers, listings, analytics, comparison and watchlist integration
+- Added dark fintech sidebar, global search, header sign-in, and responsive dashboard navigation
+- Added the Smart Money / KOL Wallet Tracker tab with verified candidate sources, watchlist, and wallet-attributed activity
+- Added the sign-in modal with honest provider availability states
+- Added tokenized stock, divergence, and after-hours routes
+- Added guest watchlist and account dashboard routes
+- Added `/reports` no-fabrication fallback until a validated report snapshot exists
+- Added token comparison with shareable mint URLs and cross-pool USD price divergence
+- Added 7d/30d daily OHLCV selection alongside 12h hourly token history
+- Added current-sample rule-based market events and a heuristic wallet attention score with visible factors
+- Added versioned public discovery/events/token APIs and a JSON analytics CLI
+- Added iframe-ready discovery and single-token widgets
+- Added server-rendered share pages with Open Graph images and CSV/JSON snapshot exports
+
+### Hackathon P0 Foundation
+- Added `/analytics` market intelligence landing page
+- Added `/analytics/discovery` with real onchain discovery candidates and filters
+- Added `/tokens/:mint` token detail foundation with 12-hour OHLCV and pool/liquidity data
+- Added discovery and token intelligence server API routes
+- Added `IMPLEMENTATION_STATUS.md` for F01–F22 feature tracking
+
+### Added
+- **Long-Tail Accumulation Radar**
+  - Early Solana pool discovery across new and trending pools
+  - Buy pressure, volume acceleration, price drift, and liquidity safety scoring
+  - Strict signal and evaluated-candidate views
+  - Direct actions to monitor live, audit pools, open GeckoTerminal, and swap through Jupiter
+- **Wallet & Token Radar**
+  - Phantom, Solflare, Backpack, and read-only wallet support
+  - Wallet-free demo mode and direct Solana token mint audit
+  - Liquidity, slippage, pool migration, CoinGecko listing, and 24-hour net-flow analysis
+- **CoinGecko server integration**
+  - CoinGecko Pro/Demo and GeckoTerminal fallback data sources
+  - Server-side API keys, bounded caching, refresh controls, and API error handling
+  - Unit coverage for accumulation scoring and wallet audit calculations
+
+### Improved
+- Unified navigation for Live Monitor, Early Radar, and Wallet & Token Radar
+- Responsive wallet/token controls and keyboard focus states
+- Public and server-side Solana RPC environment configuration
+
 ## [2.0.0] - 2025-12-21
 
 ### 🚀 Major Performance Improvements

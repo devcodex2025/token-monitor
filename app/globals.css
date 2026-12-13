@@ -6,6 +6,12 @@
   body {
     @apply bg-terminal-bg text-terminal-text antialiased;
   }
+
+  button,
+  a,
+  input {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terminal-success/70 focus-visible:ring-offset-2 focus-visible:ring-offset-terminal-bg;
+  }
   
   * {
     scrollbar-width: thin;

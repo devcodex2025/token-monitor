@@ -25,10 +25,19 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
-
+env
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# persistent local databases
+/data/*.sqlite
+/data/*.sqlite-shm
+/data/*.sqlite-wal
+
+# OAuth credential downloads
+/env/
+/supabase/.temp/

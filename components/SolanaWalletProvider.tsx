@@ -36,7 +36,8 @@ export default function SolanaWalletProvider({
 }) {
   const endpoint = useMemo(
     () =>
-      process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl('mainnet-beta'),
+      process.env.NEXT_PUBLIC_SOLANA_RPC_URL?.trim() ||
+      clusterApiUrl('mainnet-beta'),
     []
   );
 

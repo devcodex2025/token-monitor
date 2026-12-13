@@ -173,6 +173,7 @@ export interface AccumulationRadarMetrics {
   fdvUsd: number | null;
   priceUsd: number;
   candleCount: number;
+  availability: { flow1h: boolean; flow6h: boolean; volumeAcceleration: boolean; priceDrift6h: boolean; volume24h: boolean; price: boolean };
 }
 
 export interface AccumulationSignalItem {
@@ -240,6 +241,7 @@ export interface WalletTokenPoolInfo {
   poolCreatedAt: string | null;
   reserveInUsd: number;
   volume24hUsd: number;
+  priceUsd: number;
   priceChange24hPct: number;
   buys24h: number;
   sells24h: number;
@@ -250,6 +252,7 @@ export interface WalletTokenPoolInfo {
   isNewlyDetectedSinceLastScan: boolean;
   reserveChangePctSinceLastScan: number | null;
   geckoTerminalUrl: string;
+  availability: { reserve: boolean; volume24h: boolean; price: boolean; priceChange24h: boolean; flow24h: boolean };
 }
 
 export interface WalletSnapshotPool {
@@ -293,7 +296,7 @@ export interface WalletTokenAuditItem {
     buyers: number;
     sellers: number;
     buyRatioPct: number;
-    sentiment: 'Accumulating' | 'Balanced' | 'Distributing' | 'No Activity';
+    sentiment: 'Accumulating' | 'Balanced' | 'Distributing' | 'No Activity' | 'Unavailable';
   };
   migration: {
     hasNewPoolAlert: boolean;
@@ -308,7 +311,15 @@ export interface WalletTokenAuditItem {
   pools: WalletTokenPoolInfo[];
   primaryPoolUrl: string | null;
   jupiterSwapUrl: string;
-  riskScore: number; // Higher = needs more attention (slippage risk, distribution, or active migration)
+  availability: { indexed: boolean; price: boolean; positionValue: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
+  riskScore: number;
+  riskScoreBreakdown: {
+    liquidity: number;
+    migration: number;
+    newPool: number;
+    distribution: number;
+    positionSize: number;
+  };
 }
 
 export interface WalletAuditResponse {
@@ -330,5 +341,135 @@ export interface WalletAuditResponse {
     cached: boolean;
     generatedAt: number;
     dataSource: 'coingecko-pro' | 'coingecko-demo' | 'geckoterminal-public';
+    marketFetchedAt?: number | null;
+    simplePriceFetchedAt?: number | null;
+    poolFetchedAt?: number | null;
+    holdingsOffset?: number;
+    holdingsAudited?: number;
+    nextOffset?: number | null;
+    deepPoolCount?: number;
   };
+}
+
+export interface WalletBalanceItem {
+  network: string;
+  address: string;
+  tokenType: string;
+  name: string | null;
+  symbol: string | null;
+  decimals: number | null;
+  coingeckoCoinId: string | null;
+  balanceRaw: string | null;
+  balance: string | null;
+  priceUsd: string | null;
+  valueUsd: string | null;
+  h24PriceChangePercentage: string | null;
+  totalReserveInUsd: string | null;
+}
+
+export interface WalletBalancesResponse {
+  walletAddress: string;
+  totalValueUsd: string | null;
+  totalHoldings: number | null;
+  networks: Array<{
+    network: string;
+    valueUsd: string | null;
+    holdings: number | null;
+    lastUpdatedAt: string | null;
+  }>;
+  balances: WalletBalanceItem[];
+  meta: {
+    cached: boolean;
+    generatedAt: number;
+  };
+}
+
+export interface WalletTradeItem {
+  id: string;
+  poolAddress: string;
+  poolDex: string;
+  blockNumber: number | null;
+  blockTimestamp: string | null;
+  txHash: string;
+  txFromAddress: string;
+  kind: 'buy' | 'sell' | string;
+  fromTokenAddress: string;
+  toTokenAddress: string;
+  fromTokenAmount: string | null;
+  toTokenAmount: string | null;
+  priceFromUsd: string | null;
+  priceToUsd: string | null;
+  volumeUsd: string | null;
+  isAnomalous: boolean;
+}
+
+export interface WalletTransferItem {
+  id: string;
+  blockNumber: number | null;
+  txHash: string;
+  direction: 'in' | 'out' | string;
+  tokenAddress: string;
+  amountRaw: string | null;
+  amount: string | null;
+  blockTimestamp: string | null;
+  fromAddress: string;
+  toAddress: string;
+  name: string | null;
+  symbol: string | null;
+  decimals: number | null;
+}
+
+export interface WalletPnlTokenItem {
+  network: string;
+  address: string;
+  name: string | null;
+  symbol: string | null;
+  decimals: number | null;
+  realizedPnlUsd: string | null;
+  unrealizedPnlUsd: string | null;
+  averageBuyPriceUsd: string | null;
+  averageSellPriceUsd: string | null;
+  totalBuyCount: number | null;
+  totalSellCount: number | null;
+  totalBuyTokenAmount: string | null;
+  totalSellTokenAmount: string | null;
+  totalBuyUsd: string | null;
+  totalSellUsd: string | null;
+}
+
+export interface WalletProfileEndpointState<T> {
+  data: T | null;
+  status: 'ready' | 'unavailable';
+  error: string | null;
+  httpStatus: number | null;
+  fetchedAt?: number;
+  cached?: boolean;
+}
+
+export interface WalletProfileResponse {
+  walletAddress: string;
+  isDemo: boolean;
+  dataSource: 'coingecko-pro' | 'coingecko-demo' | 'unavailable';
+  generatedAt: number;
+  balances: WalletProfileEndpointState<WalletBalancesResponse>;
+  trades: WalletProfileEndpointState<{
+    trades: WalletTradeItem[];
+    nextCursor: string | null;
+  }>;
+  transfers: WalletProfileEndpointState<{
+    transfers: WalletTransferItem[];
+    nextCursor: string | null;
+  }>;
+  pnl: WalletProfileEndpointState<{
+    totalRealizedPnlUsd: string | null;
+    totalUnrealizedPnlUsd: string | null;
+    totalTokens: number | null;
+    networks: Array<{
+      network: string;
+      realizedPnlUsd: string | null;
+      unrealizedPnlUsd: string | null;
+      tokens: number | null;
+    }>;
+    tokenStats: WalletPnlTokenItem[];
+  }>;
 }

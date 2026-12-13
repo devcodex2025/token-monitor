@@ -1,0 +1,122 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import Link from 'next/link';
+import DashboardShell from '@/components/DashboardShell';
+import SignInModal from '@/components/SignInModal';
+
+export default function PortfoliosPage() {
+  const { status } = useSession();
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [listState, setListState] = useState<"loading" | "ready" | "error">("loading");
+  const [portfolios, setPortfolios] = useState<Array<{
+    id: string;
+    portfolioType: 'stocks' | 'crypto';
+    cashBalanceCents: string;
+  }>>([]);
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    const controller = new AbortController();
+    setListState('loading');
+    fetch('/api/demo-portfolios', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok || !Array.isArray(payload.portfolios)) throw new Error();
+        setPortfolios(payload.portfolios);
+        setListState('ready');
+      })
+      .catch(() => { if (!controller.signal.aborted) setListState('error'); });
+    return () => controller.abort();
+  }, [status]);
+
+  return (
+    <DashboardShell title="Demo Portfolios">
+      <main className="min-h-screen p-4 md:p-6">
+        <div className="mx-auto max-w-[1500px] space-y-5">
+          <header>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e1bf67]">
+              DEMO / PAPER TRADING
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-white">Portfolio Overview</h1>
+            <p className="mt-2 text-sm text-[#8e9db1]">
+              Independent simulated cash portfolios for verified tokenized stocks and Solana crypto assets.
+            </p>
+          </header>
+
+          {status === 'loading' || (status === 'authenticated' && listState === 'loading') ? (
+            <p role="status">Loading demo portfolios…</p>
+          ) : status === 'authenticated' && listState === 'error' ? (
+            <p role="alert">Could not load your portfolios. <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>
+          ) : status === 'unauthenticated' ? (
+            <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-8">
+              <h2 className="font-semibold text-[#e1bf67]">Authentication required</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#b2a98f]">
+                Sign in with Google or a Solana wallet to create and access private virtual portfolios.
+                A connected wallet is not required to browse public market data.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSignInOpen(true)}
+                className="mt-4 rounded-md bg-terminal-button px-4 py-2 text-sm font-semibold text-white"
+              >
+                Sign In
+              </button>
+            </section>
+          ) : (
+            <section className="grid gap-4 md:grid-cols-2">
+              {[
+                {
+                  type: 'stocks' as const,
+                  title: 'Stock Demo Portfolio',
+                  description:
+                    'Trade verified issuer-specific Solana tokenized stocks and ETFs with virtual USD.',
+                  href: '/portfolios/stocks',
+                },
+                {
+                  type: 'crypto' as const,
+                  title: 'Crypto Demo Portfolio',
+                  description:
+                    'Trade discoverable Solana tokens without blockchain transactions or real funds.',
+                  href: '/portfolios/crypto',
+                },
+              ].map((card) => {
+                const portfolio = portfolios.find(
+                  (item) => item.portfolioType === card.type
+                );
+                return (
+                  <article key={card.type} className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
+                    <div className="text-xs font-bold uppercase tracking-[0.12em] text-[#e1bf67]">
+                      DEMO
+                    </div>
+                    <h2 className="mt-2 text-lg font-bold text-white">{card.title}</h2>
+                    <p className="mt-2 min-h-10 text-sm text-[#8e9db1]">{card.description}</p>
+                    <p className="mt-4 text-xs text-terminal-muted">
+                      Virtual cash:{' '}
+                      {portfolio
+                        ? `$${(
+                            Number(BigInt(portfolio.cashBalanceCents)) / 100
+                          ).toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`
+                        : 'Not initialized'}
+                    </p>
+                    <Link
+                      href={card.href}
+                      className="mt-4 inline-block rounded-md bg-terminal-button px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Open Portfolio
+                    </Link>
+                  </article>
+                );
+              })}
+            </section>
+          )}
+        </div>
+      </main>
+      <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />
+    </DashboardShell>
+  );
+}

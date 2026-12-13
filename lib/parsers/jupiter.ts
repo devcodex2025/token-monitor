@@ -8,7 +8,7 @@ export class JupiterParser extends BaseParser {
 
   private decodeLimitOrderData(data: string): { makingAmount: bigint, takingAmount: bigint } | null {
     try {
-        const buffer = bs58.decode(data);
+        const buffer = Buffer.from(bs58.decode(data));
         // Expecting at least 32 bytes for the data structure we identified
         // 0-7: Discriminator
         // 8-15: Unknown
