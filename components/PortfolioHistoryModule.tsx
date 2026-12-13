@@ -117,7 +117,7 @@ export default function PortfolioHistoryModule({
           {portfolioId && (
             <a
               href={`/api/demo-portfolios/${portfolioId}/export`}
-              className="rounded-md border border-[#353334] px-3 py-2 text-xs text-[#ff984f]"
+              className="rounded-md border border-terminal-line px-3 py-2 text-xs text-terminal-link"
             >
               Export CSV
             </a>
@@ -129,25 +129,25 @@ export default function PortfolioHistoryModule({
               key={item}
               type="button"
               onClick={() => setSide(item)}
-              className={`rounded-md border px-3 py-2 text-xs ${side === item ? 'border-[#2d73c7] bg-[#392118] text-[#ff985a]' : 'border-[#353334] text-[#91a0b3]'}`}
+              className={`rounded-md border px-3 py-2 text-xs ${side === item ? 'border-[#2d73c7] bg-terminal-tint text-terminal-link' : 'border-terminal-line text-[#91a0b3]'}`}
             >
               {item === 'all' ? 'All trades' : item === 'buy' ? 'Buys' : 'Sells'}
             </button>
           ))}
-          <Link href={`/portfolios/${type}`} className="ml-auto text-xs text-[#ff984f]">
+          <Link href={`/portfolios/${type}`} className="ml-auto text-xs text-terminal-link">
             Back to portfolio
           </Link>
         </div>
         {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
-        <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+        <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
           {loading ? (
-            <div className="p-10 text-center text-sm text-[#aaa8ac]">Loading simulated trades…</div>
+            <div className="p-10 text-center text-sm text-terminal-muted">Loading simulated trades…</div>
           ) : trades.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#aaa8ac]">No executed trades in this portfolio session.</div>
+            <div className="p-10 text-center text-sm text-terminal-muted">No executed trades in this portfolio session.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1050px] text-left text-xs">
-                <thead className="border-b border-[#2c2b2d] text-[10px] uppercase text-[#aaa8ac]">
+                <thead className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
                   <tr>
                     <th className="p-3">Executed</th>
                     <th className="p-3">Asset</th>
@@ -163,20 +163,20 @@ export default function PortfolioHistoryModule({
                 </thead>
                 <tbody>
                   {trades.map((trade) => (
-                    <tr key={trade.id} className="border-b border-[#2c2b2d]/60">
-                      <td className="p-3 text-[#aaa8ac]">{new Date(trade.executedAt).toLocaleString()}</td>
+                    <tr key={trade.id} className="border-b border-terminal-border/60">
+                      <td className="p-3 text-terminal-muted">{new Date(trade.executedAt).toLocaleString()}</td>
                       <td className="p-3">
                         <div className="font-semibold text-white">{trade.assetName}</div>
-                        <div className="mt-1 text-[#aaa8ac]">{trade.assetSymbol}</div>
+                        <div className="mt-1 text-terminal-muted">{trade.assetSymbol}</div>
                       </td>
                       <td className={`p-3 font-semibold ${trade.side === 'buy' ? 'text-[#63d7a0]' : 'text-[#f28f8f]'}`}>{trade.side.toUpperCase()}</td>
-                      <td className="p-3 text-right font-mono text-[#c6c1be]">{quantity(trade.quantityUnits)}</td>
-                      <td className="p-3 text-right text-[#c6c1be]">{trade.executionPriceUsd ? `$${trade.executionPriceUsd}` : cents(trade.executionPriceCents)}</td>
-                      <td className="p-3 text-right text-[#c6c1be]">{cents(trade.grossValueCents)}</td>
-                      <td className="p-3 text-right text-[#c6c1be]">{cents(trade.tradingFeeCents)}</td>
+                      <td className="p-3 text-right font-mono text-terminal-secondary">{quantity(trade.quantityUnits)}</td>
+                      <td className="p-3 text-right text-terminal-secondary">{trade.executionPriceUsd ? `$${trade.executionPriceUsd}` : cents(trade.executionPriceCents)}</td>
+                      <td className="p-3 text-right text-terminal-secondary">{cents(trade.grossValueCents)}</td>
+                      <td className="p-3 text-right text-terminal-secondary">{cents(trade.tradingFeeCents)}</td>
                       <td className="p-3 text-right text-white">{cents(trade.netValueCents)}</td>
-                      <td className="p-3 text-right text-[#c6c1be]">{cents(trade.realizedPnlCents)}</td>
-                      <td className="p-3 text-[#aaa8ac]">{trade.dataSource}</td>
+                      <td className="p-3 text-right text-terminal-secondary">{cents(trade.realizedPnlCents)}</td>
+                      <td className="p-3 text-terminal-muted">{trade.dataSource}</td>
                     </tr>
                   ))}
                 </tbody>

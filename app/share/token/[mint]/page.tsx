@@ -46,9 +46,9 @@ export default async function ShareTokenPage({
   const token = result.token;
 
   return (
-    <main className="min-h-screen bg-[#0b0b0d] p-5 text-[#e5eaf3] md:p-10">
-      <article className="mx-auto max-w-3xl rounded-xl border border-[#2c2b2d] bg-[#101012] p-6 md:p-8">
-        <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">
+    <main className="min-h-screen bg-terminal-bg p-5 text-[#e5eaf3] md:p-10">
+      <article className="mx-auto max-w-3xl rounded-xl border border-terminal-border bg-terminal-side p-6 md:p-8">
+        <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">
           Token Monitor · Public Research Snapshot
         </p>
         <h1 className="mt-2 text-2xl font-bold text-white">
@@ -72,8 +72,8 @@ export default async function ShareTokenPage({
               ['FDV', formatUsd(token.fdvUsd)],
               ['24h flow', token.availability.flow24h ? token.netFlow24h.sentiment : 'N/A'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
-                <dt className="text-[10px] uppercase tracking-wider text-[#aaa8ac]">{label}</dt>
+              <div key={label} className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
+                <dt className="text-[10px] uppercase tracking-wider text-terminal-muted">{label}</dt>
                 <dd className="mt-1 font-mono text-sm font-semibold text-white">{value}</dd>
               </div>
             ))}
@@ -84,19 +84,19 @@ export default async function ShareTokenPage({
           Current provider snapshot, not historical research. Data source and coverage can be
           checked on the full token page. This is not investment advice.
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#2c2b2d] pt-4 text-xs">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-terminal-border pt-4 text-xs">
           <div className="flex flex-wrap gap-4">
-            <Link href={`/tokens/${encodeURIComponent(params.mint)}`} className="text-[#ff9b61] hover:underline">
+            <Link href={`/tokens/${encodeURIComponent(params.mint)}`} className="text-terminal-link hover:underline">
               Open full token intelligence →
             </Link>
-            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=csv`} className="text-[#ff9b61] hover:underline">
+            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=csv`} className="text-terminal-link hover:underline">
               Download CSV
             </a>
-            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=json`} className="text-[#ff9b61] hover:underline">
+            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=json`} className="text-terminal-link hover:underline">
               Download JSON
             </a>
           </div>
-          <span className="text-[#aaa8ac]">{result.meta && <>{result.meta.source} · {snapshotTimes(result.meta)}</>}</span>
+          <span className="text-terminal-muted">{result.meta && <>{result.meta.source} · {snapshotTimes(result.meta)}</>}</span>
         </div>
       </article>
     </main>

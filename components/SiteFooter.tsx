@@ -83,7 +83,7 @@ export default function SiteFooter() {
         <div className="tm-footgrid">
           <div>
             <a href="/" className="tm-word">
-              <img src="/orange-icon.svg" alt="" width="34" height="34" />
+              <span className="tm-brand-icon" aria-hidden="true" />
               Token<span>Monitor</span>
             </a>
             <p>Follow Solana trades, compare assets and test ideas with virtual funds.</p>

@@ -1,4 +1,5 @@
 'use client';
+import ThemeSwitcher from './ThemeSwitcher';
 import SiteFooter from './SiteFooter';
 
 import Link from 'next/link';
@@ -87,19 +88,19 @@ export default function DashboardShell({
   const [signInOpen, setSignInOpen] = useState(false);
 
   return (
-    <div className="tm-shell min-h-screen bg-[#0b0b0d] text-[#e5eaf3]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[224px] border-r border-[#2c2b2d] bg-[#101012] lg:flex lg:flex-col">
-        <Link href="/" className="flex h-[68px] items-center gap-2 border-b border-[#2c2b2d] px-5">
-          <img src="/orange-icon.svg" alt="" width="34" height="34" />
+    <div className="tm-shell min-h-screen bg-terminal-bg text-[#e5eaf3]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[224px] border-r border-terminal-border bg-terminal-side lg:flex lg:flex-col">
+        <Link href="/" className="flex h-[68px] items-center gap-2 border-b border-terminal-border px-5">
+          <span className="tm-brand-icon" aria-hidden="true" />
           <span className="text-[17px] font-bold text-white">
-            Token <span className="text-[#ff883c]">Monitor</span>
+            Token <span className="text-terminal-accent">Monitor</span>
           </span>
         </Link>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           {navSections.map((section) => (
             <div key={section.label} className="mb-5">
-              <div className="mb-1.5 px-2 text-[9px] font-bold tracking-[0.16em] text-[#a09b98]">
+              <div className="mb-1.5 px-2 text-[9px] font-bold tracking-[0.16em] text-terminal-muted">
                 {section.label}
               </div>
               {section.items.map(([label, href]) => {
@@ -110,11 +111,11 @@ export default function DashboardShell({
                     href={href}
                     className={`mb-0.5 flex h-8 items-center rounded-md px-2.5 text-[12px] transition ${
                       active
-                        ? 'bg-[#382014] text-[#ff985a]'
-                        : 'text-[#b9b6b4] hover:bg-[#242326] hover:text-white'
+                        ? 'bg-terminal-selected text-terminal-link'
+                        : 'text-terminal-secondary hover:bg-terminal-hover hover:text-white'
                     }`}
                   >
-                    <span className={`mr-2 h-1.5 w-1.5 rounded-full ${active ? 'bg-[#ff883c]' : 'bg-[#526174]'}`} />
+                    <span className={`mr-2 h-1.5 w-1.5 rounded-full ${active ? 'bg-terminal-accent' : 'bg-[#526174]'}`} />
                     {label}
                   </Link>
                 );
@@ -123,13 +124,13 @@ export default function DashboardShell({
           ))}
         </nav>
 
-        <div className="border-t border-[#2c2b2d] p-3">
-          <div className="rounded-lg border border-[#392b23] bg-[#1c1816] p-3">
+        <div className="border-t border-terminal-border p-3">
+          <div className="rounded-lg border border-terminal-line bg-terminal-input p-3">
             <div className="text-xs font-semibold text-white">Personal workspace</div>
-            <div className="mt-1 text-[10px] leading-4 text-[#aaa8ac]">
+            <div className="mt-1 text-[10px] leading-4 text-terminal-muted">
               Public analytics require no account.
             </div>
-            <Link href="/watchlist" className="mt-3 block rounded-md bg-[#bd430d] px-3 py-2 text-center text-xs font-semibold text-white">
+            <Link href="/watchlist" className="mt-3 block rounded-md bg-terminal-button px-3 py-2 text-center text-xs font-semibold text-white">
               Open Watchlists
             </Link>
           </div>
@@ -137,15 +138,15 @@ export default function DashboardShell({
       </aside>
 
       <div className="lg:pl-[224px]">
-        <header className="sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-[#2c2b2d] bg-[#101012]/95 px-4 backdrop-blur md:px-6">
+        <header className="sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-terminal-border bg-terminal-side/95 px-4 backdrop-blur md:px-6">
           <Link href="/" className="mr-auto flex items-center gap-2 lg:hidden">
-            <img src="/orange-icon.svg" alt="" width="34" height="34" />
-            <span className="text-sm font-bold hidden min-[370px]:inline">Token Monitor</span>
+            <span className="tm-brand-icon" aria-hidden="true" />
+            <span className="text-sm font-bold hidden min-[470px]:inline">Token Monitor</span>
           </Link>
           <details className="relative lg:hidden">
-            <summary className="cursor-pointer rounded border border-[#85431d] px-2 py-1.5 text-xs text-[#ff9b61]">Menu</summary>
-            <nav aria-label="Mobile navigation" className="absolute right-0 top-10 z-50 max-h-[75vh] w-64 overflow-y-auto rounded-lg border border-[#2c2b2d] bg-[#101012] p-3 shadow-xl">
-              {navSections.map((section) => <div key={section.label} className="mb-3"><div className="px-2 py-1 text-[10px] font-bold text-[#aaa8ac]">{section.label}</div>{section.items.map(([label, href]) => <Link key={`${section.label}:${label}`} href={href} className="block rounded px-2 py-2 text-xs text-[#cbd5e5] hover:bg-[#242326]">{label}</Link>)}</div>)}
+            <summary className="cursor-pointer rounded border border-terminal-outline px-2 py-1.5 text-xs text-terminal-link">Menu</summary>
+            <nav aria-label="Mobile navigation" className="absolute right-0 top-10 z-50 max-h-[75vh] w-64 overflow-y-auto rounded-lg border border-terminal-border bg-terminal-side p-3 shadow-xl">
+              {navSections.map((section) => <div key={section.label} className="mb-3"><div className="px-2 py-1 text-[10px] font-bold text-terminal-muted">{section.label}</div>{section.items.map(([label, href]) => <Link key={`${section.label}:${label}`} href={href} className="block rounded px-2 py-2 text-xs text-[#cbd5e5] hover:bg-terminal-hover">{label}</Link>)}</div>)}
             </nav>
           </details>
           <form
@@ -159,22 +160,23 @@ export default function DashboardShell({
                 router.push(`/analytics/discovery?q=${encodeURIComponent(value)}`);
               }
             }}
-            className="mx-auto hidden w-full max-w-xl md:block"
+            className="mx-auto hidden min-w-0 flex-1 max-w-xl md:block"
           >
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search tokens, stocks, ETFs, wallets..."
-              className="h-9 w-full rounded-md border border-[#353334] bg-[#1b1a1c] px-3 text-xs text-white placeholder:text-[#69778b] focus:border-[#ba5725] focus:outline-none"
+              className="h-9 w-full rounded-md border border-terminal-line bg-terminal-input px-3 text-xs text-white placeholder:text-[#69778b] focus:border-terminal-outline focus:outline-none"
             />
           </form>
           {title && (
             <div className="hidden text-sm font-semibold text-[#cbd5e5] xl:block">{title}</div>
           )}
+          <ThemeSwitcher />
           {status === 'authenticated' ? (
-            <div className="ml-auto flex items-center gap-2"><Link href="/account" className="hidden max-w-32 truncate text-xs text-[#b9b6b4] sm:block">{session.user?.name || session.user?.email || 'Account'}</Link><button type="button" onClick={() => void signOut({ callbackUrl: '/account' })} className="rounded-md border border-[#85431d] bg-[#392118] px-3 py-2 text-xs font-semibold text-[#ff9b61]">Sign Out</button></div>
+            <div className="ml-auto flex items-center gap-2"><Link href="/account" className="hidden max-w-32 truncate text-xs text-terminal-secondary lg:block">{session.user?.name || session.user?.email || 'Account'}</Link><button type="button" onClick={() => void signOut({ callbackUrl: '/account' })} className="rounded-md border border-terminal-outline bg-terminal-tint px-3 py-2 text-xs font-semibold text-terminal-link">Sign Out</button></div>
           ) : (
-            <button type="button" onClick={() => setSignInOpen(true)} className="ml-auto rounded-md border border-[#85431d] bg-[#392118] px-3 py-2 text-xs font-semibold text-[#ff9b61]">Sign In</button>
+            <button type="button" onClick={() => setSignInOpen(true)} className="ml-auto rounded-md border border-terminal-outline bg-terminal-tint px-3 py-2 text-xs font-semibold text-terminal-link">Sign In</button>
           )}
         </header>
 

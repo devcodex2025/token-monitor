@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description:
     'Real-time Solana token monitoring, early accumulation signals, and wallet liquidity risk audits.',
   icons: {
-    icon: '/orange-icon.svg',
+    icon: '/favicon.ico',
   },
 };
 
@@ -23,7 +23,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html:
+          "try{if(localStorage.getItem('tm-theme')==='orange')document.documentElement.dataset.theme='orange'}catch{}"
+        }} />
+      </head>
       <body id="top" className={inter.className}>
         <AuthProvider>
           <SolanaWalletProvider>{children}</SolanaWalletProvider>

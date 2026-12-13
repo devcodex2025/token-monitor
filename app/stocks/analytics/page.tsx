@@ -27,15 +27,15 @@ function value(asset: TokenizedStock, field: 'volume24hUsd' | 'marketCapUsd' | '
 
 function Table({ title, assets, metric }: { title: string; assets: TokenizedStock[]; metric?: 'volume24hUsd' | 'marketCapUsd' | 'liquidityUsd' }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
-      <div className="border-b border-[#2c2b2d] px-4 py-3 text-sm font-semibold text-white">{title}</div>
+    <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
+      <div className="border-b border-terminal-border px-4 py-3 text-sm font-semibold text-white">{title}</div>
       {assets.length === 0 ? (
-        <div className="p-8 text-center text-xs text-[#aaa8ac]">N/A — no verified source coverage.</div>
+        <div className="p-8 text-center text-xs text-terminal-muted">N/A — no verified source coverage.</div>
       ) : (
-        <div className="divide-y divide-[#2c2b2d]/60">
+        <div className="divide-y divide-terminal-border/60">
           {assets.map((asset) => (
             <Link key={asset.mintAddress} href={`/stocks/${asset.mintAddress}`} className="flex items-center justify-between px-4 py-3 text-xs hover:bg-[#111e30]">
-              <span className="text-[#c6c1be]">{asset.companyName} <span className="text-[#aaa8ac]">{asset.tokenTicker}</span></span>
+              <span className="text-terminal-secondary">{asset.companyName} <span className="text-terminal-muted">{asset.tokenTicker}</span></span>
               <span className="font-mono text-white">
                 {metric ? value(asset, metric) : asset.change24hPct === null ? 'N/A' : `${asset.change24hPct.toFixed(2)}%`}
               </span>
@@ -66,7 +66,7 @@ export default function StockAnalyticsPage() {
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           <header>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">Market Analytics</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">Market Analytics</p>
             <h1 className="mt-1 text-2xl font-bold text-white">Tokenized Equity Rankings</h1>
           </header>
           {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
@@ -84,9 +84,9 @@ export default function StockAnalyticsPage() {
               <Table title="Most liquid" assets={payload.mostLiquid} metric="liquidityUsd" />
             </div>
           ) : !error ? (
-            <div role="status" className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-10 text-center text-sm text-[#aaa8ac]">Loading market analytics…</div>
+            <div role="status" className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">Loading market analytics…</div>
           ) : null}
-          {payload && <p className="text-xs text-[#b9b6b4]">Source: CoinGecko / GeckoTerminal and xStocks registry · checked {new Date(payload.checkedAt).toLocaleString()} · {payload.sourceStatus}</p>}
+          {payload && <p className="text-xs text-terminal-secondary">Source: CoinGecko / GeckoTerminal and xStocks registry · checked {new Date(payload.checkedAt).toLocaleString()} · {payload.sourceStatus}</p>}
         </div>
       </main>
     </DashboardShell>

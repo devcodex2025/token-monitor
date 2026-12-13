@@ -123,7 +123,7 @@ export default function WatchlistPage() {
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           <header>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">Personal</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">Personal</p>
             <h1 className="mt-1 text-2xl font-bold text-white">My Watchlists</h1>
             <p className="mt-2 text-sm text-[#8e9db1]">
               {status === 'authenticated' ? 'Your favorites and tokenized stocks are saved to your account. Guest items are merged when you sign in.' : 'Guest favorites are stored in this browser. Sign in to sync them to your account.'}
@@ -135,7 +135,7 @@ export default function WatchlistPage() {
               event.preventDefault();
               void addFavorite();
             }}
-            className="grid gap-3 rounded-lg border border-[#2c2b2d] bg-[#161618] p-4 md:grid-cols-[1fr_1fr_auto]"
+            className="grid gap-3 rounded-lg border border-terminal-border bg-terminal-panel p-4 md:grid-cols-[1fr_1fr_auto]"
           >
             <input
               value={assetId}
@@ -143,7 +143,7 @@ export default function WatchlistPage() {
               aria-label="Mint or asset ID"
               maxLength={128}
               placeholder="Mint or asset ID"
-              className="h-10 rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
+              className="h-10 rounded-md border border-terminal-line bg-terminal-side px-3 text-sm text-white"
               required
             />
             <input
@@ -152,29 +152,29 @@ export default function WatchlistPage() {
               aria-label="Optional note"
               maxLength={500}
               placeholder="Optional note"
-              className="h-10 rounded-md border border-[#353334] bg-[#101012] px-3 text-sm text-white"
+              className="h-10 rounded-md border border-terminal-line bg-terminal-side px-3 text-sm text-white"
             />
-            <button type="submit" disabled={loading || busy} className="h-10 rounded-md bg-[#bc410a] px-4 text-sm font-semibold text-white">
+            <button type="submit" disabled={loading || busy} className="h-10 rounded-md bg-terminal-button px-4 text-sm font-semibold text-white">
               Add to Favorites
             </button>
           </form>
 
           {error && <p role="alert" className="text-sm text-[#e47575]">{error}</p>}
-          {loading && <p role="status" className="text-sm text-[#b9b6b4]">Loading watchlist…</p>}
-          <section className="overflow-x-auto rounded-lg border border-[#2c2b2d] bg-[#161618]">
-            <div className="border-b border-[#2c2b2d] px-4 py-3">
+          {loading && <p role="status" className="text-sm text-terminal-secondary">Loading watchlist…</p>}
+          <section className="overflow-x-auto rounded-lg border border-terminal-border bg-terminal-panel">
+            <div className="border-b border-terminal-border px-4 py-3">
               <span className="text-sm font-semibold text-white">Favorites</span>
               <span className="ml-2 rounded bg-[#18345a] px-2 py-0.5 text-xs text-[#78aff2]">
                 {items.length}
               </span>
             </div>
             {loading ? null : items.length === 0 ? (
-              <div className="p-10 text-center text-sm text-[#aaa8ac]">
-                No favorites yet. <a href="/analytics/discovery" className="text-[#ff9b61] underline">Explore tokens</a>
+              <div className="p-10 text-center text-sm text-terminal-muted">
+                No favorites yet. <a href="/analytics/discovery" className="text-terminal-link underline">Explore tokens</a>
               </div>
             ) : (
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#2c2b2d] text-[11px] uppercase text-[#aaa8ac]">
+                <thead className="border-b border-terminal-border text-[11px] uppercase text-terminal-muted">
                   <tr>
                     <th className="p-3">Asset</th>
                     <th className="p-3">Note</th>
@@ -184,12 +184,12 @@ export default function WatchlistPage() {
                 </thead>
                 <tbody>
                   {items.map((item) => (
-                    <tr key={item.assetId} className="border-b border-[#2c2b2d]/60">
+                    <tr key={item.assetId} className="border-b border-terminal-border/60">
                       <td className="p-3">
                         {/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(item.assetId) ? (
                           <a
                             href={`/tokens/${item.assetId}`}
-                            className="font-mono text-xs text-[#ff984f]"
+                            className="font-mono text-xs text-terminal-link"
                           >
                             {item.assetId}
                           </a>
@@ -197,8 +197,8 @@ export default function WatchlistPage() {
                           <span className="font-mono text-xs text-white">{item.assetId}</span>
                         )}
                       </td>
-                      <td className="min-w-32 max-w-xs break-words p-3 text-[#b9b6b4]">{item.note || '—'}</td>
-                      <td className="p-3 text-xs text-[#aaa8ac]">
+                      <td className="min-w-32 max-w-xs break-words p-3 text-terminal-secondary">{item.note || '—'}</td>
+                      <td className="p-3 text-xs text-terminal-muted">
                         {new Date(item.addedAt).toLocaleString()}
                       </td>
                       <td className="p-3 text-right">
@@ -217,26 +217,26 @@ export default function WatchlistPage() {
               </table>
             )}
           </section>
-          <section className="overflow-x-auto rounded-lg border border-[#2c2b2d] bg-[#161618]">
-            <div className="border-b border-[#2c2b2d] px-4 py-3">
+          <section className="overflow-x-auto rounded-lg border border-terminal-border bg-terminal-panel">
+            <div className="border-b border-terminal-border px-4 py-3">
               <span className="text-sm font-semibold text-white">Tokenized Stocks</span>
               <span className="ml-2 rounded bg-[#18345a] px-2 py-0.5 text-xs text-[#78aff2]">
                 {stockItems.length}
               </span>
             </div>
             {loading ? null : stockItems.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[#aaa8ac]">
-                No stocks saved. <a href="/stocks" className="text-[#ff9b61] underline">Explore stocks</a>
+              <div className="p-8 text-center text-sm text-terminal-muted">
+                No stocks saved. <a href="/stocks" className="text-terminal-link underline">Explore stocks</a>
               </div>
             ) : (
-              <div className="divide-y divide-[#2c2b2d]/60">
+              <div className="divide-y divide-terminal-border/60">
                 {stockItems.map((item) => (
                   <div key={item.mintAddress} className="flex items-center justify-between gap-3 p-3 text-sm">
                     <div className="min-w-0">
-                      <a href={`/stocks/${item.mintAddress}`} className="block truncate text-[#ff984f]">
+                      <a href={`/stocks/${item.mintAddress}`} className="block truncate text-terminal-link">
                         {item.name || 'Verified tokenized stock'}
                       </a>
-                      <div className="mt-1 truncate font-mono text-[11px] text-[#aaa8ac]">{item.mintAddress}</div>
+                      <div className="mt-1 truncate font-mono text-[11px] text-terminal-muted">{item.mintAddress}</div>
                     </div>
                     <button
                       type="button"

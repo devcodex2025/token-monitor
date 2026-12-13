@@ -31,7 +31,7 @@ export default function NewListingsPage() {
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           <header>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#ff883c]">Issuance Feed</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">Issuance Feed</p>
             <h1 className="mt-1 text-2xl font-bold text-white">New Listings</h1>
           </header>
           <div className="flex flex-wrap gap-2">
@@ -47,8 +47,8 @@ export default function NewListingsPage() {
                 onClick={() => setPeriod(value)}
                 className={`rounded-md border px-3 py-2 text-xs ${
                   period === value
-                    ? 'border-[#2d73c7] bg-[#392118] text-[#ff985a]'
-                    : 'border-[#353334] text-[#91a0b3]'
+                    ? 'border-[#2d73c7] bg-terminal-tint text-terminal-link'
+                    : 'border-terminal-line text-[#91a0b3]'
                 }`}
               >
                 {label}
@@ -64,10 +64,10 @@ export default function NewListingsPage() {
             Listing creation dates and first-trading/first-liquidity timestamps are unavailable.
             These values are not inferred from current pool discovery.
           </section>
-          <section className="overflow-hidden rounded-lg border border-[#2c2b2d] bg-[#161618]">
+          <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1050px] text-left text-xs">
-                <thead className="border-b border-[#2c2b2d] text-[10px] uppercase text-[#aaa8ac]">
+                <thead className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
                   <tr>
                     <th className="p-3">Asset</th>
                     <th className="p-3">Issuer</th>
@@ -80,10 +80,10 @@ export default function NewListingsPage() {
                 </thead>
                 <tbody>
                   {assets.map((asset) => (
-                    <tr key={asset.mintAddress} className="border-b border-[#2c2b2d]/60">
+                    <tr key={asset.mintAddress} className="border-b border-terminal-border/60">
                       <td className="p-3 text-white">{asset.companyName} · {asset.tokenTicker}</td>
-                      <td className="p-3 text-[#c6c1be]">{asset.issuer.name}</td>
-                      <td className="p-3 font-mono text-[#ff984f]">
+                      <td className="p-3 text-terminal-secondary">{asset.issuer.name}</td>
+                      <td className="p-3 font-mono text-terminal-link">
                         <a href={`/stocks/${asset.mintAddress}`}>{asset.mintAddress.slice(0, 5)}…{asset.mintAddress.slice(-5)}</a>
                       </td>
                       <td className="p-3 text-[#63d7a0]">Verified mint / {asset.stale ? 'market data unavailable' : 'market data available'}</td>
@@ -93,7 +93,7 @@ export default function NewListingsPage() {
                     </tr>
                   ))}
                   {assets.length === 0 && (
-                    <tr><td colSpan={7} className="p-10 text-center text-[#aaa8ac]">No date-verified listings are available for this period.</td></tr>
+                    <tr><td colSpan={7} className="p-10 text-center text-terminal-muted">No date-verified listings are available for this period.</td></tr>
                   )}
                 </tbody>
               </table>

@@ -39,9 +39,9 @@ export default function TokenWidgetPage({
   }, [params.mint]);
 
   return (
-    <main className="min-h-screen bg-[#101012] p-3 font-sans text-[#e5eaf3]">
-      <section className="mx-auto max-w-xl rounded-xl border border-[#353334] bg-[#161618] p-4">
-        <p className="text-[10px] uppercase tracking-[0.16em] text-[#ff883c]">Solana token</p>
+    <main className="min-h-screen bg-terminal-side p-3 font-sans text-[#e5eaf3]">
+      <section className="mx-auto max-w-xl rounded-xl border border-terminal-line bg-terminal-panel p-4">
+        <p className="text-[10px] uppercase tracking-[0.16em] text-terminal-accent">Solana token</p>
         <h1 className="mt-1 text-lg font-bold text-white">
           {result?.token ? `${result.token.symbol} · ${result.token.name}` : 'Token snapshot'}
         </h1>
@@ -61,7 +61,7 @@ export default function TokenWidgetPage({
               ['24h volume', formatUsd(result.token.volume24hUsd, result.token.availability.volume24h)],
               ['24h flow', result.token.availability.flow24h ? result.token.netFlow24h.sentiment : 'N/A'],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-[#353334] bg-[#101012] p-3">
+              <div key={label} className="rounded-lg border border-terminal-line bg-terminal-side p-3">
                 <dt className="text-[10px] uppercase text-[#8290a4]">{label}</dt>
                 <dd className="mt-1 font-mono text-sm text-white">{value}</dd>
               </div>
@@ -70,13 +70,13 @@ export default function TokenWidgetPage({
         )}
 
         {result?.meta && (
-          <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#353334] pt-3 text-[10px] text-[#8290a4]">
+          <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-terminal-line pt-3 text-[10px] text-[#8290a4]">
             <span>{result.meta.source} · {snapshotTimes(result.meta)}</span>
             <a
               href={`/tokens/${encodeURIComponent(params.mint)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#ff9b61]"
+              className="text-terminal-link"
             >
               Open details ↗
             </a>

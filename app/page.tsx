@@ -33,7 +33,7 @@ function Sparkline({ points }: { points: number[] }) {
   const min = Math.min(...points);
   const span = Math.max(...points) - min || 1;
   return <svg viewBox="0 0 132 46" aria-label="7-day price history">
-    <polyline stroke="#ff883c" strokeWidth="1.7" fill="none"
+    <polyline stroke="rgb(var(--tm-accent))" strokeWidth="1.7" fill="none"
       points={points.map((v,i) => [i*132/(points.length-1),44-42*(v-min)/span].join(',')).join(' ')} />
   </svg>;
 }

@@ -59,7 +59,7 @@ export default function PortfoliosPage() {
               <button
                 type="button"
                 onClick={() => setSignInOpen(true)}
-                className="mt-4 rounded-md bg-[#bc410a] px-4 py-2 text-sm font-semibold text-white"
+                className="mt-4 rounded-md bg-terminal-button px-4 py-2 text-sm font-semibold text-white"
               >
                 Sign In
               </button>
@@ -86,13 +86,13 @@ export default function PortfoliosPage() {
                   (item) => item.portfolioType === card.type
                 );
                 return (
-                  <article key={card.type} className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-5">
+                  <article key={card.type} className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
                     <div className="text-xs font-bold uppercase tracking-[0.12em] text-[#e1bf67]">
                       DEMO
                     </div>
                     <h2 className="mt-2 text-lg font-bold text-white">{card.title}</h2>
                     <p className="mt-2 min-h-10 text-sm text-[#8e9db1]">{card.description}</p>
-                    <p className="mt-4 text-xs text-[#aaa8ac]">
+                    <p className="mt-4 text-xs text-terminal-muted">
                       Virtual cash:{' '}
                       {portfolio
                         ? `$${(
@@ -105,7 +105,7 @@ export default function PortfoliosPage() {
                     </p>
                     <Link
                       href={card.href}
-                      className="mt-4 inline-block rounded-md bg-[#bc410a] px-4 py-2 text-xs font-semibold text-white"
+                      className="mt-4 inline-block rounded-md bg-terminal-button px-4 py-2 text-xs font-semibold text-white"
                     >
                       Open Portfolio
                     </Link>

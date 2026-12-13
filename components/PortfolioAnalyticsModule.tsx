@@ -75,8 +75,8 @@ export default function PortfolioAnalyticsModule({
   }
 
   const metric = (label: string, value: unknown) => (
-    <div className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-4">
-      <div className="text-[10px] uppercase text-[#aaa8ac]">{label}</div>
+    <div className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
+      <div className="text-[10px] uppercase text-terminal-muted">{label}</div>
       <div className="mt-2 font-mono text-lg font-bold text-white">{value === null || value === undefined ? 'N/A' : String(value)}</div>
     </div>
   );
@@ -119,13 +119,13 @@ export default function PortfolioAnalyticsModule({
               {type === 'stocks' ? 'Stock' : 'Crypto'} Portfolio Analytics
             </h1>
           </div>
-          <Link href={`/portfolios/${type}/history`} className="text-xs text-[#ff984f]">
+          <Link href={`/portfolios/${type}/history`} className="text-xs text-terminal-link">
             Trade History
           </Link>
         </header>
         {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
         {loading ? (
-          <div className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-10 text-center text-sm text-[#aaa8ac]">Loading analytics…</div>
+          <div className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">Loading analytics…</div>
         ) : analytics ? (
           <>
             <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -152,7 +152,7 @@ export default function PortfolioAnalyticsModule({
               {metric('Sampled drawdown · 24h', analytics.maximumDrawdownPct === null ? 'N/A' : `${Number(analytics.maximumDrawdownPct).toFixed(2)}%`)}
               {metric('Daily volatility · 7d', analytics.volatilityPct === null ? 'N/A' : `${Number(analytics.volatilityPct).toFixed(2)}%`)}
             </section>
-            <div className="space-y-2 text-sm text-[#b9b6b4]">
+            <div className="space-y-2 text-sm text-terminal-secondary">
               <p>{String(analytics.dataSource)} · Checked {new Date(Number(analytics.observedAt)).toLocaleString()}
                 {analytics.oldestQuoteAt != null && <> · Oldest quote {new Date(Number(analytics.oldestQuoteAt)).toLocaleString()}</>}
               </p>
@@ -160,10 +160,10 @@ export default function PortfolioAnalyticsModule({
               <p>Each sale counts once, including break-even sales. Holding time uses the quantity-weighted average entry time. Profit factor requires a realized loss.</p>
               <p>Daily marks require a saved valuation within the previous hour of each target time. Daily volatility needs eight marks. Drawdown requires samples no more than two hours apart.</p>
             </div>
-            <section className="rounded-lg border border-[#2c2b2d] bg-[#161618] p-5">
+            <section className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
               <h2 className="font-semibold text-white">Portfolio equity curve</h2>
               {snapshots.length < 2 ? (
-                <div className="mt-4 flex h-56 items-center justify-center rounded-md border border-[#2c2b2d] bg-[#101012] text-sm text-[#aaa8ac]">
+                <div className="mt-4 flex h-56 items-center justify-center rounded-md border border-terminal-border bg-terminal-side text-sm text-terminal-muted">
                   No two valuation snapshots are available yet.
                 </div>
               ) : (
@@ -175,7 +175,7 @@ export default function PortfolioAnalyticsModule({
                 >
                   <polyline
                     fill="none"
-                    stroke="#ff883c"
+                    stroke="rgb(var(--tm-accent))"
                     strokeWidth="3"
                     points={chartPoints}
                   />

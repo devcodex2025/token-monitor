@@ -10,7 +10,7 @@ export default function PortfolioAnalyticsPlaceholder({
   if (!valid) {
     return (
       <DashboardShell title="Portfolio Analytics">
-        <main className="p-6 text-sm text-[#aaa8ac]">Unsupported portfolio type.</main>
+        <main className="p-6 text-sm text-terminal-muted">Unsupported portfolio type.</main>
       </DashboardShell>
     );
   }
