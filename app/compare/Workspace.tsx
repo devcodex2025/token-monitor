@@ -1,5 +1,6 @@
 'use client';
 
+import AssetLogo from '@/components/AssetLogo';
 import { formatUsd, snapshotTimes, type SnapshotTimes } from '@/lib/tokenDisplay';
 import { FormEvent, useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
@@ -9,6 +10,7 @@ interface TokenComparisonData {
   token: {
     name: string;
     symbol: string;
+    imageUrl?: string | null;
     availability: { price: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
     priceUsd: number;
 
@@ -184,7 +186,7 @@ export default function ComparePage() {
                               href={`/tokens/${result.mint}`}
                               className="font-semibold text-terminal-success hover:underline"
                             >
-                              {result.data.token.symbol || result.data.token.name || 'Token'}
+                              <AssetLogo src={result.data.token.imageUrl} symbol={result.data.token.symbol} size={24}/> {result.data.token.symbol || result.data.token.name || 'Token'}
                             </a>
                             <div className="mt-1 max-w-48 truncate font-mono text-[10px] font-normal text-terminal-muted">
                               {result.mint}

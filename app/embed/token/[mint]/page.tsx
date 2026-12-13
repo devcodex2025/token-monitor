@@ -1,5 +1,6 @@
 'use client';
 
+import AssetLogo from '@/components/AssetLogo';
 import { formatUsd, snapshotTimes, type SnapshotTimes } from '@/lib/tokenDisplay';
 import { useEffect, useState } from 'react';
 
@@ -7,6 +8,7 @@ interface TokenWidgetPayload {
   token: {
     name: string;
     symbol: string;
+    imageUrl?: string | null;
     availability: { price: boolean; reserve: boolean; volume24h: boolean; flow24h: boolean };
     priceUsd: number;
     totalReserveInUsd: number;
@@ -43,7 +45,7 @@ export default function TokenWidgetPage({
       <section className="mx-auto max-w-xl rounded-xl border border-terminal-line bg-terminal-panel p-4">
         <p className="text-[10px] uppercase tracking-[0.16em] text-terminal-accent">Solana token</p>
         <h1 className="mt-1 text-lg font-bold text-white">
-          {result?.token ? `${result.token.symbol} · ${result.token.name}` : 'Token snapshot'}
+          {result?.token && <AssetLogo src={result?.token.imageUrl} symbol={result?.token.symbol} size={24}/>} {result?.token ? `${result.token.symbol} · ${result.token.name}` : 'Token snapshot'}
         </h1>
         <p className="mt-1 truncate font-mono text-[10px] text-[#8290a4]">{params.mint}</p>
 

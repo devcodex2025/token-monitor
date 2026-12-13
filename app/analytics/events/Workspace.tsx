@@ -1,5 +1,6 @@
 'use client';
 
+import AssetLogo from '@/components/AssetLogo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
@@ -52,8 +53,9 @@ export default function MarketEventsPage() {
             </p>
             <h1 className="mt-1 text-2xl font-bold text-white">Solana market events</h1>
             <p className="mt-2 text-sm text-terminal-muted">
-              Rule-based observations from the current provider sample. This is not a historical
-              event archive or a guarantee of future performance.
+              Each event describes a Solana pool that met a rule in the latest sample.
+              Review <a href="/guides/buying-pressure" className="text-terminal-link">how buying pressure is measured</a> before
+              comparing pools. This feed does not predict future performance.
             </p>
           </header>
 
@@ -100,7 +102,7 @@ export default function MarketEventsPage() {
                               href={`/tokens/${event.tokenAddress}`}
                               className="font-semibold text-terminal-success hover:underline"
                             >
-                              {event.tokenSymbol}
+                              <AssetLogo src={event.tokenImage} symbol={event.tokenSymbol}/> {event.tokenSymbol}
                             </Link>
                           </td>
                           <td className="max-w-xl p-3 text-terminal-muted">

@@ -1,3 +1,4 @@
+import { stockSparklines } from '@/lib/coingecko';
 import { NextRequest, NextResponse } from 'next/server';
 import { discoverTokenizedStocks } from '@/lib/tokenizedStocks';
 
@@ -60,13 +61,20 @@ export async function GET(request: NextRequest) {
 
     const total = assets.length;
     const offset = (page - 1) * limit;
+    const rows = assets.slice(offset, offset + limit);
+    const showLines = request.nextUrl.searchParams.get('sparkline') === 'true' && limit <= 3 && rows.length > 0;
+    const lines = showLines
+      ? await stockSparklines(rows.map(row => row.coingeckoId)).catch(() => new Map<string,number[]>())
+      : null;
     return NextResponse.json({
-      data: assets.slice(offset, offset + limit),
+      data: lines ? rows.map(row => ({ ...row, points: lines.get(row.coingeckoId) ?? [] })) : rows,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       checkedAt: result.checkedAt,
       sourceStatus: result.sourceStatus,
       coverageLimitations: result.coverageLimitations,
-    });
+    }, !search && category === 'Tokenized stock' && sort === 'volume' && limit === 3 &&
+      request.nextUrl.searchParams.get('refresh') !== 'true' && total > 0
+      ? { headers: { 'Cache-Control': 'public, s-maxage=120' } } : undefined);
   } catch (error) {
     return NextResponse.json(
       {

@@ -5,8 +5,7 @@ const origin = 'https://token-monitor-2.vercel.app';
 async function get(path, expected = 200) {
   const response = await fetch(host + path, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
   assert.equal(response.status, expected, path + ' status ' + response.status);
-  if (expected === 200)
-    assert.doesNotMatch(response.headers.get('x-robots-tag') || '', /noindex/i, path);
+  if (expected === 200) assert.doesNotMatch(response.headers.get('x-robots-tag') || '', /noindex/i, path);
   return response;
 }
 const robots = await (await get('/robots.txt')).text();
@@ -21,6 +20,7 @@ for (const path of ['/', '/early-radar', '/guides', '/guides/buying-pressure', '
 const titles = new Set(),
   descriptions = new Set(),
   links = new Map();
+const contextualTargets = new Set();
 for (const url of urls) {
   const { pathname } = new URL(url);
   assert.equal(origin + pathname, url);
@@ -38,11 +38,35 @@ for (const url of urls) {
   descriptions.add(desc);
   const json = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
   assert(json && JSON.parse(json)['@graph'].some((entry) => entry.url === url), pathname);
+  const related = html.match(/<section class="related-links"[^>]*>(.*?)<\/section>/s)?.[1];
+  assert(related, pathname + ' related links missing');
+  const destinations = [...related.matchAll(/<a href="([^"]+)">([^<]+)/g)];
+  assert.equal(new Set(destinations.map(([, href]) => href)).size, 3, pathname);
+  for (const [, href, text] of destinations) {
+    assert.notEqual(href, pathname);
+    assert(paths.has(href) || ['/stocks/analytics', '/stocks/issuers'].includes(href), href);
+    assert(text.trim().split(/\s+/).length >= 2, text);
+    contextualTargets.add(href);
+  }
+  if (pathname === '/') {
+    assert.match(html, /href="\/analytics">Token analytics/);
+    assert.match(html, /href="\/stocks\/analytics">Stock analytics/);
+  }
   links.set(
     pathname,
     [...html.matchAll(/<a\b[^>]*\bhref="(\/[^"#?]*)/g)].map((m) => m[1]),
   );
 }
+assert.deepEqual(
+  [...paths].filter((p) => !contextualTargets.has(p)),
+  [],
+  'Missing contextual links',
+);
+for (const href of contextualTargets)
+  if (!paths.has(href)) {
+    const response = await fetch(host + href, { redirect: 'manual' });
+    assert.equal(response.status, 200, href);
+  }
 let visited = new Set(['/']);
 for (let i = 0; i < 3; i++)
   for (const p of [...visited]) {

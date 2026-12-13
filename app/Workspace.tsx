@@ -3,17 +3,26 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import DashboardShell from '@/components/DashboardShell';
+import AssetLogo, { StockLogo } from '@/components/AssetLogo';
+import type { TokenizedStock } from '@/types/tokenizedStocks';
 import HeroIcon from '@/components/HeroIcon';
 import type { marketOverview } from '@/lib/coingecko';
+
+const usd = (value: number) => value.toLocaleString('en-US', {style:'currency', currency:'USD'});
 
 function useFeed<T>(url: string, owner = 'public') {
   const [result, set] = useState<{ owner: string; data: T | null }>();
   useEffect(() => {
     if (!owner) return;
     const controller = new AbortController();
-    async function refresh() {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    async function refresh(allowRetry = true) {
       try {
         const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        if (response.status === 502 && allowRetry && !controller.signal.aborted && url.startsWith('/api/stocks?')) {
+          retry = setTimeout(() => refresh(false), 2500);
+          return;
+        }
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (!controller.signal.aborted) set({ owner, data });
@@ -23,13 +32,13 @@ function useFeed<T>(url: string, owner = 'public') {
     }
     refresh();
     const timer = setInterval(refresh, 240000);
-    return () => { controller.abort(); clearInterval(timer); };
+    return () => { controller.abort(); clearTimeout(retry); clearInterval(timer); };
   }, [url, owner]);
   return result?.owner === owner ? result.data : undefined;
 }
 
 function Sparkline({ points }: { points: number[] }) {
-  if (points.length < 2) return null;
+  if (!points || points.length < 2) return <span className="text-xs text-terminal-muted">No history</span>;
   const min = Math.min(...points);
   const span = Math.max(...points) - min || 1;
   return <svg viewBox="0 0 132 46" aria-label="7-day price history">
@@ -55,13 +64,14 @@ export default function Home() {
   const { data: session, status } = useSession();
   const owner = session?.user?.id || '';
   const quotes = useFeed<Awaited<ReturnType<typeof marketOverview>>>('/api/markets');
+  const stocks = useFeed<{data:(TokenizedStock & {points:number[]})[];checkedAt:number}>('/api/stocks?category=Tokenized%20stock&sort=volume&limit=3&sparkline=true');
+  const leaders = stocks?.data.filter(asset => asset.volume24hUsd !== null && asset.volume24hUsd > 0);
   const radar = useFeed<{meta: {scannedPools: number; passedCount: number; generatedAt: number}}>('/api/analytics/discovery');
   const saved = useFeed<{items: unknown[]}>('/api/watchlist', owner);
   const funds = useFeed<{portfolios: unknown[]}>('/api/demo-portfolios', owner);
   const alerts = useFeed<{alerts: unknown[]}>('/api/stocks/alerts', owner);
   const personal = (count?: number) => status === 'unauthenticated' ? 'Sign in' : count ?? '—';
   const sol = quotes?.find(q => q.symbol === 'SOL');
-  const usd = (value: number) => value.toLocaleString('en-US', {style:'currency',currency:'USD'});
   const cards = [
     ['PresentationChartLine','Dashboard','/analytics',sol ? usd(sol.price) : '—','SOL / USD','Explore market analytics'],
     ['activity','Live Monitor','/monitor',radar?.meta.scannedPools ?? '—','Pools scanned by radar','Track transactions by mint'],
@@ -77,15 +87,30 @@ export default function Home() {
       <p className="mb-4 max-w-3xl text-sm leading-6 text-terminal-secondary">
         Track Solana trades by <a className="text-terminal-link" href="/monitor">token mint</a> or
         explore <a className="text-terminal-link" href="/analytics/discovery">new and trending pools</a>.
-        Compare liquidity, volume and buyer activity without connecting a wallet.
+        Compare <a className="text-terminal-link" href="/guides/pool-liquidity">pool liquidity and volume</a> or
+        check <a className="text-terminal-link" href="/early-radar">buyer activity</a> without connecting a wallet.
       </p>
+      <div className="ws-head market-heading"><h2>Crypto markets</h2><a href="/analytics">Token analytics <HeroIcon name="ArrowUpRight"/></a></div>
       <section aria-label="Market prices" className="ws-grid ws-markets" aria-busy={quotes === undefined}>
-        {quotes?.map(q => <article className="ws-quote" key={q.symbol}>
-          <div><strong>{q.image && <img width="20" height="20" src={q.image} alt="" />}{q.symbol}
+        {quotes?.map(q => <a href={`/markets/${q.id}`} className="ws-quote text-left" key={q.symbol}
+          aria-label={`Open ${q.symbol} price chart`}>
+          <div><strong><AssetLogo src={q.image} symbol={q.symbol}/>{q.symbol}
             {q.change !== null && <small style={{color:q.change < 0 ? '#ff737d' : '#63df9c'}}>{q.change > 0 ? '+' : ''}{q.change.toFixed(2)}%</small>}
           </strong><b>{usd(q.price)}</b></div><Sparkline points={q.points}/>
-        </article>) ?? <p>{quotes === null ? 'Market data unavailable' : 'Loading prices…'}</p>}
+        </a>) ?? <p>{quotes === null ? 'Market data unavailable' : 'Loading prices…'}</p>}
       </section>
+      <div className="ws-head market-heading"><h2>Most traded stocks</h2><a href="/stocks/analytics">Stock analytics <HeroIcon name="ArrowUpRight"/></a></div>
+      <section aria-label="Tokenized stocks by 24-hour volume" className="ws-grid ws-markets" aria-busy={stocks === undefined}>
+        {leaders?.length ? leaders.map(asset => <a className="ws-quote" key={asset.mintAddress} href={`/stocks/${asset.mintAddress}`}>
+          <div className="min-w-0"><strong><StockLogo asset={asset}/>{asset.tokenTicker}
+            {asset.change24hPct !== null && <small style={{color:asset.change24hPct < 0 ? '#ff737d' : '#63df9c'}}>{asset.change24hPct > 0 ? '+' : ''}{asset.change24hPct.toFixed(2)}%</small>}
+          </strong><b>{asset.tokenPriceUsd === null ? '—' : usd(asset.tokenPriceUsd)}</b>
+            <div className="mt-1 max-w-32 truncate text-xs text-terminal-muted">{asset.companyName}</div>
+          </div>
+          <Sparkline points={asset.points}/>
+        </a>) : <p role="status">{stocks === undefined ? 'Finding the most traded stocks…' : 'Stock volume data unavailable'}</p>}
+      </section>
+      <p className="mt-2 text-xs text-terminal-muted"><a href="/stocks" className="text-terminal-link">Solana tokenized stocks</a> · 7d chart · Ranked by 24h token volume among verified listings · ETFs excluded · CoinGecko / GeckoTerminal{stocks && ' · '+time(stocks.checkedAt)}</p>
       <div className="ws-head"><h2>Workspace</h2><span>{quotes && 'Prices as of ' + time(Math.min(...quotes.map(q => Date.parse(q.updated))))}</span></div>
       <section className="ws-grid" aria-label="Platform features">
         {cards.map(([icon,name,href,value,label,action],i) => <a href={href} key={name} className="ws-tile">

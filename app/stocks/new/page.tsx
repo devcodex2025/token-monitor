@@ -1,5 +1,7 @@
 'use client';
 
+import { StockLogo } from '@/components/AssetLogo';
+
 import { useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
@@ -81,7 +83,7 @@ export default function NewListingsPage() {
                 <tbody>
                   {assets.map((asset) => (
                     <tr key={asset.mintAddress} className="border-b border-terminal-border/60">
-                      <td className="p-3 text-white">{asset.companyName} · {asset.tokenTicker}</td>
+                      <td className="p-3 text-white"><a href={`/stocks/${asset.mintAddress}`}><StockLogo asset={asset}/> {asset.companyName} · {asset.tokenTicker}</a></td>
                       <td className="p-3 text-terminal-secondary">{asset.issuer.name}</td>
                       <td className="p-3 font-mono text-terminal-link">
                         <a href={`/stocks/${asset.mintAddress}`}>{asset.mintAddress.slice(0, 5)}…{asset.mintAddress.slice(-5)}</a>

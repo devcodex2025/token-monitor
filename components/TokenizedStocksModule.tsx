@@ -1,5 +1,7 @@
 'use client';
 
+import { StockLogo } from '@/components/AssetLogo';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { StockOverview, TokenizedStock } from '@/types/tokenizedStocks';
@@ -126,7 +128,7 @@ export default function TokenizedStocksModule() {
             </p>
             <h1 className="mt-1 text-2xl font-bold text-white">Tokenized stocks and ETFs on Solana</h1>
             <p className="mt-2 max-w-3xl text-sm text-[#8e9db1]">
-              Check each token’s issuer and Solana mint before comparing <a href="/stocks/compare" className="text-terminal-link">stock tokens</a>.
+              Check each token’s <a href="/stocks/issuers" className="text-terminal-link">issuer</a> and <a href="/guides/solana-token-mint" className="text-terminal-link">Solana mint</a> before comparing <a href="/stocks/compare" className="text-terminal-link">stock tokens</a>.
               Prices and volume describe onchain markets.
               Ownership of a token does not grant direct shareholder rights.
             </p>
@@ -191,16 +193,7 @@ export default function TokenizedStocksModule() {
                     <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#26364b] bg-terminal-panel text-[10px] font-bold text-terminal-link">
                       {index + 1}
                     </span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={asset.logoUrl || ''}
-                      alt=""
-                      className="h-10 w-10 rounded-full border border-[#26364b] bg-terminal-panel object-cover"
-                      onError={(event) => {
-                        event.currentTarget.src =
-                          `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
-                      }}
-                    />
+                    <StockLogo asset={asset} size={40}/>
                   </div>
                   <div className="mt-3 truncate text-sm font-semibold text-white group-hover:text-terminal-link">
                     {asset.companyName}
@@ -294,16 +287,7 @@ export default function TokenizedStocksModule() {
                     <tr key={asset.mintAddress} className="border-b border-terminal-border/60 hover:bg-[#111e30]">
                       <td className="p-3">
                         <Link href={`/stocks/${asset.mintAddress}`} className="flex items-center gap-2 text-white hover:text-terminal-link">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={asset.logoUrl || ''}
-                            alt=""
-                            className="h-8 w-8 rounded-full border border-[#26364b] bg-terminal-side object-cover"
-                            onError={(event) => {
-                              event.currentTarget.src =
-                                `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
-                            }}
-                          />
+                          <StockLogo asset={asset} size={32}/>
                           <span>
                             <span className="block font-semibold">{asset.companyName}</span>
                             <span className="mt-0.5 block text-[10px] text-terminal-muted">{asset.category}</span>

@@ -1,5 +1,7 @@
 'use client';
 
+import { StockLogo } from '@/components/AssetLogo';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardShell from '@/components/DashboardShell';
@@ -35,7 +37,7 @@ function Table({ title, assets, metric }: { title: string; assets: TokenizedStoc
         <div className="divide-y divide-terminal-border/60">
           {assets.map((asset) => (
             <Link key={asset.mintAddress} href={`/stocks/${asset.mintAddress}`} className="flex items-center justify-between px-4 py-3 text-xs hover:bg-[#111e30]">
-              <span className="text-terminal-secondary">{asset.companyName} <span className="text-terminal-muted">{asset.tokenTicker}</span></span>
+              <span className="flex items-center gap-2 text-terminal-secondary"><StockLogo asset={asset}/>{asset.companyName} <span className="text-terminal-muted">{asset.tokenTicker}</span></span>
               <span className="font-mono text-white">
                 {metric ? value(asset, metric) : asset.change24hPct === null ? 'N/A' : `${asset.change24hPct.toFixed(2)}%`}
               </span>

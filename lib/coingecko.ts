@@ -500,16 +500,42 @@ export async function marketOverview() {
   const { mainBaseUrl, headers } = resolveCoinGeckoConfig();
   const url = mainBaseUrl + '/coins/markets?vs_currency=usd&ids=solana,bitcoin,ethereum&sparkline=true';
   const { data } = await fetchJsonWithCache<{
-    id: string; symbol: string; image: string; current_price: number;
+    id: string; name: string; symbol: string; image: string; current_price: number; market_cap: number | null; total_volume: number | null;
     last_updated: string; price_change_percentage_24h: number | null;
     sparkline_in_7d?: { price?: number[] };
   }[]>('home:markets:usd', url, headers, RADAR_CACHE_TTL_MS);
   return data.filter(row => ['solana', 'bitcoin', 'ethereum'].includes(row.id) &&
     Number.isFinite(row.current_price) && Number.isFinite(Date.parse(row.last_updated)))
     .map(row => ({
+      id: row.id, name: row.name, marketCap: row.market_cap, volume: row.total_volume,
       symbol: row.symbol.toUpperCase(), price: row.current_price, updated: row.last_updated,
       change: Number.isFinite(row.price_change_percentage_24h) ? row.price_change_percentage_24h : null,
       image: row.image?.startsWith('https://coin-images.coingecko.com/') ? row.image : null,
       points: row.sparkline_in_7d?.price?.filter(Number.isFinite) ?? [],
     }));
+}
+
+export async function stockSparklines(ids: string[]) {
+  const { mainBaseUrl, headers } = resolveCoinGeckoConfig();
+  const key = [...new Set(ids)].sort().join(',');
+  const { data } = await fetchJsonWithCache<{
+    id: string; sparkline_in_7d?: { price?: number[] };
+  }[]>('stocks:lines:' + key,
+    mainBaseUrl + '/coins/markets?vs_currency=usd&sparkline=true&ids=' + encodeURIComponent(key),
+    headers, 15 * 60_000);
+  return new Map(data.map(row => [row.id, row.sparkline_in_7d?.price?.filter(p => Number.isFinite(p) && p > 0) ?? []]));
+}
+
+export async function marketHistory(id: string): Promise<[number, number][]> {
+  const { mainBaseUrl, headers } = resolveCoinGeckoConfig();
+  const { data } = await fetchJsonWithCache<{prices: [number, number][]}>(
+    'history:usd:30:' + id,
+    mainBaseUrl + '/coins/' + encodeURIComponent(id) + '/market_chart?vs_currency=usd&days=30',
+    headers, 10 * 60_000);
+  const series: [number, number][] = [];
+  for (const [time, price] of data.prices) {
+    if (Number.isFinite(time) && time > (series.at(-1)?.[0] ?? 0) && Number.isFinite(price) && price > 0)
+      series.push([time,price]);
+  }
+  return series;
 }

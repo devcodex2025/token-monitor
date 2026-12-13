@@ -45,7 +45,7 @@ export default function ThemeSwitcher() {
         return (
           <button key={value} type="button" title={label} aria-label={label + ' theme'}
             aria-pressed={theme === value} data-palette={value} onClick={() => choose(value)}>
-            <span>{label}</span>
+            <i aria-hidden="true"/><span>{label}</span>
           </button>
         );
       })}

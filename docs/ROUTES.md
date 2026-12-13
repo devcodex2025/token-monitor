@@ -77,6 +77,7 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/embed/token/[mint]` | GET | [source](../app/embed/token/[mint]/page.tsx) |
 | `/guides/[slug]` | GET | [source](../app/guides/[slug]/page.tsx) |
 | `/guides` | GET | [source](../app/guides/page.tsx) |
+| `/markets/[coin]` | GET | [source](../app/markets/[coin]/page.tsx) |
 | `/monitor` | GET | [source](../app/monitor/page.tsx) |
 | `/` | GET | [source](../app/page.tsx) |
 | `/portfolios/[type]/analytics` | GET | [source](../app/portfolios/[type]/analytics/page.tsx) |

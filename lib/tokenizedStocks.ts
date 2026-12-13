@@ -226,8 +226,10 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<Dis
 }
 
 async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryResult> {
-  const officialRegistry = await fetchOfficialRegistry();
-  const registry = await fetchCoinGeckoRegistry(forceRefresh);
+  const [officialRegistry, registry] = await Promise.all([
+    fetchOfficialRegistry(),
+    fetchCoinGeckoRegistry(forceRefresh),
+  ]);
 
   const candidates = registry.filter((coin) => {
     const mint = coin.platforms?.solana;
@@ -338,7 +340,7 @@ async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryR
       change7dPct: null,
       change30dPct: null,
       listingDate: null,
-      logoUrl: `/api/stocks/logo/${encodeURIComponent(symbol)}`,
+      logoUrl: tokenAttributes?.image_url?.startsWith('https://') ? tokenAttributes.image_url : `/api/stocks/logo/${encodeURIComponent(symbol)}`,
       issuerLogoUrl: backedIssuer.logoUrl,
       officialDocumentationUrl: backedIssuer.documentationUrl,
       solscanUrl: `https://solscan.io/token/${mint}`,
