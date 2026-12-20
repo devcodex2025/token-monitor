@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { PreloaderPanel } from '@/components/Preloader';
 
 interface PortfolioTrade {
   id: string;
@@ -141,7 +142,16 @@ export default function PortfolioHistoryModule({
         {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
         <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
           {loading ? (
-            <div className="p-10 text-center text-sm text-terminal-muted">Loading simulated trades…</div>
+            <div className="p-4">
+              <PreloaderPanel
+                state="working"
+                title="Loading simulated trades"
+                subtitle="Retrieving executed paper orders and realized PnL ledger..."
+                variant="table"
+                rows={5}
+                beam={false}
+              />
+            </div>
           ) : trades.length === 0 ? (
             <div className="p-10 text-center text-sm text-terminal-muted">No executed trades in this portfolio session.</div>
           ) : (

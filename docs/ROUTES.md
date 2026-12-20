@@ -45,7 +45,9 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/demo-portfolios` | GET, POST | [source](../app/api/demo-portfolios/route.ts) |
 | `/api/helius-key` | DELETE, GET, POST | [source](../app/api/helius-key/route.ts) |
 | `/api/markets` | GET | [source](../app/api/markets/route.ts) |
+| `/api/smart-money/follows` | GET, PUT | [source](../app/api/smart-money/follows/route.ts) |
 | `/api/smart-money/overlaps` | POST | [source](../app/api/smart-money/overlaps/route.ts) |
+| `/api/smart-money/token-labels` | GET | [source](../app/api/smart-money/token-labels/route.ts) |
 | `/api/smart-money/wallets/[address]/activity` | GET | [source](../app/api/smart-money/wallets/[address]/activity/route.ts) |
 | `/api/smart-money/wallets/[address]/metrics` | GET | [source](../app/api/smart-money/wallets/[address]/metrics/route.ts) |
 | `/api/smart-money/wallets` | GET | [source](../app/api/smart-money/wallets/route.ts) |
@@ -91,7 +93,8 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/share/token/[mint]/opengraph-image` | GET | [source](../app/share/token/[mint]/opengraph-image.tsx) |
 | `/share/token/[mint]` | GET | [source](../app/share/token/[mint]/page.tsx) |
 | `/sitemap.xml` | GET | [source](../app/sitemap.ts) |
-| `/social-card` | GET | [source](../app/social-card/route.tsx) |
+| `/smart-money` | GET | [source](../app/smart-money/page.tsx) |
+| `/social-card` | GET | [source](../app/social-card/route.ts) |
 | `/stocks/[mintAddress]` | GET | [source](../app/stocks/[mintAddress]/page.tsx) |
 | `/stocks/analytics` | GET | [source](../app/stocks/analytics/page.tsx) |
 | `/stocks/compare` | GET | [source](../app/stocks/compare/page.tsx) |

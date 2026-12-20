@@ -4,6 +4,7 @@ import AssetLogo from '@/components/AssetLogo';
 import { formatUsd, snapshotTimes, type SnapshotTimes } from '@/lib/tokenDisplay';
 import { FormEvent, useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
+import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
 
 interface TokenComparisonData {
   mint: string;
@@ -154,9 +155,9 @@ export default function ComparePage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="terminal-button-primary min-w-32 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                className="terminal-button-primary min-w-32 text-xs disabled:cursor-not-allowed disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
               >
-                {loading ? 'Loading…' : 'Compare'}
+                {loading ? <OrbLoader state="solving" size={20} label="Loading…" className="!text-inherit" /> : 'Compare'}
               </button>
             </div>
             {error && (
@@ -167,9 +168,13 @@ export default function ComparePage() {
           </form>
 
           {loading && (
-            <div className="terminal-panel p-8 text-center text-sm text-terminal-muted">
-              Loading token metrics from the onchain data provider…
-            </div>
+            <PreloaderPanel
+              state="solving"
+              title="Loading token metrics for comparison"
+              subtitle="Fetching pool depth, 24h flow, and market metrics across selected mints..."
+              variant="table"
+              rows={4}
+            />
           )}
 
           {!loading && results.length > 0 && (

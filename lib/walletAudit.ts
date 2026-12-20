@@ -508,6 +508,7 @@ export async function runWalletAudit(params: {
   heliusApiKey?: string;
   bypassCache?: boolean;
   offset?: number;
+  includePoolDetails?: boolean;
 }): Promise<WalletAuditResponse> {
   const {
     walletAddress,
@@ -516,6 +517,7 @@ export async function runWalletAudit(params: {
     heliusApiKey,
     bypassCache = false,
     offset = 0,
+    includePoolDetails = true,
   } = params;
 
   const holdings = await scanSolanaWalletTokenHoldings(
@@ -574,7 +576,7 @@ export async function runWalletAudit(params: {
       const bPrice = toFiniteNumber(cgTokensByMint.get(b.mint)?.attributes?.price_usd, 0);
       return b.uiAmount * bPrice - a.uiAmount * aPrice;
     })
-    .slice(0, 10);
+    .slice(0, includePoolDetails ? 10 : 0);
 
   const poolsByMint = new Map<string, CgPoolResource[]>();
   const dexesById = new Map<string, { attributes?: { name?: string } }>();

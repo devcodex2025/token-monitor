@@ -5,6 +5,7 @@ import { StockLogo } from '@/components/AssetLogo';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardShell from '@/components/DashboardShell';
+import { PreloaderPanel } from '@/components/Preloader';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
 
 interface AnalyticsPayload {
@@ -86,7 +87,13 @@ export default function StockAnalyticsPage() {
               <Table title="Most liquid" assets={payload.mostLiquid} metric="liquidityUsd" />
             </div>
           ) : !error ? (
-            <div role="status" className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">Loading market analytics…</div>
+            <PreloaderPanel
+              state="working"
+              title="Loading tokenized equity rankings"
+              subtitle="Ranking verified Solana tokenized stocks by gainers, losers, volume, and liquidity..."
+              variant="cards"
+              rows={3}
+            />
           ) : null}
           {payload && <p className="text-xs text-terminal-secondary">Source: CoinGecko / GeckoTerminal and xStocks registry · checked {new Date(payload.checkedAt).toLocaleString()} · {payload.sourceStatus}</p>}
         </div>

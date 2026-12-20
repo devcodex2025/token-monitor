@@ -4,6 +4,7 @@ import AssetLogo from '@/components/AssetLogo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
+import { PreloaderPanel } from '@/components/Preloader';
 import type { MarketEvent } from '@/lib/marketEvents';
 
 interface EventsResponse {
@@ -66,9 +67,13 @@ export default function MarketEventsPage() {
           )}
 
           {loading && (
-            <div className="terminal-panel p-10 text-center text-sm text-terminal-muted">
-              Evaluating the current pool sample…
-            </div>
+            <PreloaderPanel
+              state="working"
+              title="Evaluating the current pool sample"
+              subtitle="Scanning accumulation signals, volume acceleration, and price extension rules..."
+              variant="table"
+              rows={5}
+            />
           )}
 
           {!loading && result && (

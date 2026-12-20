@@ -1,8 +1,16 @@
 import { stockSparklines } from '@/lib/coingecko';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { discoverTokenizedStocks } from '@/lib/tokenizedStocks';
 
 export const dynamic = 'force-dynamic';
+const stockDirectoryTag = 'public-verified-stock-directory';
+class EmptyStockDirectory extends Error {}
+const publicStocks = unstable_cache(async () => {
+  const result = await discoverTokenizedStocks();
+  if (result.assets.length === 0) throw new EmptyStockDirectory();
+  return result;
+}, ['public-verified-stock-directory-v1'], { revalidate: 120, tags: [stockDirectoryTag] });
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,9 +25,14 @@ export async function GET(request: NextRequest) {
     const sort = request.nextUrl.searchParams.get('sort') || 'market_cap';
     const order = request.nextUrl.searchParams.get('order') === 'asc' ? 1 : -1;
 
-    const result = await discoverTokenizedStocks(
-      request.nextUrl.searchParams.get('refresh') === 'true'
-    );
+    const refresh = request.nextUrl.searchParams.get('refresh') === 'true';
+    const result = refresh
+      ? await discoverTokenizedStocks(true)
+      : await publicStocks().catch((error) => {
+        if (error instanceof EmptyStockDirectory) return discoverTokenizedStocks();
+        throw error;
+      });
+    if (refresh && result.assets.length > 0) revalidateTag(stockDirectoryTag);
     let assets = result.assets.filter((asset) => {
       if (
         search &&
@@ -72,9 +85,9 @@ export async function GET(request: NextRequest) {
       checkedAt: result.checkedAt,
       sourceStatus: result.sourceStatus,
       coverageLimitations: result.coverageLimitations,
-    }, !search && category === 'Tokenized stock' && sort === 'volume' && limit === 3 &&
-      request.nextUrl.searchParams.get('refresh') !== 'true' && total > 0
-      ? { headers: { 'Cache-Control': 'public, s-maxage=120' } } : undefined);
+    }, { headers: { 'Cache-Control': !refresh && total > 0
+      ? 'public, max-age=15, s-maxage=60, stale-while-revalidate=300'
+      : 'no-store' } });
   } catch (error) {
     return NextResponse.json(
       {

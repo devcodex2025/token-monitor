@@ -9,12 +9,14 @@ import {
   WalletTokenAuditItem,
 } from '@/types/coingecko';
 import { shortenAddress, validateSolanaAddress } from '@/lib/utils';
+import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
 
 interface WalletRadarProps {
   connectedAddress: string | null;
   walletName?: string | null;
   isDemoMode: boolean;
   initialTokenAddress?: string | null;
+  initialWalletAddress?: string | null;
   onConnectWallet: () => void;
   onDisconnectWallet: () => void;
   onActivateDemo: () => void;
@@ -121,16 +123,17 @@ export default function WalletRadar({
   walletName,
   isDemoMode,
   initialTokenAddress,
+  initialWalletAddress,
   onConnectWallet,
   onDisconnectWallet,
   onActivateDemo,
   onSelectToken,
 }: WalletRadarProps) {
   const [auditMode, setAuditMode] = useState<AuditMode>(
-    initialTokenAddress && !isDemoMode && !connectedAddress ? 'token' : 'wallet'
+    initialTokenAddress && !initialWalletAddress && !isDemoMode && !connectedAddress ? 'token' : 'wallet'
   );
-  const [manualWalletInput, setManualWalletInput] = useState('');
-  const [scannedManualWallet, setScannedManualWallet] = useState<string | null>(null);
+  const [manualWalletInput, setManualWalletInput] = useState(initialWalletAddress || '');
+  const [scannedManualWallet, setScannedManualWallet] = useState<string | null>(initialWalletAddress || null);
 
   const [tokenMintInput, setTokenMintInput] = useState(initialTokenAddress || '');
   const [simulatedUsdInput, setSimulatedUsdInput] = useState('500');
@@ -319,6 +322,14 @@ export default function WalletRadar({
       setAuditMode('token');
     }
   }, [initialTokenAddress]);
+
+  useEffect(() => {
+    if (initialWalletAddress) {
+      setManualWalletInput(initialWalletAddress);
+      setScannedManualWallet(initialWalletAddress);
+      setAuditMode('wallet');
+    }
+  }, [initialWalletAddress]);
 
   useEffect(() => {
     if (isDemoMode || connectedAddress) {
@@ -667,9 +678,9 @@ export default function WalletRadar({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="terminal-button-primary w-full py-2 px-3 text-xs"
+                  className="terminal-button-primary w-full py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5"
                 >
-                  {isLoading ? 'Checking...' : 'Check Token'}
+                  {isLoading ? <OrbLoader state="searching" size={20} label="Checking..." className="!text-inherit" /> : 'Check Token'}
                 </button>
               </div>
             </div>
@@ -912,14 +923,21 @@ export default function WalletRadar({
         )}
 
         {isLoading && (
-          <div className="py-14 text-center space-y-3">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-terminal-success border-t-transparent" />
-            <p className="text-sm text-terminal-muted">
-              {auditMode === 'token'
+          <PreloaderPanel
+            state={auditMode === 'token' ? 'searching' : 'solving'}
+            title={
+              auditMode === 'token'
+                ? 'Auditing Solana token liquidity & flow'
+                : 'Auditing wallet holdings & DEX liquidity'
+            }
+            subtitle={
+              auditMode === 'token'
                 ? 'Fetching CoinGecko Onchain pool depth, DEX migration & 24h net flow...'
-                : 'Scanning SPL & Token-2022 balances and cross-DEX liquidity pools...'}
-            </p>
-          </div>
+                : 'Scanning SPL & Token-2022 balances and cross-DEX liquidity pools...'
+            }
+            variant="table"
+            rows={4}
+          />
         )}
 
         {!isLoading && !hasActiveWalletTarget && !hasActiveTokenTarget && !error && (
@@ -1058,8 +1076,15 @@ export default function WalletRadar({
 
             if (walletProfileLoading) {
               return (
-                <div className="py-10 text-center text-xs text-terminal-muted">
-                  Loading CoinGecko Solana wallet {walletDataTab}...
+                <div className="py-6">
+                  <PreloaderPanel
+                    state="connecting"
+                    title={`Loading CoinGecko Solana wallet ${walletDataTab}`}
+                    subtitle="Querying live balances, trade history, transfers, and PnL..."
+                    variant="table"
+                    rows={4}
+                    beam={false}
+                  />
                 </div>
               );
             }

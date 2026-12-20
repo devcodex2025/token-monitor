@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { getProviders, signIn } from 'next-auth/react';
 import bs58 from 'bs58';
+import { ShimmeringText } from '@/components/bklit/shimmering-text';
 
 export default function SignInModal({
   open,
@@ -16,6 +18,8 @@ export default function SignInModal({
   const [message, setMessage] = useState('');
   const [googleState, setGoogleState] = useState<'loading' | 'available' | 'unavailable'>('loading');
   const [walletRequested, setWalletRequested] = useState(false);
+  const titleId = useId();
+  const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const { setVisible } = useWalletModal();
   const { connected, publicKey, signMessage } = useWallet();
@@ -112,27 +116,30 @@ export default function SignInModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#02040a]/80 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 grid items-center justify-items-center overflow-y-auto bg-black/75 px-4 py-5 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="sign-in-title"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
     >
-      <div ref={dialogRef} className="relative w-full max-w-[430px] rounded-2xl border border-[#2a3b55] bg-[#111a2a] p-6 shadow-2xl">
+      <div ref={dialogRef} className="tm-sign-in relative w-full max-w-[430px] rounded-[22px] border border-terminal-outline bg-terminal-panel p-5 shadow-2xl sm:p-7">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign in"
-          className="absolute right-4 top-3 text-xl text-[#91a0b5]"
+          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-lg text-xl text-terminal-muted hover:bg-terminal-tint hover:text-terminal-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-terminal-accent"
         >
           ×
         </button>
         <div className="text-center">
-          <div className="mx-auto mb-3 h-9 w-9 rounded-lg bg-gradient-to-br from-[#20a4ff] to-[#174bd6]" />
-          <h2 id="sign-in-title" className="text-xl font-bold text-white">
-            Welcome to Token Monitor
+          <span className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl border border-terminal-outline bg-terminal-bg" aria-hidden="true">
+            <span className="tm-brand-icon" style={{ width: 46, height: 46 }} />
+          </span>
+          <h2 id={titleId} className="text-xl font-bold tracking-tight text-terminal-text sm:text-2xl">
+            Sign in to Token Monitor
           </h2>
-          <p className="mt-2 text-sm text-[#aab5c5]">
-            Sign in to save watchlists and create alerts.
+          <p id={descriptionId} className="mt-2 text-sm leading-relaxed text-terminal-muted">
+            Save watchlists, follow wallets, and create price alerts.
           </p>
         </div>
 
@@ -145,10 +152,19 @@ export default function SignInModal({
                 callbackUrl: window.location.pathname,
               })
             }
-            className="flex w-full items-center justify-between rounded-lg border border-[#26374d] px-4 py-3 text-sm text-white"
+            className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] px-3 py-2 text-left text-sm font-semibold text-[#e3e3e3] transition-colors hover:bg-[#232324] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-accent disabled:cursor-not-allowed disabled:opacity-70"
           >
-            <span>Continue with Google</span>
-            <span className="text-[10px] text-[#91a0b5]">{googleState === 'loading' ? 'Checking…' : googleState === 'available' ? 'OAuth' : 'Not configured'}</span>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white" aria-hidden="true">
+              <Image src="/logos/google-g.png" width={18} height={18} alt="" />
+            </span>
+            <span className="flex-1">Continue with Google</span>
+            {googleState !== 'available' && (
+              <span className="text-right text-[11px] font-normal text-[#c4c7c5]">
+                {googleState === 'loading'
+                  ? <ShimmeringText text="Checking…" className="[--color:#c4c7c5] [--shimmering-color:white]" />
+                  : 'Unavailable'}
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -156,14 +172,17 @@ export default function SignInModal({
               if (connected && !signMessage) { setMessage('This wallet does not support message signing. Choose another wallet.'); return; }
               setWalletRequested(true); if (!connected) setVisible(true);
             }}
-            className="flex h-12 w-full items-center justify-between rounded-lg border border-[#26374d] px-4 text-sm font-semibold text-white"
+            className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-terminal-outline bg-terminal-bg px-3 py-2 text-left text-sm font-semibold text-terminal-text transition-colors hover:bg-terminal-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-accent"
           >
-            <span>{connected ? 'Sign in with connected wallet' : 'Connect Solana Wallet'}</span>
-            <span>›</span>
+            <span className="grid h-7 w-7 shrink-0 place-items-center" aria-hidden="true">
+              <Image src="/logos/solana-logomark.png" width={21} height={21} alt="" className="h-[21px] w-[21px] object-contain" />
+            </span>
+            <span className="flex-1">{connected ? 'Sign in with connected wallet' : 'Continue with Solana wallet'}</span>
+            <span aria-hidden="true" className="text-lg text-terminal-muted">›</span>
           </button>
 
           {message && (
-            <div role="status" className="rounded-md border border-[#5b4b29] bg-[#261f12] px-3 py-2 text-xs text-[#d8b96a]">
+            <div role="status" className="rounded-lg border border-terminal-outline bg-terminal-tint px-3 py-2 text-xs text-terminal-text">
               {message}
             </div>
           )}
@@ -171,13 +190,10 @@ export default function SignInModal({
           <button
             type="button"
             onClick={onClose}
-            className="mt-2 w-full py-2 text-sm text-terminal-link"
+            className="w-full rounded-lg py-2.5 text-sm font-semibold text-terminal-link hover:bg-terminal-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-terminal-accent"
           >
-            Continue as Guest
+            Continue as guest
           </button>
-          <p className="text-center text-[11px] text-terminal-muted">
-            No wallet required. No transactions.
-          </p>
         </div>
       </div>
     </div>

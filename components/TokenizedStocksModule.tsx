@@ -1,6 +1,7 @@
 'use client';
 
 import { StockLogo } from '@/components/AssetLogo';
+import { CardGridSkeleton, MetricGridSkeleton, OrbLoader, PreloaderPanel } from '@/components/Preloader';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -149,7 +150,10 @@ export default function TokenizedStocksModule() {
           </div>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {loading && !overview ? (
+          <MetricGridSkeleton count={8} columns="sm:grid-cols-2 xl:grid-cols-4" />
+        ) : (
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 tm-fade-in">
           {[
             ['Verified Stocks', overview ? overview.totals.verifiedStocks : 'N/A'],
             ['Tokenized ETFs', overview ? overview.totals.verifiedEtfs : 'N/A'],
@@ -166,6 +170,7 @@ export default function TokenizedStocksModule() {
             </div>
           ))}
         </section>
+        )}
 
         <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
           <div className="flex items-center justify-between border-b border-terminal-border px-4 py-3">
@@ -178,7 +183,10 @@ export default function TokenizedStocksModule() {
             </Link>
           </div>
           {loading ? (
-            <div className="p-8 text-center text-xs text-terminal-muted">Loading market rankings…</div>
+            <div className="p-4 space-y-4">
+              <OrbLoader state="working" size={32} label="Loading market rankings…" />
+              <CardGridSkeleton count={5} columns="sm:grid-cols-2 xl:grid-cols-5" />
+            </div>
           ) : topAssets.length === 0 ? (
             <div className="p-8 text-center text-xs text-terminal-muted">No complete market-cap rankings are currently available.</div>
           ) : (
@@ -259,7 +267,16 @@ export default function TokenizedStocksModule() {
           </div>
 
           {loading ? (
-            <div className="p-10 text-center text-sm text-terminal-muted">Loading verified registry…</div>
+            <div className="p-4">
+              <PreloaderPanel
+                state="connecting"
+                title="Loading verified stock registry"
+                subtitle="Syncing issuer mappings, Solana mint confirmations, and live DEX liquidity..."
+                variant="table"
+                rows={6}
+                beam={false}
+              />
+            </div>
           ) : assets.length === 0 ? (
             <div className="p-10 text-center text-sm text-terminal-muted">
               No verified assets match this view.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { AccumulationRadarResponse, AccumulationSignalItem } from '@/types/coingecko';
 import DashboardShell from '@/components/DashboardShell';
+import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
 
 type DiscoveryPayload = AccumulationRadarResponse;
 type AgeFilter = 'all' | '24h' | '72h';
@@ -93,9 +94,9 @@ export default function DiscoveryPage() {
                 type="button"
                 onClick={() => load(true)}
                 disabled={loading}
-                className="terminal-button-primary text-xs"
+                className="terminal-button-primary text-xs inline-flex items-center gap-2"
               >
-                {loading ? 'Scanning...' : 'Refresh'}
+                {loading ? <OrbLoader state="searching" size={20} label="Scanning..." className="!text-inherit" /> : 'Refresh'}
               </button>
             </div>
           </div>
@@ -148,9 +149,13 @@ export default function DiscoveryPage() {
         )}
 
         {loading && !data && (
-          <div className="terminal-panel py-16 text-center text-sm text-terminal-muted">
-            Scanning recent Solana pools...
-          </div>
+          <PreloaderPanel
+            state="searching"
+            title="Scanning recent Solana pools"
+            subtitle="Filtering new & trending pairs in the $15K–$500K liquidity corridor..."
+            variant="table"
+            rows={6}
+          />
         )}
 
         {!loading && data && items.length === 0 && (

@@ -372,31 +372,32 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-export async function getAccumulationRadarData(options?: {
-  minLiquidityUsd?: number;
-  maxLiquidityUsd?: number;
-  bypassCache?: boolean;
+const RADAR_STALE_TTL_MS = 25 * 60 * 1000;
+
+const globalForRadar = globalThis as unknown as {
+  __radarStaleCache?: Map<string, { value: AccumulationRadarResponse; staleExpiresAt: number }>;
+  __radarInFlight?: Map<string, Promise<AccumulationRadarResponse>>;
+  __radarBackgroundRefreshes?: Set<string>;
+};
+
+const radarStaleCache =
+  globalForRadar.__radarStaleCache ?? new Map<string, { value: AccumulationRadarResponse; staleExpiresAt: number }>();
+const radarInFlight =
+  globalForRadar.__radarInFlight ?? new Map<string, Promise<AccumulationRadarResponse>>();
+const radarBackgroundRefreshes =
+  globalForRadar.__radarBackgroundRefreshes ?? new Set<string>();
+globalForRadar.__radarStaleCache = radarStaleCache;
+globalForRadar.__radarInFlight = radarInFlight;
+globalForRadar.__radarBackgroundRefreshes = radarBackgroundRefreshes;
+
+async function computeAccumulationRadarData(options: {
+  minLiquidityUsd: number;
+  maxLiquidityUsd: number;
+  bypassCache: boolean;
+  cacheKey: string;
 }): Promise<AccumulationRadarResponse> {
-  const minLiquidityUsd = options?.minLiquidityUsd ?? DEFAULT_MIN_LIQUIDITY_USD;
-  const maxLiquidityUsd = options?.maxLiquidityUsd ?? DEFAULT_MAX_LIQUIDITY_USD;
-  const bypassCache = Boolean(options?.bypassCache);
-
+  const { minLiquidityUsd, maxLiquidityUsd, bypassCache, cacheKey } = options;
   const cfg = resolveCoinGeckoConfig();
-  const cacheKey = `radar:solana:${cfg.dataSource}:${minLiquidityUsd}:${maxLiquidityUsd}`;
-
-  if (!bypassCache) {
-    const cached = getCachedValue<AccumulationRadarResponse>(cacheKey);
-    if (cached) {
-      return {
-        ...cached.value,
-        meta: {
-          ...cached.value.meta,
-          cached: true,
-          cacheExpiresAt: cached.expiresAt,
-        },
-      };
-    }
-  }
 
   const [newPoolsRes, trendingPoolsRes] = await Promise.all([
     fetchSolanaNewPools(1, bypassCache),
@@ -471,14 +472,21 @@ export async function getAccumulationRadarData(options?: {
     })
     .slice(0, 10);
 
+  const concurrency = cfg.dataSource === 'geckoterminal-public' ? 4 : 6;
   const evaluated = await mapWithConcurrency(
     prioritizedCandidates,
-    3,
+    concurrency,
     async ({ pool, source }): Promise<AccumulationSignalItem | null> => {
       const poolAddr = pool.attributes.address;
       try {
+        const initialBaseTokenId = pool.relationships?.base_token?.data?.id || '';
+        const needsDetails =
+          !pool.attributes?.transactions?.h1 ||
+          !pool.attributes?.transactions?.h6 ||
+          !tokensById.has(initialBaseTokenId);
+
         const [detailRes, ohlcvRes] = await Promise.all([
-          fetchSolanaPoolDetails(poolAddr, bypassCache).catch(() => null),
+          needsDetails ? fetchSolanaPoolDetails(poolAddr, bypassCache).catch(() => null) : Promise.resolve(null),
           fetchSolanaPoolOhlcvHour(poolAddr, 12, 1, bypassCache).catch(() => null),
         ]);
 
@@ -541,5 +549,76 @@ export async function getAccumulationRadarData(options?: {
 
   const expiresAt = setCachedValue(cacheKey, payload, RADAR_CACHE_TTL_MS);
   payload.meta.cacheExpiresAt = expiresAt;
+  radarStaleCache.set(cacheKey, {
+    value: payload,
+    staleExpiresAt: generatedAt + RADAR_STALE_TTL_MS,
+  });
   return payload;
+}
+
+export async function getAccumulationRadarData(options?: {
+  minLiquidityUsd?: number;
+  maxLiquidityUsd?: number;
+  bypassCache?: boolean;
+}): Promise<AccumulationRadarResponse> {
+  const minLiquidityUsd = options?.minLiquidityUsd ?? DEFAULT_MIN_LIQUIDITY_USD;
+  const maxLiquidityUsd = options?.maxLiquidityUsd ?? DEFAULT_MAX_LIQUIDITY_USD;
+  const bypassCache = Boolean(options?.bypassCache);
+
+  const cfg = resolveCoinGeckoConfig();
+  const cacheKey = `radar:solana:${cfg.dataSource}:${minLiquidityUsd}:${maxLiquidityUsd}`;
+
+  if (!bypassCache) {
+    const cached = getCachedValue<AccumulationRadarResponse>(cacheKey);
+    if (cached) {
+      return {
+        ...cached.value,
+        meta: {
+          ...cached.value.meta,
+          cached: true,
+          cacheExpiresAt: cached.expiresAt,
+        },
+      };
+    }
+
+    const stale = radarStaleCache.get(cacheKey);
+    if (stale && Date.now() <= stale.staleExpiresAt) {
+      if (!radarBackgroundRefreshes.has(cacheKey) && !radarInFlight.has(cacheKey)) {
+        radarBackgroundRefreshes.add(cacheKey);
+        void computeAccumulationRadarData({
+          minLiquidityUsd,
+          maxLiquidityUsd,
+          bypassCache: false,
+          cacheKey,
+        })
+          .catch(() => {})
+          .finally(() => {
+            radarBackgroundRefreshes.delete(cacheKey);
+          });
+      }
+      return {
+        ...stale.value,
+        meta: {
+          ...stale.value.meta,
+          cached: true,
+        },
+      };
+    }
+  }
+
+  const pending = radarInFlight.get(cacheKey);
+  if (pending && !bypassCache) return pending;
+
+  const request = computeAccumulationRadarData({
+    minLiquidityUsd,
+    maxLiquidityUsd,
+    bypassCache,
+    cacheKey,
+  });
+  radarInFlight.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    if (radarInFlight.get(cacheKey) === request) radarInFlight.delete(cacheKey);
+  }
 }

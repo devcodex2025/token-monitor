@@ -1,16 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { WalletAuditResponse } from '@/types/coingecko';
-import type {
-  SmartMoneyPeriod,
-  SubglowPeriodMetric,
-  VerifiedSmartMoneyWallet,
-} from '@/lib/smartMoney';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSession } from 'next-auth/react';
+import SignInModal from '@/components/SignInModal';
+import SmartMoneyPortfolio, { fetchSmartMoneyPortfolio, type Portfolio } from '@/components/SmartMoneyPortfolio';
+import { ShimmeringText } from '@/components/bklit/shimmering-text';
+import { SMART_MONEY_PERIODS, type SmartMoneyPeriod, type SubglowPeriodMetric, type VerifiedSmartMoneyWallet } from '@/lib/smartMoney';
+import type { WalletProfileResponse } from '@/types/coingecko';
 import { shortenAddress } from '@/lib/utils';
+import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
 
 const WATCHLIST_STORAGE_KEY = 'smartMoneyWalletWatchlist:v1';
 const PERIODS: SmartMoneyPeriod[] = ['24h', '7d', '30d', '90d'];
+const KNOWN_TOKENS = new Map([
+  ['So11111111111111111111111111111111111111112', 'SOL'],
+  ['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'USDC'],
+]);
 
 interface WalletListResponse {
   wallets: VerifiedSmartMoneyWallet[];
@@ -31,10 +37,14 @@ interface MetricsResponse {
 }
 
 interface WalletActivity {
+  id?: string;
   signature: string;
   timestamp: number;
   type: 'SWAP';
   tokenMints: string[];
+  source: string | null;
+  sent: Array<{ mint: string; amount: number | null }>;
+  received: Array<{ mint: string; amount: number | null }>;
 }
 
 interface ActivityResponse {
@@ -44,6 +54,7 @@ interface ActivityResponse {
   rawTransactions: number;
   pagesFetched: number;
   hasMore: boolean;
+  nextCursor: string | null;
   historyComplete: boolean;
   source: string;
   lastUpdated: number;
@@ -94,10 +105,55 @@ function getErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+async function getActivity(address: string, period: SmartMoneyPeriod, signal: AbortSignal, before?: string): Promise<ActivityResponse> {
+  if (before?.startsWith('cg:')) return getCoinGeckoActivity(address, period, signal, before.slice(3));
+  const query = new URLSearchParams({ period, mode: before ? 'page' : 'latest' });
+  if (before) query.set('before', before);
+  const response = await fetch(`/api/smart-money/wallets/${address}/activity?${query}`, { signal });
+  const payload = await response.json();
+  if (response.status === 503 && payload.needsApiKey && !before) return getCoinGeckoActivity(address, period, signal);
+  if (!response.ok) throw new Error(getErrorMessage(payload, 'Could not load wallet activity.'));
+  return payload;
+}
+
+async function getCoinGeckoActivity(address: string, period: SmartMoneyPeriod, signal: AbortSignal, before?: string): Promise<ActivityResponse> {
+  const response = await fetch('/api/cg/wallet-profile', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ walletAddress: address, section: 'trades', tradeCursor: before }), signal,
+  });
+  if (!response.ok) throw new Error('Wallet swaps are temporarily unavailable.');
+  const profile = await response.json() as WalletProfileResponse;
+  const trades = profile.trades.data;
+  if (!trades) throw new Error(profile.trades.error || 'CoinGecko wallet swaps are unavailable.');
+
+  const cutoff = Date.now() / 1000 - SMART_MONEY_PERIODS[period];
+  const leg = (mint: string, raw: string | null) => {
+    if (!mint) return [];
+    const amount = raw ? Number(raw) : NaN;
+    return [{ mint, amount: amount >= 0 && Number.isFinite(amount) ? amount : null }];
+  };
+  const reachedCutoff = trades.trades.some((item) => Date.parse(item.blockTimestamp ?? '') / 1000 < cutoff);
+  const activities = trades.trades.flatMap((item): WalletActivity[] => {
+    const timestamp = Date.parse(item.blockTimestamp ?? '') / 1000;
+    if (item.txFromAddress !== address || !item.txHash || !Number.isFinite(timestamp) || timestamp < cutoff || item.isAnomalous) return [];
+    return [{
+      id: item.id || undefined, signature: item.txHash, timestamp, type: 'SWAP', source: item.poolDex || null,
+      tokenMints: [item.fromTokenAddress, item.toTokenAddress].filter(Boolean),
+      sent: leg(item.fromTokenAddress, item.fromTokenAmount), received: leg(item.toTokenAddress, item.toTokenAmount),
+    }];
+  });
+  const hasMore = Boolean(trades.nextCursor && trades.nextCursor !== before && !reachedCutoff);
+  return {
+    walletAddress: address, period, activities, rawTransactions: trades.trades.length, pagesFetched: 1,
+    historyComplete: !hasMore, hasMore, nextCursor: hasMore ? `cg:${trades.nextCursor}` : null,
+    source: 'CoinGecko Wallet Trades', lastUpdated: profile.trades.fetchedAt ?? profile.generatedAt,
+  };
+}
+
 function mergeActivities(current: WalletActivity[], incoming: WalletActivity[]) {
-  const bySignature = new Map(current.map((activity) => [activity.signature, activity]));
-  for (const activity of incoming) bySignature.set(activity.signature, activity);
-  return Array.from(bySignature.values())
+  const byId = new Map(current.map((activity) => [activity.id || activity.signature, activity]));
+  for (const activity of incoming) byId.set(activity.id || activity.signature, activity);
+  return Array.from(byId.values())
     .sort((a, b) => b.timestamp - a.timestamp)
     .slice(0, 1000);
 }
@@ -158,11 +214,20 @@ function WalletAvatar({
 }
 
 export default function SmartMoneyTracker() {
+  const { data: session, status } = useSession();
+  const ownerId = session?.user?.id;
+  const currentOwner = useRef(ownerId);
   const [wallets, setWallets] = useState<VerifiedSmartMoneyWallet[]>([]);
   const [selectedAddress, setSelectedAddress] = useState('');
   const [period, setPeriod] = useState<SmartMoneyPeriod>('7d');
-  const [watchlist, setWatchlist] = useState<string[]>([]);
-  const [watchlistLoaded, setWatchlistLoaded] = useState(false);
+  const [followState, setFollowState] = useState<{ owner: string; addresses: string[] } | null>(null);
+  const watchlist = followState && followState.owner === ownerId ? followState.addresses : [];
+  const [legacy, setLegacy] = useState<string[]>([]);
+  const [followError, setFollowError] = useState<string | null>(null);
+  const [savingFollow, setSavingFollow] = useState(false);
+  const [followingOnly, setFollowingOnly] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
+  const closeSignIn = useCallback(() => setSignInOpen(false), []);
   const [walletsLoading, setWalletsLoading] = useState(true);
   const [walletsError, setWalletsError] = useState<string | null>(null);
   const [excludedCount, setExcludedCount] = useState(0);
@@ -171,13 +236,16 @@ export default function SmartMoneyTracker() {
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(false);
   const [metricsError, setMetricsError] = useState<string | null>(null);
-  const [audit, setAudit] = useState<WalletAuditResponse | null>(null);
+  const [audit, setAudit] = useState<Portfolio | null>(null);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [activities, setActivities] = useState<WalletActivity[]>([]);
+  const [tokenLabels, setTokenLabels] = useState<Record<string, string>>({});
   const [activityMeta, setActivityMeta] = useState<ActivityResponse | null>(null);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState<string | null>(null);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const [activityVersion, setActivityVersion] = useState(0);
   const [overlaps, setOverlaps] = useState<OverlapResponse | null>(null);
   const [overlapsLoading, setOverlapsLoading] = useState(false);
   const [overlapsError, setOverlapsError] = useState<string | null>(null);
@@ -189,13 +257,11 @@ export default function SmartMoneyTracker() {
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          setWatchlist(Array.from(new Set(parsed.filter((value): value is string => typeof value === 'string'))));
+          setLegacy(Array.from(new Set(parsed.filter((value): value is string => typeof value === 'string'))));
         }
       }
     } catch (error) {
       console.warn('Could not read the Smart Money watchlist from local storage', error);
-    } finally {
-      setWatchlistLoaded(true);
     }
 
     const controller = new AbortController();
@@ -219,37 +285,42 @@ export default function SmartMoneyTracker() {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         setWalletsError(error instanceof Error ? error.message : 'Unable to verify seed wallets');
       })
-      .finally(() => setWalletsLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setWalletsLoading(false); });
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (!watchlistLoaded) return;
-    try {
-      window.localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(watchlist));
-    } catch (error) {
-      console.warn('Could not save the Smart Money watchlist to local storage', error);
+    currentOwner.current = ownerId;
+    setFollowError(null);
+    setSavingFollow(false);
+    setOverlaps(null);
+    if (!ownerId) {
+      setFollowState(null);
+      setFollowingOnly(false);
+      return;
     }
-  }, [watchlist, watchlistLoaded]);
-
-  useEffect(() => {
-    if (walletsLoading || walletsError || wallets.length === 0 || !watchlistLoaded) return;
-    const confirmedAddresses = new Set(wallets.map((wallet) => wallet.address));
-    setWatchlist((current) => current.filter((address) => confirmedAddresses.has(address)));
-  }, [wallets, walletsError, walletsLoading, watchlistLoaded]);
+    const controller = new AbortController();
+    fetch('/api/smart-money/follows', { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not load followed wallets.');
+        const payload = await response.json() as { addresses: string[] };
+        if (!controller.signal.aborted) setFollowState({ owner: ownerId, addresses: payload.addresses });
+      })
+      .catch(() => { if (!controller.signal.aborted) setFollowError('Could not load followed wallets. Reload to retry.'); });
+    return () => controller.abort();
+  }, [ownerId]);
 
   const selectedWallet = useMemo(
     () => wallets.find((wallet) => wallet.address === selectedAddress) || null,
     [wallets, selectedAddress]
   );
 
-  const filteredWallets = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return wallets;
-    return wallets.filter((wallet) =>
-      `${wallet.name} ${wallet.csvName} ${wallet.address}`.toLowerCase().includes(query)
-    );
-  }, [wallets, search]);
+  const query = search.trim().toLowerCase();
+  const confirmedWatchlist = wallets.filter((wallet) => watchlist.includes(wallet.address));
+  const importable = wallets.filter((wallet) => legacy.includes(wallet.address) && !watchlist.includes(wallet.address));
+  const filteredWallets = (followingOnly ? confirmedWatchlist : wallets).filter((wallet) =>
+    !query || `${wallet.name} ${wallet.csvName} ${wallet.address}`.toLowerCase().includes(query)
+  );
 
   useEffect(() => {
     if (!selectedWallet) return;
@@ -268,104 +339,127 @@ export default function SmartMoneyTracker() {
       .then(async (response) => {
         const payload = (await response.json()) as MetricsResponse & { error?: string };
         if (!response.ok) throw new Error(payload.error || 'Unable to load source metrics');
-        setMetrics(payload);
+        if (!controller.signal.aborted) setMetrics(payload);
       })
       .catch((error) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         setMetricsError(error instanceof Error ? error.message : 'Unable to load source metrics');
       })
-      .finally(() => setMetricsLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setMetricsLoading(false); });
 
-    fetch('/api/cg/wallet-audit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ walletAddress: selectedWallet.address }),
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload = (await response.json()) as WalletAuditResponse & { error?: string };
-        if (!response.ok) throw new Error(payload.error || 'Unable to value wallet holdings');
-        setAudit(payload);
-      })
+    fetchSmartMoneyPortfolio(selectedWallet.address, controller.signal)
+      .then((portfolio) => { if (!controller.signal.aborted) setAudit(portfolio); })
       .catch((error) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        setAuditError(error instanceof Error ? error.message : 'Unable to value wallet holdings');
+        if (!controller.signal.aborted) setAuditError(error instanceof Error ? error.message : 'Unable to load holdings.');
       })
-      .finally(() => setAuditLoading(false));
+      .finally(() => { if (!controller.signal.aborted) setAuditLoading(false); });
     return () => controller.abort();
   }, [selectedWallet]);
 
+  const activityAddress = selectedWallet?.address;
+  const labelQuery = useMemo(() => {
+    const mints = activities.slice(0, 30).flatMap((activity) => [
+      ...activity.sent.map(({ mint }) => mint), ...activity.received.map(({ mint }) => mint), ...activity.tokenMints,
+    ]);
+    return [...new Set(mints.filter((mint) => !KNOWN_TOKENS.has(mint) && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)))].slice(0, 30).sort().join(',');
+  }, [activities]);
   useEffect(() => {
-    if (!selectedWallet) return;
+    if (!labelQuery) return;
     const controller = new AbortController();
-    let active = true;
-    let pollTimer: ReturnType<typeof setInterval> | undefined;
+    fetch(`/api/smart-money/token-labels?mints=${encodeURIComponent(labelQuery)}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = await response.json() as { labels: Record<string, string> };
+        if (!controller.signal.aborted) setTokenLabels(payload.labels);
+      })
+      .catch(() => { /* Mint addresses remain available when labels cannot be loaded. */ });
+    return () => controller.abort();
+  }, [labelQuery]);
+  useEffect(() => {
+    if (!activityAddress) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
     setActivities([]);
     setActivityMeta(null);
     setActivityLoading(true);
+    setOlderLoading(false);
     setActivityError(null);
 
-    const fetchActivity = async (mode: 'history' | 'latest') => {
-      const response = await fetch(
-        `/api/smart-money/wallets/${selectedWallet.address}/activity?period=${period}&mode=${mode}`,
-        { signal: controller.signal, cache: 'no-store' }
-      );
-      const payload = (await response.json()) as ActivityResponse & { error?: string };
-      if (!response.ok) throw new Error(payload.error || 'Unable to load wallet activity');
-      if (!active) return;
-      setActivities((current) =>
-        mode === 'history' ? mergeActivities([], payload.activities) : mergeActivities(current, payload.activities)
-      );
-      setActivityMeta((current) => ({
-        ...payload,
-        activities: mode === 'history'
-          ? payload.activities
-          : mergeActivities(current?.activities || [], payload.activities),
-      }));
-      setActivityError(null);
-      return true;
-    };
-
-    fetchActivity('history')
-      .then((loaded) => {
-        if (loaded && active) {
-          pollTimer = setInterval(() => {
-            fetchActivity('latest').catch((error) => {
-              if (error instanceof DOMException && error.name === 'AbortError') return;
-              if (active) {
-                setActivityError(error instanceof Error ? error.message : 'Live activity refresh failed');
-              }
-            });
-          }, 30_000);
+    async function update(initial: boolean) {
+      try {
+        const payload = await getActivity(activityAddress!, period, controller.signal);
+        if (controller.signal.aborted) return;
+        setActivities((current) => mergeActivities(current, payload.activities));
+        setActivityMeta((current) => initial || !current ? payload : { ...current, lastUpdated: payload.lastUpdated });
+        setActivityError(null);
+      } catch (error) {
+        if (!controller.signal.aborted) setActivityError(error instanceof Error ? error.message : 'Could not load wallet activity.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setActivityLoading(false);
+          timer = setTimeout(() => { void update(false); }, 30_000);
         }
-      })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        setActivityError(error instanceof Error ? error.message : 'Unable to load wallet activity');
-      })
-      .finally(() => {
-        if (active) setActivityLoading(false);
-      });
+      }
+    }
+    void update(true);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [activityAddress, period, activityVersion]);
 
-    return () => {
-      active = false;
-      controller.abort();
-      if (pollTimer) clearInterval(pollTimer);
-    };
-  }, [selectedWallet, period]);
+  const loadOlder = async () => {
+    if (!activityAddress || !activityMeta?.nextCursor || olderLoading) return;
+    setOlderLoading(true);
+    setActivityError(null);
+    const key = `${activityAddress}:${period}:${activityVersion}`;
+    try {
+      const payload = await getActivity(activityAddress, period, AbortSignal.timeout(12_000), activityMeta.nextCursor);
+      if (activitySelection.current !== key) return;
+      setActivities((current) => mergeActivities(current, payload.activities));
+      setActivityMeta((current) => ({ ...payload, rawTransactions: (current?.rawTransactions ?? 0) + payload.rawTransactions, pagesFetched: (current?.pagesFetched ?? 0) + 1 }));
+    } catch (error) {
+      if (activitySelection.current === key) setActivityError(error instanceof Error ? error.message : 'Could not load older swaps.');
+    } finally {
+      if (activitySelection.current === key) setOlderLoading(false);
+    }
+  };
+  const activitySelection = useRef('');
+  useEffect(() => {
+    activitySelection.current = `${activityAddress}:${period}:${activityVersion}`;
+    return () => { activitySelection.current = ''; };
+  }, [activityAddress, period, activityVersion]);
 
-  const toggleWatchlist = useCallback((address: string) => {
-    setWatchlist((current) =>
-      current.some((item) => item === address)
-        ? current.filter((item) => item !== address)
-        : [...current, address]
-    );
+  const saveFollows = async (addresses: string[], following: boolean) => {
+    if (!ownerId) { setSignInOpen(true); return; }
+    if (savingFollow) return;
+    setSavingFollow(true);
+    setFollowError(null);
     setOverlaps(null);
     setOverlapsError(null);
-  }, []);
+    try {
+      const response = await fetch('/api/smart-money/follows', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ addresses, following, expectedUserId: ownerId }),
+      });
+      if (currentOwner.current !== ownerId) return;
+      if (response.status === 401) setSignInOpen(true);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(getErrorMessage(payload, 'Unable to save followed wallets.'));
+      setFollowState({ owner: ownerId, addresses: payload.addresses });
+    } catch (error) {
+      if (currentOwner.current === ownerId) setFollowError(error instanceof Error ? error.message : 'Unable to save followed wallets.');
+    } finally {
+      if (currentOwner.current === ownerId) setSavingFollow(false);
+    }
+  };
+
+  const toggleWatchlist = (address: string) => {
+    const following = !watchlist.includes(address);
+    if (following) setSelectedAddress(address);
+    void saveFollows([address], following);
+  };
 
   const detectOverlaps = async () => {
-    if (watchlist.length < 2) {
+    if (confirmedWatchlist.length < 2) {
       setOverlapsError('Add at least two wallets to your watchlist to compare purchases.');
       return;
     }
@@ -376,7 +470,7 @@ export default function SmartMoneyTracker() {
       const response = await fetch('/api/smart-money/overlaps', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ walletAddresses: watchlist, period }),
+        body: JSON.stringify({ walletAddresses: confirmedWatchlist.map(({ address }) => address), period }),
       });
       const payload = (await response.json()) as OverlapResponse & { error?: string };
       if (!response.ok) throw new Error(payload.error || 'Unable to compare wallet purchases');
@@ -389,44 +483,51 @@ export default function SmartMoneyTracker() {
   };
 
   const selectedMetrics = metrics?.periods[period];
+  const followingCount = confirmedWatchlist.length;
+  const names = new Map([
+    ...Object.entries(tokenLabels),
+    ...(audit?.holdings ?? []).map(({ mint, label }) => [mint, label] as const),
+    ...KNOWN_TOKENS,
+  ]);
+  const tokenLink = ({ mint, amount }: { mint: string; amount: number | null }) => (
+    <Link key={mint} href={`/tokens/${mint}`} title={mint} className="text-terminal-link hover:underline">
+      {amount !== null && `${amount.toLocaleString('en-US', { maximumSignificantDigits: 6 })} `}{names.get(mint) ?? shortenAddress(mint, 4)}
+    </Link>
+  );
   const isWatched = (address: string) => watchlist.includes(address);
 
   return (
-    <section className="space-y-5 pb-24">
-      <header className="terminal-panel flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-widest text-terminal-success">Token Monitor / Smart Money</p>
-          <h1 className="mt-1 text-xl font-bold text-terminal-text">KOL Wallet Tracker</h1>
-          <p className="mt-1 max-w-3xl text-sm text-terminal-muted">
-            Candidate labels are public claims, not verified identities. Missing source metrics remain unavailable.
-          </p>
-        </div>
-        <div className="text-xs text-terminal-muted">
-          Seed verification: {walletsLoading ? 'checking RPC + public profiles…' : `${wallets.length} of ${wallets.length + excludedCount} candidates confirmed`}
-          <div className="mt-1">Sources: {rpcSource || 'Solana RPC'} + Subglow/Kolscan</div>
-          <div className="mt-1">Last checked: {formatTimestamp(checkedAt)}</div>
-        </div>
-      </header>
-
+    <section className="space-y-4 pb-16">
+      <SignInModal open={signInOpen} onClose={closeSignIn} />
+      {followError && <p role="alert" className="rounded-md border border-terminal-warning/40 p-3 text-sm text-terminal-warning">{followError}</p>}
       {walletsError && (
         <div role="alert" className="rounded-md border border-terminal-danger/40 bg-terminal-danger/10 p-4 text-sm text-terminal-danger">
           Could not verify the candidate list: {walletsError}. No unverified candidates are shown.
         </div>
       )}
 
-      {excludedCount > 0 && (
-        <p className="text-xs text-terminal-muted">
-          {excludedCount} candidate{excludedCount === 1 ? '' : 's'} excluded because address or profile association could not be confirmed.
-        </p>
+      {!walletsLoading && !walletsError && (
+        <p className="text-xs text-terminal-muted">{wallets.length} of {wallets.length + excludedCount} wallets checked · {rpcSource || 'Solana RPC'} + Subglow · {formatTimestamp(checkedAt)}</p>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="terminal-panel overflow-hidden">
           <div className="space-y-3 border-b border-terminal-border/60 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold text-terminal-text">Public-label candidates</h2>
+              <h2 className="font-semibold text-terminal-text">Wallets</h2>
               <span className="rounded bg-terminal-bg px-2 py-1 text-xs font-mono text-terminal-muted">{wallets.length}</span>
             </div>
+            <div className="flex gap-2" role="group" aria-label="Wallet directory filter">
+              <button type="button" aria-pressed={!followingOnly} onClick={() => setFollowingOnly(false)} className="terminal-button-secondary px-3 py-1.5 text-xs">All wallets</button>
+              <button type="button" aria-pressed={followingOnly} onClick={() => {
+                if (!ownerId) { setSignInOpen(true); return; }
+                setFollowingOnly(true);
+                if (confirmedWatchlist.length && !watchlist.includes(selectedAddress)) setSelectedAddress(confirmedWatchlist[0].address);
+              }} className="terminal-button-secondary px-3 py-1.5 text-xs">Following {ownerId ? `(${followingCount})` : ''}</button>
+            </div>
+            {ownerId && followState?.owner === ownerId && importable.length > 0 && (
+              <button type="button" disabled={savingFollow} onClick={() => void saveFollows(importable.map(({ address }) => address), true)} className="text-left text-xs text-terminal-link hover:underline">Import {importable.length} saved from this browser</button>
+            )}
             <input
               aria-label="Search wallets"
               value={search}
@@ -435,10 +536,25 @@ export default function SmartMoneyTracker() {
               className="w-full rounded-md border border-terminal-border bg-terminal-bg px-3 py-2 text-sm text-terminal-text outline-none focus:border-terminal-success"
             />
           </div>
-          <div className="max-h-[720px] space-y-1 overflow-y-auto p-2">
-            {walletsLoading && <p className="p-3 text-sm text-terminal-muted">Verifying seed candidates…</p>}
+          <div className="max-h-60 space-y-1 overflow-y-auto p-2 xl:max-h-[670px]">
+            {walletsLoading && (
+              <div className="p-3 space-y-3">
+                <OrbLoader state="connecting" size={20} label="Verifying seed candidates…" />
+                <div className="space-y-2">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center gap-3 rounded-md p-2">
+                      <span className="tm-skeleton h-10 w-10 shrink-0 rounded-full" />
+                      <div className="flex-1 space-y-1.5">
+                        <span className="tm-skeleton block h-3.5 w-28 rounded" />
+                        <span className="tm-skeleton block h-2.5 w-20 rounded" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             {!walletsLoading && filteredWallets.length === 0 && (
-              <p className="p-3 text-sm text-terminal-muted">No confirmed candidates match this search.</p>
+              <p className="p-3 text-sm text-terminal-muted">{followingOnly && !query ? 'You are not following any wallets yet.' : 'No confirmed wallets match this search.'}</p>
             )}
             {filteredWallets.map((wallet) => (
               <div
@@ -467,7 +583,8 @@ export default function SmartMoneyTracker() {
                 <button
                   type="button"
                   onClick={() => toggleWatchlist(wallet.address)}
-                  aria-label={`${isWatched(wallet.address) ? 'Remove' : 'Add'} ${wallet.name} ${isWatched(wallet.address) ? 'from' : 'to'} watchlist`}
+                  disabled={status === 'loading' || savingFollow || Boolean(ownerId && followState?.owner !== ownerId)}
+                  aria-label={`${isWatched(wallet.address) ? 'Unfollow' : ownerId ? 'Follow' : 'Sign in to follow'} ${wallet.name}`}
                   aria-pressed={isWatched(wallet.address)}
                   className={`rounded border px-2 py-1 text-xs ${
                     isWatched(wallet.address)
@@ -475,7 +592,7 @@ export default function SmartMoneyTracker() {
                       : 'border-terminal-border text-terminal-muted hover:text-terminal-text'
                   }`}
                 >
-                  {isWatched(wallet.address) ? 'Watching' : '+ Watch'}
+                  {isWatched(wallet.address) ? 'Following' : 'Follow'}
                 </button>
               </div>
             ))}
@@ -504,9 +621,10 @@ export default function SmartMoneyTracker() {
                   <button
                     type="button"
                     onClick={() => toggleWatchlist(selectedWallet.address)}
+                    disabled={status === 'loading' || savingFollow || Boolean(ownerId && followState?.owner !== ownerId)}
                     className="terminal-button-secondary shrink-0 px-3 py-2 text-xs"
                   >
-                    {isWatched(selectedWallet.address) ? 'Remove from watchlist' : 'Add to my watchlist'}
+                    {!ownerId ? 'Sign in to follow' : isWatched(selectedWallet.address) ? 'Unfollow wallet' : 'Follow wallet'}
                   </button>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">
@@ -517,169 +635,87 @@ export default function SmartMoneyTracker() {
                 </div>
               </article>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Analytics period">
-                  {PERIODS.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      aria-pressed={period === item}
-                      onClick={() => setPeriod(item)}
-                      className={`rounded-md border px-3 py-2 text-xs font-semibold ${
-                        period === item
-                          ? 'border-terminal-success bg-terminal-success text-white'
-                          : 'border-terminal-border bg-terminal-panel text-terminal-muted hover:text-terminal-text'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs text-terminal-muted">
-                  Source data last updated: {formatTimestamp(metrics?.lastUpdated)}
-                </p>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <MetricCard
-                  label={`Realized PnL · ${period}`}
-                  value={metricsLoading ? 'Loading…' : formatUsd(selectedMetrics?.realizedPnlUsd)}
-                  detail={selectedMetrics?.realizedPnlSol === null || selectedMetrics?.realizedPnlSol === undefined
-                    ? 'Not reported by Subglow'
-                    : formatSol(selectedMetrics.realizedPnlSol)}
-                />
-                <MetricCard
-                  label={`Trades · ${period}`}
-                  value={metricsLoading
-                    ? 'Loading…'
-                    : selectedMetrics?.trades === null || selectedMetrics?.trades === undefined
-                      ? 'Not reported'
-                      : selectedMetrics.trades.toLocaleString('en-US')}
-                  detail="Source-reported count"
-                />
-                <MetricCard
-                  label="Win rate · 30d leaderboard"
-                  value={metricsLoading
-                    ? 'Loading…'
-                    : metrics?.winRate === null || metrics?.winRate === undefined
-                      ? 'Not reported'
-                      : `${metrics.winRate}%`}
-                  detail={metrics?.wins !== null && metrics?.wins !== undefined &&
-                    metrics.losses !== null && metrics.losses !== undefined
-                    ? `${metrics.wins.toLocaleString()} wins / ${metrics.losses.toLocaleString()} losses`
-                    : 'Subglow leaderboard only'}
-                />
-                <MetricCard
-                  label="Portfolio value · partial"
-                  value={auditLoading ? 'Loading…' : formatUsd(audit?.summary.totalPositionUsd)}
-                  detail="CoinGecko-priced SPL holdings; excludes native SOL and may omit assets beyond the top 60"
-                />
-                <MetricCard label={`Unrealized PnL · ${period}`} value="Not reported" detail="No verified cost basis available" />
-                <MetricCard label={`ROI · ${period}`} value="Not reported" detail="No verified cost basis available" />
-                <MetricCard label={`Trading volume · ${period}`} value="Not reported" detail="No verified source metric available" />
-              </div>
-
-              {(metricsError || auditError) && (
-                <div role="alert" className="rounded-md border border-terminal-warning/40 bg-terminal-warning/10 p-3 text-xs text-terminal-warning">
-                  {metricsError && <p>Source metrics: {metricsError}</p>}
-                  {auditError && <p>Portfolio estimate: {auditError}</p>}
-                </div>
-              )}
-              {audit && (
-                <p className="text-[11px] text-terminal-muted">
-                  Portfolio estimate source: {audit.meta.dataSource}; {audit.summary.enrichedTokens} priced token positions, {audit.summary.unindexedTokens} unpriced positions in the scanned set. This is not a complete wallet balance.
-                </p>
-              )}
-
-              <section className="terminal-panel p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h3 className="font-semibold text-terminal-text">Wallet-owned swaps</h3>
-                    <p className="mt-1 text-xs text-terminal-muted">
-                      Helius transactions are included only when token balance changes or transfers identify this wallet.
-                    </p>
+              <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(235px,1fr)]">
+                <section className="terminal-panel min-w-0 p-4 sm:p-5" aria-labelledby="smart-money-activity">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 id="smart-money-activity" className="font-semibold text-terminal-text">Latest wallet moves</h3>
+                      <p className="mt-1 text-xs text-terminal-muted">Directions and amounts are shown when the source identifies this wallet’s swap.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1" role="group" aria-label="Activity period">
+                      {PERIODS.map((item) => (
+                        <button key={item} type="button" aria-pressed={period === item} onClick={() => setPeriod(item)} className={`rounded px-2 py-1 text-xs ${period === item ? 'bg-terminal-tint text-terminal-accent' : 'text-terminal-muted'}`}>{item}</button>
+                      ))}
+                    </div>
                   </div>
-                  <span className="text-xs text-terminal-muted">
-                    {activityMeta?.historyComplete
-                      ? `History covered · ${period}`
-                      : activityMeta?.hasMore
-                        ? 'History may be truncated'
-                        : activityMeta
-                          ? 'Available history loaded'
-                          : 'Waiting for activity data'}
-                  </span>
-                </div>
-                {activityError && (
-                  <p role="alert" className="mt-3 rounded border border-terminal-warning/40 bg-terminal-warning/10 p-3 text-xs text-terminal-warning">
-                    {activityError}
-                  </p>
-                )}
-                {activityLoading && <p className="mt-4 text-sm text-terminal-muted">Loading verified wallet activity…</p>}
-                {!activityLoading && activities.length === 0 && !activityError && (
-                  <p className="mt-4 text-sm text-terminal-muted">
-                    No wallet-owned swaps were confirmed for this period. This does not imply zero trading activity.
-                  </p>
-                )}
-                {activities.length > 0 && (
-                  <div className="mt-4 divide-y divide-terminal-border/50">
-                    {activities.slice(0, 30).map((activity) => (
-                      <div key={activity.signature} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-terminal-text">Swap</p>
-                          <p className="mt-1 text-xs text-terminal-muted">
-                            {activity.tokenMints.length > 0
-                              ? activity.tokenMints.map((mint) => shortenAddress(mint, 4)).join(' · ')
-                              : 'Token details not decoded'}
-                          </p>
+                  {activityError && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-terminal-warning" role="alert">
+                      {activityError}
+                      <button type="button" className="underline" onClick={() => setActivityVersion((value) => value + 1)}>Retry</button>
+                    </div>
+                  )}
+                  {activityLoading && <div className="mt-4"><PreloaderPanel title="Finding recent swaps" variant="table" rows={3} beam={false} /></div>}
+                  {!activityLoading && !activityError && !activities.length && (
+                    <p className="mt-4 text-sm text-terminal-muted">No wallet-owned swaps were decoded in the transactions scanned.</p>
+                  )}
+                  <ol className="mt-3 max-h-[540px] divide-y divide-terminal-border/60 overflow-y-auto">
+                    {activities.map((activity) => (
+                      <li key={activity.id || activity.signature} className="py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-terminal-text">Swap{activity.source && activity.source !== 'UNKNOWN' ? ` · ${activity.source.replaceAll('_', ' ')}` : ''}</span>
+                          <time className="text-terminal-muted" dateTime={new Date(activity.timestamp * 1000).toISOString()}>{formatTimestamp(activity.timestamp * 1000)}</time>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-terminal-muted">
-                          <time dateTime={new Date(activity.timestamp * 1000).toISOString()}>
-                            {new Date(activity.timestamp * 1000).toLocaleString()}
-                          </time>
-                          <a
-                            href={`https://solscan.io/tx/${activity.signature}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-terminal-success hover:underline"
-                          >
-                            Solscan
-                          </a>
-                        </div>
-                      </div>
+                        {activity.sent.length > 0 || activity.received.length > 0 ? (
+                          <div className="mt-2 grid grid-cols-2 gap-3 text-xs">
+                            <div className="min-w-0"><span className="text-terminal-muted">Sent ↗</span><div className="flex flex-wrap gap-x-2">{activity.sent.length ? activity.sent.map(tokenLink) : 'Unknown'}</div></div>
+                            <div className="min-w-0"><span className="text-terminal-muted">Received ↙</span><div className="flex flex-wrap gap-x-2">{activity.received.length ? activity.received.map(tokenLink) : 'Unknown'}</div></div>
+                          </div>
+                        ) : (
+                          <div className="mt-2 flex flex-wrap gap-x-2 text-xs text-terminal-muted">{activity.tokenMints.map((mint) => tokenLink({ mint, amount: null }))} · Direction unavailable</div>
+                        )}
+                        <a href={`https://solscan.io/tx/${activity.signature}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-terminal-link hover:underline">View transaction ↗</a>
+                      </li>
                     ))}
-                    {activities.length > 30 && (
-                      <p className="pt-3 text-xs text-terminal-muted">
-                        Showing 30 of {activities.length.toLocaleString()} confirmed swaps.
-                      </p>
-                    )}
-                  </div>
-                )}
-                {activityMeta && (
-                  <p className="mt-3 text-[11px] text-terminal-muted">
-                    Source: {activityMeta.source} · Retrieved {formatTimestamp(activityMeta.lastUpdated)} · {activityMeta.rawTransactions.toLocaleString()} source transactions scanned
-                  </p>
-                )}
-              </section>
+                  </ol>
+                  {activityMeta && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-terminal-muted">
+                    {activityMeta.nextCursor && activityMeta.pagesFetched < 10 && <button type="button" className="terminal-button-secondary px-3 py-1.5" disabled={olderLoading} onClick={() => void loadOlder()}>{olderLoading ? 'Loading…' : 'Load older swaps'}</button>}
+                    <span>{activityMeta.rawTransactions} transactions scanned · Checked {formatTimestamp(activityMeta.lastUpdated)} · {activityMeta.source.startsWith('Helius') ? 'Helius' : activityMeta.source}</span>
+                    {activityMeta.hasMore && activityMeta.pagesFetched >= 10 && <span>Scan limit reached.</span>}
+                  </div>}
+                </section>
+                <SmartMoneyPortfolio portfolio={audit} loading={auditLoading} error={auditError} />
+              </div>
+              <details className="terminal-panel p-4 sm:p-5">
+                <summary className="cursor-pointer font-semibold text-terminal-text">Reported performance · {period}</summary>
+                {metricsLoading && <div role="status" className="mt-3"><ShimmeringText text="Loading source metrics…" className="text-sm [--color:rgb(var(--tm-secondary))] [--shimmering-color:var(--bright)]" /></div>}
+                {metricsError && <p role="status" className="mt-3 text-xs text-terminal-warning">{metricsError}</p>}
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <MetricCard label={`Realized PnL · ${period}`} value={formatUsd(selectedMetrics?.realizedPnlUsd)} detail={selectedMetrics?.realizedPnlSol != null ? formatSol(selectedMetrics.realizedPnlSol) : undefined} />
+                  <MetricCard label={`Trades · ${period}`} value={selectedMetrics?.trades?.toLocaleString('en-US') ?? 'Not reported'} />
+                  <MetricCard label="Win rate · 30d leaderboard" value={metrics?.winRate != null ? `${metrics.winRate}%` : 'Not reported'} />
+                </div>
+                <p className="mt-3 text-xs text-terminal-muted">Subglow / Kolscan · {formatTimestamp(metrics?.lastUpdated)}. ROI and unrealized PnL require a reliable cost basis.</p>
+              </details>
 
               <section className="terminal-panel p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="font-semibold text-terminal-text">Shared purchases</h3>
                     <p className="mt-1 text-xs text-terminal-muted">
-                      Compares decoded token outputs owned by wallets on your local watchlist.
+                      Compares decoded token outputs owned by wallets you follow.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={detectOverlaps}
-                    disabled={overlapsLoading || watchlist.length < 2}
-                    className="terminal-button-secondary px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={overlapsLoading || followingCount < 2}
+                    className="terminal-button-secondary px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5"
                   >
-                    {overlapsLoading ? 'Scanning…' : `Compare watchlist (${watchlist.length})`}
+                    {overlapsLoading ? <OrbLoader state="solving" size={20} label="Scanning…" /> : `Compare followed wallets (${followingCount})`}
                   </button>
                 </div>
                 {overlapsError && <p role="alert" className="mt-3 text-xs text-terminal-warning">{overlapsError}</p>}
-                {!overlapsError && watchlist.length < 2 && (
+                {!overlapsError && followingCount < 2 && (
                   <p className="mt-3 text-xs text-terminal-muted">Add at least two wallets to your watchlist to compare activity.</p>
                 )}
                 {overlaps && (

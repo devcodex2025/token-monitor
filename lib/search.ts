@@ -13,6 +13,10 @@ export const pages = {
     'Solana Live Trade Monitor by Mint Address',
     'Enter a Solana token mint to follow buys, sells and liquidity events. Switch between recent transaction history and live monitoring with Helius data.',
   ],
+  '/smart-money': [
+    'Solana Smart Money Wallet Tracker',
+    'Track recent swaps and token holdings for public-label Solana wallets. See what each wallet sent and received, and follow wallets from your account.',
+  ],
   '/early-radar': [
     'Solana Buying Pressure Scanner | Early Radar',
     'Screen Solana pools by buy and sell activity, volume acceleration, price changes and liquidity. See which checks each pool passed and inspect the trades.',

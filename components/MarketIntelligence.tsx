@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { MetricGridSkeleton, OrbLoader } from '@/components/Preloader';
 
 type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'analytics';
 
@@ -102,7 +103,13 @@ export default function MarketIntelligence({ onSelectTab }: MarketIntelligencePr
         </div>
       )}
 
-      <section aria-label="Market analytics summary" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {!discovery && !error ? (
+        <div className="space-y-3">
+          <OrbLoader state="connecting" size={20} label="Scanning Solana analytics sample…" />
+          <MetricGridSkeleton count={4} />
+        </div>
+      ) : (
+      <section aria-label="Market analytics summary" className="grid grid-cols-2 gap-3 md:grid-cols-4 tm-fade-in">
         {[
           ['Pools scanned', meta?.scannedPools],
           ['Liquidity corridor', meta?.corridorPools],
@@ -119,6 +126,7 @@ export default function MarketIntelligence({ onSelectTab }: MarketIntelligencePr
           </div>
         ))}
       </section>
+      )}
 
       <section aria-label="Related application sections" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {cards.map((card) => {

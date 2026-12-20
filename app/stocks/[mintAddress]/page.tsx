@@ -2,6 +2,7 @@
 
 import MarketChart from '@/components/MarketChart';
 import { StockLogo } from '@/components/AssetLogo';
+import { PreloaderPanel } from '@/components/Preloader';
 
 import { useEffect, useState } from 'react';
 import { Fragment } from 'react';
@@ -93,9 +94,12 @@ export default function StockDetailPage({
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           {loading ? (
-            <div className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">
-              Loading verified asset…
-            </div>
+            <PreloaderPanel
+              state="searching"
+              title="Loading verified tokenized asset"
+              subtitle="Fetching Solana mint metrics, active DEX pools, and 30-day price history..."
+              variant="chart"
+            />
           ) : error ? (
             <div role="alert" className="rounded-lg border border-[#713842] bg-[#24151a] p-4 text-sm text-[#f4a6a6]">
               {error}

@@ -1,0 +1,18 @@
+# Token Monitor UI libraries and component map
+
+## Core libraries
+
+- **Existing UI and motion**. [Thinking Orbs](https://www.npmjs.com/package/thinking-orbs) provides status indicators. [Border Beam](https://www.npmjs.com/package/border-beam) highlights active panels. Both are wrapped by [Preloader](components/Preloader.tsx) and share the Green and Orange palette tokens.
+- **Bklit UI**. [Bklit UI](https://bklit.com/docs) is the core library for interactive analytical charts and chart loading treatments. The MIT-licensed pieces used by the app are checked in under [components/bklit](components/bklit) from the public registry. Application screens compose the pieces and keep data loading and validation outside the visualization.
+
+## Bklit component map
+
+| Component | Application surface | Data and loading behavior | Status |
+| --- | --- | --- | --- |
+| [Pie Chart / Pie Slice](https://bklit.com/docs/components/pie-chart) | [Smart Money](app/smart-money/page.tsx) wallet portfolio | Donut shows the largest priced holdings and groups the remainder. The accompanying list retains unpriced holdings and coverage. The chart loads separately from the wallet directory and activity. | Implemented |
+| [Shimmering Text](https://bklit.com/r/shimmering-text.json) | [Shared full-panel preloaders](components/Preloader.tsx), Smart Money, [workspace search](components/WorkspaceSearch.tsx), and the [sign-in dialog](components/SignInModal.tsx) | Shows what is being fetched alongside layout-matched skeletons. Bklit respects reduced motion. | Implemented |
+| [Line Chart](https://bklit.com/docs/components/line-chart) / [Area Chart](https://bklit.com/docs/components/area-chart) | Tokenized stocks and CoinGecko market price histories | Use timestamped price coverage, tooltip, and the chart's `status="loading"` skeleton. Keep the current lightweight quote sparklines for small cards. | Candidate |
+| [Bar Chart](https://bklit.com/docs/components/bar-chart) | Market Events or Token Discovery | Compare counts by label or time bucket once the source coverage and bucket definitions are visible. | Candidate |
+| [Candlestick Chart](https://bklit.com/docs/components/candlestick-chart) | Token and stock pool detail | Use real, ordered OHLCV timestamps from the selected pool. Keep chart gaps for missing candles. | Candidate |
+
+Use the app's existing terminal surface and accent tokens in component wrappers. Keep the underlying numbers, timestamps, and source labels available as text. Install only the registry components a screen uses and preserve the [Bklit license](components/bklit/LICENSE).

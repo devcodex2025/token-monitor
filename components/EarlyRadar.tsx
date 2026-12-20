@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
 import {
   AccumulationRadarResponse,
   AccumulationSignalItem,
@@ -190,21 +191,27 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
             disabled={isLoading}
             className="terminal-button-secondary px-3 py-1.5 text-xs flex items-center gap-1.5"
           >
-            <svg
-              className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
-            {isLoading ? 'Scanning...' : 'Refresh Radar'}
+            {isLoading ? (
+              <OrbLoader state="searching" size={20} label="Scanning..." />
+            ) : (
+              <>
+                <svg
+                  className="h-3.5 w-3.5"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                Refresh Radar
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -253,12 +260,13 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
         )}
 
         {isLoading && !data && (
-          <div className="py-16 text-center space-y-3">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-terminal-success border-t-transparent" />
-            <p className="text-sm text-terminal-muted">
-              Scanning Solana new &amp; trending pools and 12h OHLCV candles...
-            </p>
-          </div>
+          <PreloaderPanel
+            state="searching"
+            title="Scanning Solana new & trending pools"
+            subtitle="Evaluating 12h OHLCV candles, buyer imbalance & liquidity corridor ($15K–$500K)..."
+            variant="cards"
+            rows={3}
+          />
         )}
 
         {!isLoading && data && displayedItems.length === 0 && (

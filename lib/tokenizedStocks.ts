@@ -33,6 +33,7 @@ const discoveryState = globalThis as unknown as {
 };
 
 const DISCOVERY_CACHE_TTL_MS = 5 * 60 * 1000;
+const DISCOVERY_STALE_TTL_MS = 30 * 60 * 1000;
 
 const backedIssuer: StockIssuer = {
   slug: 'backed-finance',
@@ -135,7 +136,7 @@ async function fetchOfficialRegistry(): Promise<{ mints: Map<string, { symbol: s
   // This is the issuer's own product endpoint used by xstocks.fi, not a new market provider.
   try {
     const fetchPage = async (page: number): Promise<IssuerPage> => {
-      const response = await fetch(`https://api.xstocks.fi/api/v1/quotes/products?page=${page}&pageSize=100`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+      const response = await fetch(`https://api.xstocks.fi/api/v1/quotes/products?page=${page}&pageSize=100`, { cache: 'no-store', signal: AbortSignal.timeout(7_000) });
       if (!response.ok) throw new Error(`Issuer product registry returned HTTP ${response.status}`);
       const result = await response.json() as IssuerPage;
       if (result.page?.currentPage !== page || !Array.isArray(result.products)) throw new Error('Issuer product page is invalid');
@@ -160,7 +161,7 @@ async function fetchOfficialRegistry(): Promise<{ mints: Map<string, { symbol: s
     return { mints, total: typeof total === 'number' ? total : null, complete: true };
   } catch {
     // A verified first-page subset is preferable to claiming an incomplete registry is complete.
-    const response = await fetch('https://xstocks.fi/products', { headers: { accept: 'text/html' }, cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+    const response = await fetch('https://xstocks.fi/products', { headers: { accept: 'text/html' }, cache: 'no-store', signal: AbortSignal.timeout(7_000) });
     if (!response.ok) throw new Error(`Official xStocks registry returned HTTP ${response.status}`);
     return { ...parseOfficialSolanaRegistry(await response.text()), complete: false };
   }
@@ -185,7 +186,7 @@ async function confirmRpcAccounts(addresses: string[]): Promise<Set<string>> {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 'stock-discovery', method: 'getMultipleAccounts',
         params: [chunk, { commitment: 'confirmed', encoding: 'base64' }] }),
-      cache: 'no-store', signal: AbortSignal.timeout(20_000),
+      cache: 'no-store', signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) throw new Error(`Solana RPC returned HTTP ${response.status}`);
     const payload = (await response.json()) as { error?: unknown; result?: { value?: Array<{ owner?: string; executable?: boolean; data?: [string, string] } | null> } };
@@ -217,7 +218,23 @@ function mapCategoryToType(category: StockCategory): 'stock' | 'etf' | 'index' |
 
 export async function discoverTokenizedStocks(forceRefresh = false): Promise<DiscoveryResult> {
   const cached = discoveryState.__tokenStockDiscovery;
-  if (!forceRefresh && cached && Date.now() - cached.checkedAt < DISCOVERY_CACHE_TTL_MS) return cached;
+  if (!forceRefresh && cached) {
+    const age = Date.now() - cached.checkedAt;
+    if (age < DISCOVERY_CACHE_TTL_MS) return cached;
+    if (age < DISCOVERY_STALE_TTL_MS) {
+      if (!discoveryState.__tokenStockDiscoveryPending) {
+        const bg = collectTokenizedStocks(false)
+          .catch(() => cached)
+          .finally(() => {
+            if (discoveryState.__tokenStockDiscoveryPending === bg) {
+              delete discoveryState.__tokenStockDiscoveryPending;
+            }
+          });
+        discoveryState.__tokenStockDiscoveryPending = bg;
+      }
+      return cached;
+    }
+  }
   if (discoveryState.__tokenStockDiscoveryPending) return discoveryState.__tokenStockDiscoveryPending;
   const request = collectTokenizedStocks(forceRefresh);
   discoveryState.__tokenStockDiscoveryPending = request;
@@ -248,19 +265,21 @@ async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryR
   }
 
   const mints = Array.from(uniqueCandidates.keys());
-  const confirmedMints = await confirmRpcAccounts(mints);
+  const [confirmedMints, settledMarket] = await Promise.all([
+    confirmRpcAccounts(mints),
+    fetchSolanaTokensMulti(mints, forceRefresh)
+      .then((value) => ({ ok: true as const, value }))
+      .catch(() => ({ ok: false as const })),
+  ]);
   const verifiedCandidates = Array.from(uniqueCandidates.entries()).filter(([mint]) =>
     confirmedMints.has(mint)
   );
 
   let marketResult: Awaited<ReturnType<typeof fetchSolanaTokensMulti>>;
   let marketUnavailable = false;
-  try {
-    marketResult = await fetchSolanaTokensMulti(
-      verifiedCandidates.map(([mint]) => mint),
-      forceRefresh
-    );
-  } catch (error) {
+  if (settledMarket.ok) {
+    marketResult = settledMarket.value;
+  } else {
     marketUnavailable = true;
     marketResult = {
       tokens: [],
@@ -355,7 +374,13 @@ async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryR
     assets.push(asset);
   }
 
-  await upsertStocks(assets);
+  if (process.env.DATABASE_URL) {
+    try {
+      await upsertStocks(assets);
+    } catch (err) {
+      console.warn('Unable to persist tokenized stocks snapshot:', err instanceof Error ? err.message : 'Unknown error');
+    }
+  }
   const coverageLimitations = [
     ...(marketUnavailable ? ['CoinGecko/GeckoTerminal market enrichment failed; prices and market metrics are unavailable.'] : []),
     officialRegistry.complete

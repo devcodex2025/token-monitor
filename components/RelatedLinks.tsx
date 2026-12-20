@@ -1,6 +1,7 @@
 const destinations = {
   home: ['/', 'Token Monitor dashboard'],
   monitor: ['/monitor', 'Track live Solana trades'],
+  smartMoney: ['/smart-money', 'Track Solana smart money wallets'],
   radar: ['/early-radar', 'Scan for buying pressure'],
   markets: ['/analytics', 'Solana market overview'],
   events: ['/analytics/events', 'Explore market events'],
@@ -24,7 +25,8 @@ const topics: Record<string, Key[]> = {
   '/analytics': ['discovery', 'events', 'pools'],
   '/analytics/discovery': ['radar', 'compare', 'mint'],
   '/analytics/events': ['markets', 'radar', 'flow'],
-  '/monitor': ['mint', 'discovery', 'radar'],
+  '/monitor': ['mint', 'discovery', 'smartMoney'],
+  '/smart-money': ['monitor', 'radar', 'discovery'],
   '/early-radar': ['flow', 'pools', 'events'],
   '/compare': ['discovery', 'pools', 'pairs'],
   '/stocks': ['equities', 'pairs', 'issuers'],

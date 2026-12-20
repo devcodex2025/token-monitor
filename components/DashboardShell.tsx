@@ -3,9 +3,10 @@ import HeroIcon from './HeroIcon';
 import RelatedLinks from './RelatedLinks';
 import ThemeSwitcher from './ThemeSwitcher';
 import SiteFooter from './SiteFooter';
+import WorkspaceSearch from './WorkspaceSearch';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { ReactNode, useRef, useState, useEffect } from 'react';
 import SignInModal from '@/components/SignInModal';
 import { signOut, useSession } from 'next-auth/react';
@@ -27,9 +28,14 @@ const icons: Record<string, React.ComponentProps<typeof HeroIcon>['name']> = {
   Issuers: 'Briefcase',
   'Market Analytics': 'PresentationChartLine',
   'Compare Stocks': 'activity',
+  'Price Divergence': 'PresentationChartLine',
+  'After-Hours': 'radar',
+  Adoption: 'UserCircle',
+  'TradFi vs DeFi': 'GlobeAlt',
   'Solana guides': 'DocumentChartBar',
   'Research Reports': 'search',
   'Compare Tokens': 'activity',
+  Reports: 'DocumentChartBar',
   'My Dashboard': 'UserCircle',
   'Demo Portfolios': 'Briefcase',
   Watchlists: 'star',
@@ -44,7 +50,7 @@ const navSections = [
     label: 'WORKSPACE',
     items: [
       ['Home', '/'],
-      ['Smart Money', '/monitor#smart-money'],
+      ['Smart Money', '/smart-money'],
       ['Live Monitor', '/monitor'],
       ['Early Radar', '/early-radar'],
       ['Wallet Radar', '/monitor#wallet-radar'],
@@ -98,6 +104,13 @@ const navSections = [
   },
 ];
 
+const sidebarModes = [
+  { value: 'open', label: 'Expand sidebar', icon: 'M9 4v16' },
+  { value: 'mini', label: 'Minimize sidebar', icon: 'M6.5 4v16' },
+  { value: 'closed', label: 'Hide sidebar', icon: 'M8 12h8' },
+] as const;
+type SidebarMode = (typeof sidebarModes)[number]['value'];
+
 export default function DashboardShell({ children, title }: { children: ReactNode; title?: string }) {
   const pathname = usePathname();
   const [hash, setHash] = useState('');
@@ -108,111 +121,113 @@ export default function DashboardShell({ children, title }: { children: ReactNod
     return () => window.removeEventListener('hashchange', sync);
   }, [pathname]);
   const { data: session, status } = useSession();
-  const router = useRouter();
-  const [search, setSearch] = useState('');
   const [signInOpen, setSignInOpen] = useState(false);
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileReady, setMobileReady] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('open');
   const drawer = useRef<HTMLDialogElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     try {
-      setCollapsed(localStorage.getItem('tm-sidebar') === 'closed');
+      const saved = localStorage.getItem('tm-sidebar');
+      if (saved === 'mini' || saved === 'closed') setSidebarMode(saved);
     } catch {}
     const desktop = window.matchMedia('(min-width: 1024px)');
     const closeDrawer = () => drawer.current?.close();
     desktop.addEventListener('change', closeDrawer);
     return () => desktop.removeEventListener('change', closeDrawer);
   }, []);
-  function toggleSidebar() {
+  function changeSidebarMode(mode: SidebarMode) {
     try {
-      localStorage.setItem('tm-sidebar', collapsed ? 'open' : 'closed');
+      localStorage.setItem('tm-sidebar', mode);
     } catch {}
-    if (!collapsed) toggle.current?.focus();
-    setCollapsed(!collapsed);
+    setSidebarMode(mode);
   }
 
-  const navigation = (mobile: boolean) => (
-    <>
-      <div className="flex shrink-0 items-center justify-between border-b border-terminal-border pr-3">
-        <Link
-          href="/"
-          onClick={() => drawer.current?.close()}
-          className="flex h-[68px] items-center gap-2 pl-4"
-        >
-          <span className="tm-brand-icon" aria-hidden="true" />
-          <span className="text-[17px] font-bold text-white">
-            Token <span className="text-terminal-accent">Monitor</span>
-          </span>
-        </Link>
-
-        <button
-          className="nav-toggle"
-          aria-label="Close navigation"
-          onClick={() => (mobile ? drawer.current?.close() : toggleSidebar())}
-        >
-          <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path d={mobile ? 'M6 6l12 12M6 18L18 6' : 'M15 5l-7 7 7 7'} />
-          </svg>
-        </button>
-      </div>
-      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
-        {navSections.map((section) => (
-          <div key={section.label} className="mb-5">
-            <div className="mb-1.5 px-2 text-[9px] font-bold tracking-[0.16em] text-terminal-muted">
-              {section.label}
-            </div>
-            {section.items.map(([label, href]) => {
-              const active = href === (pathname === '/monitor' ? pathname + hash : pathname);
-              return (
-                <Link
-                  prefetch={false}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => {
-                    if (mobile) drawer.current?.close();
-                    setHash(href.includes('#') ? '#' + href.split('#')[1] : '');
-                  }}
-                  key={label}
-                  href={href}
-                  className={`mb-0.5 flex h-8 items-center rounded-md px-2.5 text-[12px] transition ${
-                    active
-                      ? 'bg-terminal-selected text-terminal-link'
-                      : 'text-terminal-secondary hover:bg-terminal-hover hover:text-white'
-                  }`}
-                >
-                  <HeroIcon name={icons[label] ?? 'DocumentChartBar'} />
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-
-      <div className="border-t border-terminal-border p-3">
-        <div className="rounded-lg border border-terminal-line bg-terminal-input p-3">
-          <div className="text-xs font-semibold text-white">Personal workspace</div>
-          <div className="mt-1 text-[10px] leading-4 text-terminal-muted">
-            Public analytics require no account.
-          </div>
+  const activeHref = pathname === '/monitor' && hash === '#wallet-radar' ? pathname + hash : pathname;
+  const navigation = (mobile: boolean) => {
+    const mini = !mobile && sidebarMode === 'mini';
+    const tabIndex = !mobile && sidebarMode === 'closed' ? -1 : undefined;
+    return (
+      <>
+        <div className="tm-nav-top">
           <Link
-            href="/watchlist"
+            href="/"
+            aria-label="Token Monitor home"
+            tabIndex={tabIndex}
+            title={mini ? 'Token Monitor home' : undefined}
             onClick={() => drawer.current?.close()}
-            className="mt-3 block rounded-md bg-terminal-button px-3 py-2 text-center text-xs font-semibold text-white"
+            className="tm-nav-brand"
           >
-            Open Watchlists
+            <span className="tm-brand-icon" aria-hidden="true" />
+            <span className="tm-nav-label text-[17px] font-bold text-white">
+              Token <span className="text-terminal-accent">Monitor</span>
+            </span>
           </Link>
+
+          {mobile && (
+            <button type="button" className="nav-toggle grid" aria-label="Close navigation" onClick={() => drawer.current?.close()}>
+              <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M6 18L18 6" />
+              </svg>
+            </button>
+          )}
         </div>
-      </div>
-    </>
-  );
+        <nav aria-label="Main navigation" className="tm-nav-list">
+          {navSections.map((section) => (
+            <div key={section.label} className="tm-nav-section" role="group" aria-label={section.label}>
+              <div className="tm-nav-section-title" aria-hidden="true">
+                {section.label}
+              </div>
+              {section.items.map(([label, href]) => {
+                const active = href === activeHref;
+                return (
+                  <Link
+                    prefetch={false}
+                    aria-current={active ? 'page' : undefined}
+                    tabIndex={tabIndex}
+                    title={mini ? label : undefined}
+                    onClick={() => {
+                      if (mobile) drawer.current?.close();
+                      setHash(href.includes('#') ? '#' + href.split('#')[1] : '');
+                    }}
+                    key={label}
+                    href={href}
+                    className="tm-nav-link"
+                  >
+                    <HeroIcon name={icons[label] ?? 'DocumentChartBar'} />
+                    <span className="tm-nav-label">{label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="tm-nav-workspace border-t border-terminal-border p-3">
+          <div className="rounded-lg border border-terminal-line bg-terminal-input p-3">
+            <div className="text-xs font-semibold text-white">Personal workspace</div>
+            <div className="mt-1 text-[10px] leading-4 text-terminal-muted">
+              Public analytics require no account.
+            </div>
+            <Link
+              href="/watchlist"
+              tabIndex={tabIndex}
+              onClick={() => drawer.current?.close()}
+              className="mt-3 block rounded-md bg-terminal-button px-3 py-2 text-center text-xs font-semibold text-white"
+            >
+              Open Watchlists
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  };
 
   return (
-    <div className="tm-shell min-h-screen bg-terminal-bg text-[#e5eaf3]" data-collapsed={collapsed}>
+    <div className="tm-shell min-h-screen bg-terminal-bg text-[#e5eaf3]" data-sidebar={sidebarMode}>
       <aside
         id="desktop-nav"
-        className="tm-nav fixed inset-y-0 left-0 z-40 hidden border-r border-terminal-border bg-terminal-side lg:flex lg:flex-col"
+        aria-hidden={sidebarMode === 'closed' ? true : undefined}
+        className="tm-nav fixed z-40 hidden lg:flex lg:flex-col"
       >
         {navigation(false)}
       </aside>
@@ -226,33 +241,40 @@ export default function DashboardShell({ children, title }: { children: ReactNod
         className="tm-nav"
         aria-label="Navigation"
       >
-        {mobileReady && navigation(true)}
+        {navigation(true)}
       </dialog>
       <div className="tm-content">
         <header className="sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-terminal-border bg-terminal-side/95 px-4 backdrop-blur md:px-6">
           <div className="flex">
             <button
-              className="nav-toggle lg:hidden"
+              type="button"
+              className="nav-toggle grid lg:hidden"
               aria-label="Open navigation"
               aria-haspopup="dialog"
               aria-controls="mobile-nav"
-              onClick={() => {
-                setMobileReady(true);
-                drawer.current?.showModal();
-              }}
+              onClick={() => drawer.current?.showModal()}
             >
               <MenuIcon />
             </button>
-            <button
-              ref={toggle}
-              className="nav-toggle hidden lg:grid"
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? 'Open navigation' : 'Collapse navigation'}
-              aria-controls="desktop-nav"
-              onClick={toggleSidebar}
-            >
-              <MenuIcon />
-            </button>
+            <div className="tm-nav-modes hidden lg:flex" role="group" aria-label="Sidebar layout">
+              {sidebarModes.map(({ value, label, icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="nav-toggle"
+                  aria-pressed={sidebarMode === value}
+                  aria-label={label}
+                  aria-controls="desktop-nav"
+                  title={label}
+                  onClick={() => changeSidebarMode(value)}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <path d={icon} />
+                  </svg>
+                </button>
+              ))}
+            </div>
           </div>
           <Link
             href="/"
@@ -262,26 +284,7 @@ export default function DashboardShell({ children, title }: { children: ReactNod
             <span className="tm-brand-icon" aria-hidden="true" />
             <span className="text-sm font-bold hidden min-[470px]:inline">Token Monitor</span>
           </Link>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const value = search.trim();
-              if (!value) return;
-              if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)) {
-                router.push(`/tokens/${value}`);
-              } else {
-                router.push(`/analytics/discovery?q=${encodeURIComponent(value)}`);
-              }
-            }}
-            className="mx-auto hidden min-w-0 flex-1 max-w-xl md:block"
-          >
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search tokens, stocks, ETFs, wallets..."
-              className="h-9 w-full rounded-md border border-terminal-line bg-terminal-input px-3 text-xs text-white placeholder:text-[#69778b] focus:border-terminal-outline focus:outline-none"
-            />
-          </form>
+          <WorkspaceSearch />
           {title && <div className="hidden text-sm font-semibold text-[#cbd5e5] xl:block">{title}</div>}
           <ThemeSwitcher />
           {status === 'authenticated' ? (

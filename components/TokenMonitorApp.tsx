@@ -12,7 +12,8 @@ import StatusBar from '@/components/StatusBar';
 import EarlyRadar from '@/components/EarlyRadar';
 import WalletRadar from '@/components/WalletRadar';
 import MarketIntelligence from '@/components/MarketIntelligence';
-import SmartMoneyTracker from '@/components/SmartMoneyTracker';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 import { RateLimitInfo, Transaction, TokenMonitorConfig } from '@/types';
 import {
@@ -32,13 +33,14 @@ interface TokenInfo {
   fetchedAt?: number | null;
 }
 
-type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'smart-money' | 'analytics';
+type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'analytics';
 
 interface TokenMonitorAppProps {
   initialTab?: ApplicationTab;
 }
 
 export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorAppProps) {
+  const pathname = usePathname();
   const { publicKey, connected, disconnect, wallet } = useWallet();
   const { setVisible: setWalletModalVisible } = useWalletModal();
 
@@ -54,6 +56,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   const [isDemoWalletMode, setIsDemoWalletMode] = useState(false);
   const [pendingWalletTabSwitch, setPendingWalletTabSwitch] = useState(false);
   const [auditTokenAddress, setAuditTokenAddress] = useState<string | null>(null);
+  const [auditWalletAddress, setAuditWalletAddress] = useState<string | null>(null);
 
 
   const [config, setConfig] = useState<TokenMonitorConfig>({
@@ -674,9 +677,14 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   useEffect(() => {
     const syncTabFromHash = () => {
       const tab = window.location.hash.slice(1);
+      const walletAddress = new URLSearchParams(window.location.search).get('wallet');
+      if (tab === 'wallet-radar' && walletAddress && validateSolanaAddress(walletAddress)) {
+        setAuditWalletAddress(walletAddress);
+        setIsDemoWalletMode(false);
+      }
       if (!tab) showTab(initialTab);
-      else if (tab === 'early-radar' || tab === 'wallet-radar' || tab === 'live' ||
-               tab === 'analytics' || tab === 'smart-money') showTab(tab);
+      else if (tab === 'smart-money') window.location.replace('/smart-money' + window.location.search);
+      else if (tab === 'early-radar' || tab === 'wallet-radar' || tab === 'live' || tab === 'analytics') showTab(tab);
     };
     syncTabFromHash();
     window.addEventListener('hashchange', syncTabFromHash);
@@ -759,7 +767,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           <div className="max-w-2xl">
             <h1 className="text-3xl font-semibold tracking-tight">{{
               analytics: 'Solana market analytics', live: 'Solana trade monitor',
-              'early-radar': 'Early Radar · Solana buying pressure', 'smart-money': 'Smart Money tracker',
+              'early-radar': 'Early Radar · Solana buying pressure',
               'wallet-radar': 'Solana wallet and token radar',
             }[activeTab]}</h1>
             {activeTab === 'early-radar' && <p className="mt-2 text-sm text-terminal-secondary">
@@ -918,22 +926,15 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               <span className="h-2 w-2 rounded-full bg-emerald-300" />
             )}
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'smart-money'}
-            onClick={() => setActiveTab('smart-money')}
-            className={`px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 ${
-              activeTab === 'smart-money'
-                ? 'bg-terminal-success text-white shadow-md shadow-terminal-success/20'
-                : 'bg-terminal-panel text-terminal-muted border border-terminal-border hover:text-white'
-            }`}
+          <Link
+            href="/smart-money"
+            className="flex items-center gap-2 rounded-md border border-terminal-border bg-terminal-panel px-4 py-2 text-sm font-semibold text-terminal-muted hover:text-white"
           >
             <span>Smart Money</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/25 font-mono">
               KOL Wallets
             </span>
-          </button>
+          </Link>
           <button
             type="button"
             role="tab"
@@ -950,29 +951,24 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         </div>
 
         {activeTab === 'early-radar' ? (
-          <div className="pb-24">
-            <EarlyRadar
-              onSelectToken={handleSelectTokenFromRadar}
-              onAuditToken={handleAuditTokenFromRadar}
-            />
-          </div>
+          <EarlyRadar
+            onSelectToken={handleSelectTokenFromRadar}
+            onAuditToken={handleAuditTokenFromRadar}
+          />
         ) : activeTab === 'wallet-radar' ? (
-          <div className="pb-24">
-            <WalletRadar
-              connectedAddress={publicKey ? publicKey.toBase58() : null}
-              walletName={wallet?.adapter?.name || null}
-              isDemoMode={isDemoWalletMode}
-              initialTokenAddress={auditTokenAddress}
-              onConnectWallet={handleConnectWalletClick}
-              onDisconnectWallet={handleDisconnectWallet}
-              onActivateDemo={handleActivateDemoWallet}
-              onSelectToken={handleSelectTokenFromRadar}
-            />
-          </div>
+          <WalletRadar
+            connectedAddress={publicKey ? publicKey.toBase58() : null}
+            walletName={wallet?.adapter?.name || null}
+            isDemoMode={isDemoWalletMode}
+            initialTokenAddress={auditTokenAddress}
+            initialWalletAddress={auditWalletAddress}
+            onConnectWallet={handleConnectWalletClick}
+            onDisconnectWallet={handleDisconnectWallet}
+            onActivateDemo={handleActivateDemoWallet}
+            onSelectToken={handleSelectTokenFromRadar}
+          />
         ) : activeTab === 'analytics' ? (
           <MarketIntelligence onSelectTab={setActiveTab} />
-        ) : activeTab === 'smart-money' ? (
-          <SmartMoneyTracker />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Control Panel */}
@@ -1137,7 +1133,18 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           </div>
 
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6 pb-24">
+          <div className="lg:col-span-2 space-y-6">
+            {pathname === '/monitor' && (
+              <StatusBar
+                isMonitoring={isMonitoring}
+                connectionStatus={connectionStatus}
+                tokenAddress={config.tokenAddress}
+                stats={stats}
+                rateLimit={rateLimit}
+                lastUpdatedAt={lastUpdatedAt}
+                mode={config.mode}
+              />
+            )}
             {connectionStatus === 'polling' && (
               <p role="status" className="terminal-panel p-3 text-sm text-terminal-warning">
                 Subscription unavailable. Checking the latest 100 Helius transactions every 10 seconds.
@@ -1161,21 +1168,6 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           </div>
         </div>
         )}
-
-        {/* Fixed Status Bar */}
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-terminal-bg border-t border-terminal-border shadow-lg shadow-black/50">
-          <div className="max-w-6xl mx-auto">
-            <StatusBar
-              isMonitoring={isMonitoring}
-              tokenAddress={config.tokenAddress}
-              stats={stats}
-              rateLimit={rateLimit}
-              lastUpdatedAt={lastUpdatedAt}
-              mode={connectionStatus === 'polling' ? 'polling' : config.mode}
-            />
-          </div>
-        </div>
-
 
       </div>
 

@@ -43,7 +43,8 @@ export async function GET(
       simulatedPositionUsd: 0,
       bypassCache: refresh,
     });
-    const pools = await fetchSolanaTokenPools(mint, refresh).catch(() => null);
+    // runSingleTokenAudit already populated the pool cache when refresh=true; avoid a duplicate network call.
+    const pools = await fetchSolanaTokenPools(mint, false).catch(() => null);
     const token = audit.tokens[0];
     const primaryPoolAddress = token?.pools[0]?.poolAddress || null;
 

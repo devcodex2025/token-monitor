@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
       heliusApiKey,
       bypassCache,
       offset,
+      includePoolDetails: body?.summaryOnly !== true,
     });
 
     return NextResponse.json(result);

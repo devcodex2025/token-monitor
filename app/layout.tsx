@@ -6,6 +6,7 @@ import './commerce.css';
 import './orange.css';
 import SolanaWalletProvider from '@/components/SolanaWalletProvider';
 import AuthProvider from '@/components/AuthProvider';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body id="top" className={inter.className}>
+        {measurementId && process.env.VERCEL_ENV !== 'preview' && <GoogleAnalytics measurementId={measurementId} />}
         <AuthProvider>
           <SolanaWalletProvider>{children}</SolanaWalletProvider>
         </AuthProvider>

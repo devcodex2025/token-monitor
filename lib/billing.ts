@@ -61,7 +61,7 @@ export async function checkout(
   const config = billingConfig();
   if (!config.enabled || quotedPrice !== planPrice(plan, period))
     throw new CheckoutError('Checkout unavailable or price changed. Reload plans.');
-  if ((await membership(userId)).until) throw new CheckoutError('You already have a paid plan.');
+  if ((await membership(userId)).plan !== 'free') throw new CheckoutError('You already have an active plan.');
   const payer = new PublicKey(wallet);
   const recipient = new PublicKey(config.recipient);
   if (!PublicKey.isOnCurve(payer) || payer.equals(recipient))
@@ -163,14 +163,28 @@ export async function verifyPayment(userId: string, reference: string, signature
   if (tx.meta?.err) return { failed: true };
   if (tx.transaction.signatures[0] !== signature || !matchesPayment(order, tx))
     throw new CheckoutError('Payment could not be matched. Check the transaction before retrying.');
-  return postgres.transaction(async () => {
-    const start = (await membership(userId)).until ?? Date.now();
-    await postgres
-      .prepare(
-        `UPDATE token_monitor.tmr_orders SET signature=?,valid_until=?
-      WHERE user_id=? AND reference=? AND signature IS NULL`,
-      )
-      .run(signature, planExpiry(start, order.billing_period), userId, reference);
-    return membership(userId);
-  });
+  try {
+    return await postgres.transaction(async () => {
+      const now = Date.now();
+      const latest = await postgres.prepare(
+        'SELECT max(valid_until) AS "until" FROM token_monitor.tmr_orders WHERE user_id = ? AND signature IS NOT NULL AND valid_until > ?',
+      ).get(userId, now) as { until: number | null };
+      const update = await postgres.prepare(`
+        UPDATE token_monitor.tmr_orders SET signature=?,valid_until=?
+        WHERE user_id=? AND reference=? AND signature IS NULL
+      `).run(signature, planExpiry(latest.until ?? now, order.billing_period), userId, reference);
+      if (!update.changes) {
+        const saved = await postgres.prepare(
+          'SELECT signature FROM token_monitor.tmr_orders WHERE user_id=? AND reference=?',
+        ).get(userId, reference) as Pick<Order, 'signature'> | undefined;
+        if (saved?.signature !== signature) throw new CheckoutError('Already paid.');
+      }
+      return membership(userId);
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
+      throw new CheckoutError('This payment is already associated with an order.');
+    }
+    throw error;
+  }
 }

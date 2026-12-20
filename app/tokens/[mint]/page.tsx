@@ -1,6 +1,7 @@
 'use client';
 
 import AssetLogo from '@/components/AssetLogo';
+import { PreloaderPanel } from '@/components/Preloader';
 import { formatUsd } from '@/lib/tokenDisplay';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -199,9 +200,12 @@ export default function TokenDetailPage({
         )}
 
         {loading && (
-          <div className="terminal-panel py-16 text-center text-sm text-terminal-muted">
-            Loading verified token and pool metrics...
-          </div>
+          <PreloaderPanel
+            state="searching"
+            title="Loading verified token & pool metrics"
+            subtitle="Inspecting primary DEX pools, 24h net buyer flow, and OHLCV candles..."
+            variant="chart"
+          />
         )}
 
         {!loading && token && (

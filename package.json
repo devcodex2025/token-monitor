@@ -1,7 +1,10 @@
 {
   "name": "pump-fun-token-monitor",
   "version": "1.0.0",
-  "description": "Pump.fun Token Transaction Monitor",
+  "description": "Solana market analytics, token discovery, and smart money wallet tracking with CoinGecko and Helius",
+  "homepage": "https://token-monitor-2.vercel.app/",
+  "repository": { "type": "git", "url": "git+https://github.com/devcodex2025/token-monitor.git" },
+  "keywords": ["solana", "onchain-analytics", "wallet-tracker", "smart-money", "coingecko", "helius", "tokenized-stocks"],
   "type": "module",
   "scripts": {
     "dev": "next dev",
@@ -16,6 +19,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "@solana/spl-token": "^0.4.14",
     "@solana/wallet-adapter-base": "^0.9.28",
     "@solana/wallet-adapter-react": "^0.15.40",
@@ -24,21 +28,28 @@
     "@solana/web3.js": "^1.87.6",
     "axios": "^1.6.2",
     "better-sqlite3": "^13.2.0",
+    "border-beam": "^1.4.1",
     "bs58": "^5.0.0",
+    "clsx": "^2.1.1",
+    "d3-shape": "^3.2.1",
     "date-fns": "^2.30.0",
     "dotenv": "^16.3.1",
+    "motion": "^15.0.3",
     "next": "^14.0.4",
     "next-auth": "^4.24.11",
     "pg": "8.23.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "sharp": "^0.34.5",
+    "tailwind-merge": "^2.6.2",
+    "thinking-orbs": "^0.3.2",
     "tweetnacl": "^1.0.3",
     "ws": "^8.16.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@types/bs58": "^4.0.4",
+    "@types/d3-shape": "^3.2.0",
     "@types/node": "^20.10.5",
     "@types/pg": "8.23.1",
     "@types/react": "^18.2.45",

@@ -141,11 +141,94 @@
   );
   font-size: 13px;
 }
+.tm-footer-landscape {
+  --tm-footer-coin-lift: clamp(12px, 2vw, 28px);
+  --tm-footer-coin-turn: 1turn;
+  --tm-footer-wave-travel: 22px;
+  position: relative;
+  isolation: isolate;
+}
 .tm-hills {
+  position: relative;
   display: block;
   width: 100%;
   height: clamp(85px, 13vw, 180px);
   color: var(--fire);
+}
+.tm-footer-coin {
+  position: absolute;
+  top: 44%;
+  left: 71.3%;
+  width: clamp(44px, 7vw, 92px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  perspective: 320px;
+}
+.tm-footer-coin-motion {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: tm-footer-coin-toss 3.8s infinite paused;
+}
+.tm-footer-coin-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--fire), white 28%);
+  border-radius: 50%;
+  background: conic-gradient(from 35deg, var(--fire), var(--lit) 24%, #f5f2d9 46%, var(--fire) 59%, var(--lit) 81%, var(--fire));
+  box-shadow: inset 0 0 0 4px var(--lit), inset 0 0 0 6px color-mix(in srgb, var(--fire), black 42%), 0 3px 0 color-mix(in srgb, var(--lit), black 60%);
+  color: color-mix(in srgb, var(--lit), black 80%);
+  font-weight: 800;
+  font-size: clamp(9px, 1.35vw, 17px);
+  letter-spacing: .06em;
+  backface-visibility: hidden;
+}
+.tm-footer-coin-back {transform: rotateY(.5turn)}
+.tm-footer-coin-back .tm-symbol {width: 48%; background: currentColor}
+.tm-footer-wave-motion {animation: tm-footer-wave-drift 6.4s ease-in-out infinite paused}
+
+.tm-footer-landscape[data-playing=true] :is(.tm-footer-coin-motion, .tm-footer-wave-motion) {
+  animation-play-state: running;
+}
+.tm-footer-motion-button {
+  position: absolute;
+  top: 4px;
+  left: clamp(16px, 4vw, 56px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--fire), transparent 60%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foot), transparent 8%);
+  color: var(--fire);
+  font-size: 12px;
+  font-weight: 650;
+}
+.tm-footer-motion-button:hover {background: color-mix(in srgb, var(--fire) 11%, var(--foot))}
+.tm-footer-motion-button:focus-visible {outline: 2px solid var(--fire); outline-offset: 2px}
+.tm-footer-motion-icon {
+  width: 9px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.tm-footer-landscape[data-playing=true] .tm-footer-motion-icon {clip-path: inset(1px 0)}
+
+@keyframes tm-footer-wave-drift {
+  0%, 100% {transform: translate(0, 0)}
+  50% {transform: translate(var(--tm-footer-wave-travel), -6px)}
+}
+@keyframes tm-footer-coin-toss {
+  0% {transform: translateY(0) rotateY(0); animation-timing-function: ease-out}
+  24% {transform: translateY(calc(-1 * var(--tm-footer-coin-lift))) rotateY(calc(var(--tm-footer-coin-turn) / 2)); animation-timing-function: ease-in}
+  48%, 100% {transform: translateY(0) rotateY(var(--tm-footer-coin-turn))}
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-footer-landscape {--tm-footer-coin-lift: 6px; --tm-footer-coin-turn: 0turn; --tm-footer-wave-travel: 5px}
 }
 .tm-footbody {
   background: var(--foot);

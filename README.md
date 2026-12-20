@@ -1,19 +1,25 @@
 # Token Monitor ([$TMR](https://bags.fm/AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS))
 
-Research Solana tokens and tokenized stocks from one dashboard. Find new and trending pools, check liquidity and buyer activity, and inspect how a token trades before deciding which pools to follow.
+Token Monitor is a Solana market analytics and smart money wallet tracker. Research new and trending DEX pools, check wallet swaps and holdings, and explore tokenized stocks with CoinGecko and Helius data.
 
 [![Long Tail 2026 participant](https://img.shields.io/badge/Long%20Tail%202026-Participant-8B5CF6?style=flat-square)](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
 [![Powered by CoinGecko API](https://img.shields.io/badge/Powered%20by-CoinGecko%20API-4B8E17?style=flat-square)](https://www.coingecko.com/en/api)
 [![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF?style=flat-square&logo=solana&logoColor=white)](https://solana.com/)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Helius](https://img.shields.io/badge/Transactions-Helius-FF6B00?style=flat-square)](https://www.helius.dev/)
+[![Vercel](https://img.shields.io/badge/Hosted%20on-Vercel-black?style=flat-square&logo=vercel)](https://token-monitor-2.vercel.app/)
+[![GitHub stars](https://img.shields.io/github/stars/devcodex2025/token-monitor?style=flat-square&logo=github)](https://github.com/devcodex2025/token-monitor/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/devcodex2025/token-monitor?style=flat-square&logo=github)](https://github.com/devcodex2025/token-monitor/forks)
 
-[Open the live app](https://token-monitor-2.vercel.app/) · [Quick start](#quick-start) · [Long Tail hackathon track](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
+[Open the live app](https://token-monitor-2.vercel.app/) · [Quick start](#quick-start) · [Design and component map](design.me) · [Long Tail hackathon track](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
 
 ## Green and Orange themes
 
 Use the switch in the top bar to move between two color palettes. The page crossfades as the thumb slides past a nearly black strip. The app remembers the selected palette between visits and respects your browser's reduced-motion preference.
+
+Use **Start animation** in the footer to set the waves in motion and toss the $TMR coin. **Stop animation** pauses both. Motion is paused by default.
 
 | Green | Orange |
 | --- | --- |
@@ -31,8 +37,15 @@ Use the switch in the top bar to move between two color palettes. The page cross
 | Early Radar | Inspect pools for buy pressure, volume acceleration, price drift, and liquidity. Scores are heuristics calculated from sampled pools. |
 | Token Intelligence | Open a token by mint, inspect pool OHLCV and liquidity, or compare tokens side by side. |
 | Live Monitor and Wallet Radar | Follow a token's transactions, inspect Solana wallet balances, and view supported wallet activity. |
+| Solana Smart Money | See recent swap directions and wallet holdings. Sign in to save followed wallets to your account. [Methodology](docs/guides/SMART_MONEY.md) |
 | Tokenized Stocks | Explore prices and trading volume for verified xStocks on Solana. |
 | Watchlist, alerts, and portfolios | Follow assets, set in-app price alerts, and simulate orders with paper portfolios. |
+
+Wallet Radar offers a built-in demo wallet and accepts Solana mints for read-only research. Live Monitor also has a separate terminal interface via `npm run cli`.
+
+## App walkthrough
+
+[Watch the original Token Monitor walkthrough](https://github.com/user-attachments/assets/bd51ed6c-223d-44bd-9038-f9a1b818582a) · [See the earlier dashboard](public/Token_Monitor_preview.png)
 
 ## Long Tail 2026 hackathon
 
@@ -72,6 +85,7 @@ In PowerShell, use `Copy-Item .env.local.example .env.local` for the last comman
 | `SOLANA_RPC_URL` | Optional custom RPC endpoint for server-side Solana queries. |
 | `DATABASE_URL` | PostgreSQL for persistent accounts, favorites, alerts, and paper portfolios. |
 | `NEXTAUTH_URL` and `NEXTAUTH_SECRET` | Wallet sign-in and sessions. For local development use `http://localhost:3000` and a generated secret. |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional GA4 page views for public routes. [Google Analytics setup](docs/guides/GOOGLE_ANALYTICS.md) |
 
 On Linux, run `bash scripts/local-postgres.sh start` and copy the printed `DATABASE_URL` into `.env.local`. For an existing PostgreSQL installation or another OS, follow the [database and migration guide](docs/guides/POSTGRES.md). Google sign-in is optional. [Google OAuth setup](docs/guides/GOOGLE_OAUTH.md)
 
@@ -85,11 +99,43 @@ Open [localhost:3000](http://localhost:3000/). Store provider keys and database 
 
 - `/` shows crypto and tokenized stock markets. `/monitor` opens Live Monitor and wallet tools. If Helius subscriptions are unavailable, Auto refresh polls the latest 100 raw transactions every 10 seconds after each response. Busy periods can have gaps.
 - `/analytics`, `/analytics/discovery`, `/analytics/events`, and `/early-radar` cover market research and pool signals. `/tokens/:mint` and `/compare` support token-level research.
+- `/smart-money` shows recent swaps and portfolio holdings for public-label Solana wallets. Public research is available to guests. Following and unfollowing require an account.
 - `/stocks` covers verified xStocks market data. If issuer pagination fails, the app labels the first-page subset. Traditional equity reference prices are unavailable.
 - `/watchlist`, `/account`, `/alerts`, and `/portfolios` cover personal features. Alert delivery is in-app and background checks depend on a running server. Paper portfolios simulate trades with virtual funds.
 - `/api/v1/tokens/:mint/coverage` returns the timestamps and coverage of observed price samples.
+- `/share/token/:mint` provides a share page with a social preview and links to JSON and CSV exports. `/embed/discovery` and `/embed/token/:mint` serve iframe widgets.
+- `/api/v1/analytics/discovery`, `/api/v1/analytics/events`, and `/api/v1/tokens/:mint` provide versioned read-only access. Older discovery and token intelligence handlers are listed in the route inventory.
+- `/analytics/stocks/divergence` and `/analytics/stocks/after-hours` explain the methodology and display reference-feed availability.
 
 [Route inventory](docs/ROUTES.md) · [Public API guide](docs/guides/PUBLIC_API.md) · [Implementation status](IMPLEMENTATION_STATUS.md) · [Feature registry](docs/FEATURES_AND_CHANGELOG.md) · [UI/UX specification](docs/UI_UX_SPECIFICATION.md)
+
+### Analytics CLI
+
+Print current Solana pool candidates as JSON using the same discovery logic as the web app.
+
+```bash
+npm run analytics -- discovery --json
+npm run analytics -- discovery --json --min-liquidity 25000 --max-liquidity 300000
+```
+
+See the [public API guide](docs/guides/PUBLIC_API.md#embeddable-widgets) for an iframe example and the coverage fields to publish with snapshots.
+
+## Architecture
+
+| Layer | Stack and responsibilities |
+| --- | --- |
+| Web dashboard | Next.js App Router, TypeScript, Tailwind CSS, and Bklit for selected charts and loading states |
+| Live transaction monitor | Helius WebSocket feeds server-sent events to the browser. Helius Enhanced Transactions supplies historical pages and the polling fallback. |
+| Research APIs | Server-side CoinGecko, GeckoTerminal, and Solana RPC requests with caching and explicit provider coverage |
+| Accounts | NextAuth and PostgreSQL store follows, watchlists, price alerts, and paper portfolios. Public research is available to guests. |
+
+The transaction parser uses the observed quote asset when it can identify SOL, wrapped SOL, USDC, or USDT. Live Monitor displays the quote denomination alongside the amount. [Provider and coverage details](IMPLEMENTATION_STATUS.md)
+
+## Community and contributions
+
+[Explore $TMR on Bags](https://bags.fm/AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS) · [Report a bug or suggest an improvement](https://github.com/devcodex2025/token-monitor/issues)
+
+For data issues, include the affected route, public mint or transaction signature, visible provider, and approximate UTC time. For UI issues, include the selected palette and viewport size.
 
 ## Checks
 

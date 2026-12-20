@@ -7,6 +7,7 @@ import {
   type PortfolioType,
 } from '@/lib/portfolioDb';
 import { parseUsdToCents } from '@/lib/portfolioAccounting';
+import { membership } from '@/lib/entitlements';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,8 +19,9 @@ export async function GET() {
       { status: 401 }
     );
   }
-  return NextResponse.json({
-    portfolios: await listUserPortfolios(user.id),
+  const [portfolios, access] = await Promise.all([listUserPortfolios(user.id), membership(user.id)]);
+  return NextResponse.json({ portfolios, plan: access.plan }, {
+    headers: { 'Cache-Control': 'private, no-store' },
   });
 }
 

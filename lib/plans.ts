@@ -11,6 +11,7 @@ export const plans = {
   premium: {
     name: 'Premium',
     limit: 200,
+    features: ['Batch JSON import for stock and crypto demo portfolios'],
     description: 'Monitor large watchlists across crypto and tokenized stocks.',
   },
 } as const;

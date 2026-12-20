@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { membership } from '@/lib/entitlements';
 import { billingConfig, checkout, verifyPayment } from '@/lib/billing';
+import { readRequestJson, RequestJsonError } from '@/lib/requestJson';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
@@ -16,12 +17,16 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
-  const body = await req.json().catch(() => null);
   try {
+    const payload = await readRequestJson(req, 2048);
+    const body = payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? payload as Record<string, unknown> : {};
     if (
       body?.action === 'prepare' &&
-      ['standard', 'premium'].includes(body.plan) &&
+      (body.plan === 'standard' || body.plan === 'premium') &&
       typeof body.wallet === 'string' &&
+      /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(body.wallet) &&
+      typeof body.price === 'number' &&
       (body.period === undefined || body.period === 'monthly' || body.period === 'annual')
     ) {
       return NextResponse.json(
@@ -31,6 +36,7 @@ export async function POST(req: Request) {
     if (
       body?.action === 'verify' &&
       typeof body.reference === 'string' &&
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(body.reference) &&
       typeof body.signature === 'string' &&
       /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(body.signature)
     ) {
@@ -39,6 +45,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ error: 'Invalid checkout request.' }, { status: 400 });
   } catch (e) {
+    if (e instanceof RequestJsonError) return NextResponse.json({ error: e.message }, { status: e.status });
     return NextResponse.json(
       {
         error:

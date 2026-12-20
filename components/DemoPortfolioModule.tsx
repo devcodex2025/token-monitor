@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import SignInModal from '@/components/SignInModal';
+import { PreloaderPanel } from '@/components/Preloader';
+import PortfolioJsonImport from '@/components/PortfolioJsonImport';
 
 type PortfolioType = 'stocks' | 'crypto';
 
@@ -62,6 +64,7 @@ export default function DemoPortfolioModule({
   const { status } = useSession();
   const [signInOpen, setSignInOpen] = useState(false);
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+  const [premium, setPremium] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<Record<string, unknown> | null>(null);
@@ -125,6 +128,7 @@ export default function DemoPortfolioModule({
         }
         const listPayload = await listResponse.json();
         if (!listResponse.ok) throw new Error(listPayload.error || 'Unable to load portfolios');
+        setPremium(listPayload.plan === 'premium');
         const nextPortfolio = (listPayload.portfolios || []).find(
           (item: Portfolio) => item.portfolioType === type
         ) as Portfolio | undefined;
@@ -319,11 +323,17 @@ export default function DemoPortfolioModule({
     }
   };
 
-  if (status === 'loading' || loading) {
+  if (status === 'loading' || (loading && !portfolio)) {
     return (
       <main className="min-h-screen p-4 md:p-6">
-        <div className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">
-          Loading authenticated demo portfolio…
+        <div className="mx-auto max-w-[1500px]">
+          <PreloaderPanel
+            state="working"
+            title="Loading authenticated demo portfolio"
+            subtitle="Syncing virtual cash balance, open positions, and live quotes..."
+            variant="metrics"
+            rows={4}
+          />
         </div>
       </main>
     );
@@ -529,6 +539,11 @@ export default function DemoPortfolioModule({
           </div>
 
           <aside className="space-y-5">
+            {portfolio && (
+              <PortfolioJsonImport key={portfolio.sessionId} type={type} portfolioId={portfolio.id}
+                sessionId={portfolio.sessionId} premium={premium} onImported={() => setRevision(value => value + 1)}
+              />
+            )}
             <section className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
               <h2 className="font-semibold text-white">Simulated trade</h2>
               <div className="mt-4 flex rounded-md bg-terminal-side p-1">
