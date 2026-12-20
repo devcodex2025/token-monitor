@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import { SMART_MONEY_CANDIDATES } from '@/lib/smartMoney';
-import { getVerifiedSmartMoneyWallets } from '@/lib/smartMoneyVerification';
+import { getSmartMoneyDirectory } from '@/lib/smartMoneyVerification';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const apiKey = getHeliusApiKeyFromRequest(request) || process.env.HELIUS_API_KEY || '';
-    const verified = await getVerifiedSmartMoneyWallets(
-      apiKey,
+    const verified = await getSmartMoneyDirectory(
+      getHeliusApiKeyFromRequest(request),
       request.nextUrl.searchParams.get('refresh') === 'true'
     );
 

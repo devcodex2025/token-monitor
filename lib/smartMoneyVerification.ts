@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import {
   SMART_MONEY_CANDIDATES,
   SmartMoneyCandidate,
@@ -19,10 +20,12 @@ interface RpcResult {
 }
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const PROFILE_CONCURRENCY = 5;
-const PROFILE_TIMEOUT_MS = 12_000;
+const STALE_TTL_MS = 30 * 60 * 1000;
+const PROFILE_CONCURRENCY = 10;
+const PROFILE_TIMEOUT_MS = 3_500;
 
 let verificationCache: VerificationSnapshot | null = null;
+let verificationPending: Promise<VerificationSnapshot> | null = null;
 
 async function getAccountInfoBatch(apiKey: string): Promise<RpcResult> {
   const configuredRpc = process.env.SOLANA_RPC_URL;
@@ -61,7 +64,7 @@ async function getAccountInfoBatch(apiKey: string): Promise<RpcResult> {
           ],
         }),
         cache: 'no-store',
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(5_000),
       });
       if (!response.ok) {
         lastError = new Error(`Solana RPC returned HTTP ${response.status}`);
@@ -112,7 +115,7 @@ async function confirmPublicProfile(
 ): Promise<boolean> {
   const response = await fetch(`https://subglow.io/trader/${candidate.address}`, {
     headers: { accept: 'text/html' },
-    cache: 'no-store',
+    next: { revalidate: 300 },
     signal: AbortSignal.timeout(PROFILE_TIMEOUT_MS),
   });
   if (!response.ok || new URL(response.url).hostname !== 'subglow.io') return false;
@@ -123,9 +126,46 @@ export async function getVerifiedSmartMoneyWallets(
   apiKey: string,
   forceRefresh = false
 ): Promise<VerificationSnapshot> {
-  if (!forceRefresh && verificationCache && Date.now() - verificationCache.checkedAt < CACHE_TTL_MS) {
-    return verificationCache;
+  if (!forceRefresh && verificationCache) {
+    const age = Date.now() - verificationCache.checkedAt;
+    if (age < CACHE_TTL_MS) {
+      return verificationCache;
+    }
+    if (age < STALE_TTL_MS) {
+      if (!verificationPending) {
+        verificationPending = runSmartMoneyVerification(apiKey)
+          .catch(() => verificationCache!)
+          .finally(() => { verificationPending = null; });
+      }
+      return verificationCache;
+    }
   }
+  if (!forceRefresh && verificationPending) {
+    return verificationPending;
+  }
+
+  const task = runSmartMoneyVerification(apiKey);
+  verificationPending = task;
+  try {
+    return await task;
+  } finally {
+    if (verificationPending === task) verificationPending = null;
+  }
+}
+
+const publicDirectory = unstable_cache(
+  () => getVerifiedSmartMoneyWallets(process.env.HELIUS_API_KEY || ''),
+  ['smart-money-public-directory-v1'],
+  { revalidate: 300 },
+);
+
+export function getSmartMoneyDirectory(privateKey?: string | null, refresh = false) {
+  return privateKey || refresh
+    ? getVerifiedSmartMoneyWallets(privateKey || process.env.HELIUS_API_KEY || '', refresh)
+    : publicDirectory();
+}
+
+async function runSmartMoneyVerification(apiKey: string): Promise<VerificationSnapshot> {
 
   const canonicalAddresses = SMART_MONEY_CANDIDATES.map((candidate) =>
     canonicalSolanaAddress(candidate.address)
@@ -137,31 +177,20 @@ export async function getVerifiedSmartMoneyWallets(
     throw new Error('Seed list contains duplicate Solana addresses');
   }
 
-  const rpcResult = await getAccountInfoBatch(apiKey);
-  const rpcConfirmed = SMART_MONEY_CANDIDATES.filter((_, index) =>
-    Boolean(rpcResult.accounts[index])
-  );
-  if (rpcConfirmed.length === 0) {
+  const [rpcResult, profileResults] = await Promise.all([
+    getAccountInfoBatch(apiKey),
+    mapWithConcurrency(SMART_MONEY_CANDIDATES, PROFILE_CONCURRENCY, (candidate) =>
+      confirmPublicProfile(candidate).catch(() => false),
+    ),
+  ]);
+  if (!rpcResult.accounts.some(Boolean)) {
     throw new Error('Solana RPC did not confirm any candidate wallet accounts');
   }
 
-  let profileFailures = 0;
-  const profileResults = await mapWithConcurrency(
-    rpcConfirmed,
-    PROFILE_CONCURRENCY,
-    async (candidate) => {
-      try {
-        return { candidate, confirmed: await confirmPublicProfile(candidate) };
-      } catch {
-        profileFailures += 1;
-        return { candidate, confirmed: false };
-      }
-    }
-  );
   const verifiedAt = Date.now();
-  const wallets = profileResults
-    .filter((result) => result.confirmed)
-    .map(({ candidate }): VerifiedSmartMoneyWallet => ({
+  const wallets = SMART_MONEY_CANDIDATES
+    .filter((_, index) => Boolean(rpcResult.accounts[index]) && profileResults[index])
+    .map((candidate): VerifiedSmartMoneyWallet => ({
       ...candidate,
       avatarUrl: `https://cdn.kolscan.io/profiles/${candidate.address}.png`,
       kolscanUrl: `https://kolscan.io/account/${candidate.address}`,
@@ -173,9 +202,6 @@ export async function getVerifiedSmartMoneyWallets(
       rpcSource: rpcResult.source,
     }));
 
-  if (profileFailures === rpcConfirmed.length) {
-    throw new Error('Subglow profile verification is unavailable; seed candidates were not imported');
-  }
   if (wallets.length === 0) {
     throw new Error('No candidate passed the public-profile association checks');
   }

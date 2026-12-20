@@ -1,5 +1,9 @@
 'use client';
 
+import MarketChart from '@/components/MarketChart';
+import { StockLogo } from '@/components/AssetLogo';
+import { PreloaderPanel } from '@/components/Preloader';
+
 import { useEffect, useState } from 'react';
 import { Fragment } from 'react';
 import DashboardShell from '@/components/DashboardShell';
@@ -27,6 +31,7 @@ export default function StockDetailPage({
 }: {
   params: { mintAddress: string };
 }) {
+  const [history, setHistory] = useState<[number,number][]>([]);
   const [asset, setAsset] = useState<TokenizedStock | null>(null);
   const [markets, setMarkets] = useState<MarketRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +41,7 @@ export default function StockDetailPage({
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
-      fetch(`/api/stocks/${params.mintAddress}`, {
+      fetch(`/api/stocks/${params.mintAddress}?history=true`, {
         cache: 'no-store',
         signal: controller.signal,
       }),
@@ -50,6 +55,7 @@ export default function StockDetailPage({
         const payload = await assetResponse.json();
         const watchlistPayload = await watchlistResponse.json();
         if (!assetResponse.ok) throw new Error(payload.error || 'Unable to load asset');
+        setHistory(payload.history ?? []);
         setAsset(payload.asset);
         setMarkets(payload.markets || []);
         setWatching(
@@ -88,9 +94,12 @@ export default function StockDetailPage({
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           {loading ? (
-            <div className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">
-              Loading verified asset…
-            </div>
+            <PreloaderPanel
+              state="searching"
+              title="Loading verified tokenized asset"
+              subtitle="Fetching Solana mint metrics, active DEX pools, and 30-day price history..."
+              variant="chart"
+            />
           ) : error ? (
             <div role="alert" className="rounded-lg border border-[#713842] bg-[#24151a] p-4 text-sm text-[#f4a6a6]">
               {error}
@@ -100,12 +109,7 @@ export default function StockDetailPage({
               <header className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div className="flex items-center gap-4">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={asset.logoUrl || ''}
-                      alt=""
-                      className="h-14 w-14 rounded-full border border-[#26364b] bg-terminal-side object-cover"
-                    />
+                    <StockLogo asset={asset} size={56}/>
                     <div>
                       <p className="text-xs text-terminal-accent">{asset.underlyingTicker} · {asset.tokenTicker}</p>
                       <h1 className="mt-1 text-2xl font-bold text-white">{asset.companyName}</h1>
@@ -126,34 +130,19 @@ export default function StockDetailPage({
                 </div>
               </header>
 
-              <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  ['Token price', valueOrNa(asset.tokenPriceUsd)],
-                  ['Market cap', valueOrNa(asset.marketCapUsd)],
-                  ['24H volume', valueOrNa(asset.volume24hUsd)],
-                  ['DEX liquidity', valueOrNa(asset.liquidityUsd)],
-                  ['Underlying reference', 'N/A'],
-                  ['Premium / discount', 'Unavailable'],
-                  ['Holders', 'N/A'],
-                  ['24H change', asset.change24hPct === null ? 'N/A' : `${asset.change24hPct.toFixed(2)}%`],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
-                    <div className="text-[10px] uppercase text-terminal-muted">{label}</div>
-                    <div className="mt-2 font-mono text-lg text-white">{value}</div>
-                  </div>
-                ))}
-              </section>
-
+              <MarketChart key={asset.mintAddress} history={history} symbol={asset.tokenTicker}
+                price={asset.tokenPriceUsd} change={asset.change24hPct} stock />
               <section className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
-                  <h2 className="font-semibold text-white">Price &amp; Reference Data</h2>
-                  <div className="mt-4 h-56 rounded-md border border-terminal-border bg-terminal-side p-4">
-                    <div className="flex h-full items-center justify-center text-center text-sm text-terminal-muted">
-                      Interactive history chart unavailable:
-                      <br />
-                      historical and traditional reference feeds are not configured.
-                    </div>
-                  </div>
+                  <h2 className="font-semibold">Market statistics</h2>
+                  <dl className="mt-4 grid grid-cols-2 gap-y-4 text-sm">
+                    {[
+                      ['Market cap', valueOrNa(asset.marketCapUsd)],
+                      ['24h volume', valueOrNa(asset.volume24hUsd)],
+                      ['DEX liquidity', valueOrNa(asset.liquidityUsd)],
+                    ].map(([label,value]) => <Fragment key={label}><dt className="text-terminal-muted">{label}</dt><dd>{value}</dd></Fragment>)}
+                  </dl>
+                  <a className="mt-6 inline-block text-sm text-terminal-link" href="/stocks/compare">Compare stock tokens →</a>
                 </div>
                 <div className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
                   <h2 className="font-semibold text-white">Token Information</h2>

@@ -1,13 +1,45 @@
 import { safeErrorDetails } from '@/lib/safeError';
 
-const globalForWorkers = globalThis as unknown as { __demoPortfolioOrderWorkerStarted?: boolean; __priceAlertWorkerStarted?: boolean };
+const globalForWorkers = globalThis as unknown as {
+  __demoPortfolioOrderWorkerStarted?: boolean;
+  __priceAlertWorkerStarted?: boolean;
+  __marketWarmupWorkerStarted?: boolean;
+};
 
 function intervalSeconds(raw: string | undefined, fallback: number, minimum: number, maximum: number): number {
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed > 0 ? Math.max(minimum, Math.min(maximum, parsed)) : fallback;
 }
 
+async function warmPublicCaches() {
+  const [{ marketOverview }, { getAccumulationRadarData }, { discoverTokenizedStocks }] = await Promise.all([
+    import('@/lib/coingecko'),
+    import('@/lib/accumulationRadar'),
+    import('@/lib/tokenizedStocks'),
+  ]);
+  await Promise.allSettled([
+    marketOverview(),
+    getAccumulationRadarData(),
+    discoverTokenizedStocks(),
+  ]);
+}
+
 export function startWorkers() {
+  if (!globalForWorkers.__marketWarmupWorkerStarted && process.env.NODE_ENV !== 'test') {
+    globalForWorkers.__marketWarmupWorkerStarted = true;
+    let warming = false;
+    const runWarmup = async () => {
+      if (warming) return;
+      warming = true;
+      try { await warmPublicCaches(); }
+      catch (error) { console.warn('Cache warmup failed:', safeErrorDetails(error)); }
+      finally { warming = false; }
+    };
+    const initial = setTimeout(() => { void runWarmup(); }, 1500);
+    initial.unref();
+    const timer = setInterval(() => { void runWarmup(); }, 3.5 * 60 * 1000);
+    timer.unref();
+  }
   if (!globalForWorkers.__demoPortfolioOrderWorkerStarted) {
     globalForWorkers.__demoPortfolioOrderWorkerStarted = true;
     let running = false;

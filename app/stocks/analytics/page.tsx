@@ -1,8 +1,11 @@
 'use client';
 
+import { StockLogo } from '@/components/AssetLogo';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardShell from '@/components/DashboardShell';
+import { PreloaderPanel } from '@/components/Preloader';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
 
 interface AnalyticsPayload {
@@ -35,7 +38,7 @@ function Table({ title, assets, metric }: { title: string; assets: TokenizedStoc
         <div className="divide-y divide-terminal-border/60">
           {assets.map((asset) => (
             <Link key={asset.mintAddress} href={`/stocks/${asset.mintAddress}`} className="flex items-center justify-between px-4 py-3 text-xs hover:bg-[#111e30]">
-              <span className="text-terminal-secondary">{asset.companyName} <span className="text-terminal-muted">{asset.tokenTicker}</span></span>
+              <span className="flex items-center gap-2 text-terminal-secondary"><StockLogo asset={asset}/>{asset.companyName} <span className="text-terminal-muted">{asset.tokenTicker}</span></span>
               <span className="font-mono text-white">
                 {metric ? value(asset, metric) : asset.change24hPct === null ? 'N/A' : `${asset.change24hPct.toFixed(2)}%`}
               </span>
@@ -84,7 +87,13 @@ export default function StockAnalyticsPage() {
               <Table title="Most liquid" assets={payload.mostLiquid} metric="liquidityUsd" />
             </div>
           ) : !error ? (
-            <div role="status" className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">Loading market analytics…</div>
+            <PreloaderPanel
+              state="working"
+              title="Loading tokenized equity rankings"
+              subtitle="Ranking verified Solana tokenized stocks by gainers, losers, volume, and liquidity..."
+              variant="cards"
+              rows={3}
+            />
           ) : null}
           {payload && <p className="text-xs text-terminal-secondary">Source: CoinGecko / GeckoTerminal and xStocks registry · checked {new Date(payload.checkedAt).toLocaleString()} · {payload.sourceStatus}</p>}
         </div>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { MetricGridSkeleton, OrbLoader } from '@/components/Preloader';
 
 type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'analytics';
 
@@ -85,10 +86,11 @@ export default function MarketIntelligence({ onSelectTab }: MarketIntelligencePr
         <p className="text-xs uppercase tracking-wider text-terminal-success">
           Solana Analytics
         </p>
-        <h1 className="mt-1 text-xl font-bold text-terminal-text">Market Intelligence</h1>
+        <h2 className="mt-1 text-xl font-bold text-terminal-text">Market Intelligence</h2>
         <p className="mt-2 max-w-2xl text-sm text-terminal-muted">
-          Covered onchain Solana sample from available CoinGecko/GeckoTerminal data,
-          with explicit timestamps and source attribution.
+          Follow how new and trending Solana pools move through the liquidity filter and the
+          <a className="text-terminal-link" href="/early-radar"> Early Radar checks</a>. The counts describe the current
+          CoinGecko or GeckoTerminal sample. They cover only the pools scanned at the time shown.
         </p>
       </header>
 
@@ -101,7 +103,13 @@ export default function MarketIntelligence({ onSelectTab }: MarketIntelligencePr
         </div>
       )}
 
-      <section aria-label="Market analytics summary" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {!discovery && !error ? (
+        <div className="space-y-3">
+          <OrbLoader state="connecting" size={20} label="Scanning Solana analytics sample…" />
+          <MetricGridSkeleton count={4} />
+        </div>
+      ) : (
+      <section aria-label="Market analytics summary" className="grid grid-cols-2 gap-3 md:grid-cols-4 tm-fade-in">
         {[
           ['Pools scanned', meta?.scannedPools],
           ['Liquidity corridor', meta?.corridorPools],
@@ -118,6 +126,7 @@ export default function MarketIntelligence({ onSelectTab }: MarketIntelligencePr
           </div>
         ))}
       </section>
+      )}
 
       <section aria-label="Related application sections" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {cards.map((card) => {

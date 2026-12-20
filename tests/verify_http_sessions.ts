@@ -31,15 +31,31 @@ class Client {
     assert.equal(response.status, 200, 'wallet sign-in callback');
     const session = await this.json('/api/auth/session');
     assert.ok(session.payload.user?.id, 'signed-in session includes internal user ID');
+    return session.payload.user.id as string;
   }
 }
 
 const guest = new Client();
 assert.equal((await guest.json('/api/watchlist')).status, 401);
+assert.equal((await guest.json('/api/smart-money/follows')).status, 401);
+assert.equal((await guest.json('/api/smart-money/follows', 'PUT')).status, 401);
 assert.equal((await guest.json('/api/demo-portfolios')).status, 401);
+assert.equal((await guest.json('/api/demo-portfolios/guest/import', 'POST', { items: [] })).status, 401);
 assert.equal((await guest.json('/api/demo-portfolios/process-orders', 'POST')).status, 401);
 const alice = new Client(); const bob = new Client();
-await alice.signWallet(); await bob.signWallet();
+const aliceId = await alice.signWallet();
+const bobId = await bob.signWallet();
+const followPath = '/api/smart-money/follows';
+const followed = ['95TWoKkvv2z85EXBzd2z6NwbxH2f54AvwuCA9x3NoKep'];
+const follow = { addresses: followed, following: true, expectedUserId: aliceId };
+assert.equal((await bob.json(followPath, 'PUT', follow)).status, 409);
+assert.deepEqual((await alice.json(followPath, 'PUT', follow)).payload.addresses, followed);
+assert.deepEqual((await alice.json(followPath, 'PUT', follow)).payload.addresses, followed);
+assert.deepEqual((await bob.json(followPath)).payload.addresses, []);
+assert.equal((await bob.json(followPath, 'PUT', { ...follow, expectedUserId: bobId, following: false })).status, 200);
+assert.deepEqual((await alice.json(followPath)).payload.addresses, followed);
+assert.deepEqual((await alice.json(followPath, 'PUT', { ...follow, following: false })).payload.addresses, []);
+console.log('Smart Money follows require an account and isolate each user’s watchlist');
 const entry = { assetId: 'mint-a', note: 'private note', addedAt: new Date().toISOString() };
 assert.equal((await alice.json('/api/watchlist', 'POST', { expectedUserId: 'changed-account', items: [entry] })).status, 409);
 assert.deepEqual((await alice.json('/api/watchlist')).payload.items, []);
@@ -52,6 +68,10 @@ const created = await alice.json('/api/demo-portfolios', 'POST', { portfolioType
 assert.equal(created.status, 201);
 const id = created.payload.portfolio.id;
 assert.equal((await bob.json(`/api/demo-portfolios/${id}`)).status, 404);
+const importBody = { sessionId: created.payload.portfolio.sessionId, items: ['So11111111111111111111111111111111111111112'] };
+const importRoute = `/api/demo-portfolios/${id}/import`;
+assert.equal((await bob.json(importRoute, 'POST', importBody)).status, 404);
+assert.equal((await alice.json(importRoute, 'POST', importBody)).status, 403);
 assert.equal((await alice.json(`/api/demo-portfolios/${id}`)).status, 200);
 assert.equal((await alice.json(`/api/demo-portfolios/${id}/orders`, 'POST', { side: 'buy', quantity: '0', assetMint: 'x', idempotencyKey: 'x' })).status, 400);
 assert.equal((await alice.json(`/api/demo-portfolios/${id}/history`)).status, 200);

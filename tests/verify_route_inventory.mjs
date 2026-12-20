@@ -1,15 +1,28 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const files = readdirSync('app', { recursive: true }).filter(path => /(^|\/)(page\.tsx|route\.ts|opengraph-image\.tsx)$/.test(path)).sort();
+const files = readdirSync('app', { recursive: true })
+  .filter((path) =>
+    /(^|\/)(page\.tsx|route\.tsx?|robots\.ts|sitemap\.ts|opengraph-image\.tsx)$/.test(path),
+  )
+  .sort();
 const manifest = JSON.parse(readFileSync('.next/server/app-paths-manifest.json', 'utf8'));
 const rows = [];
 for (const path of files) {
-  const key = '/' + path.replace(/\.tsx?$/, '').replace(/opengraph-image$/, 'opengraph-image/route');
+  const metadata = { 'robots.ts': '/robots.txt/route', 'sitemap.ts': '/sitemap.xml/route' };
+  const key =
+    metadata[path] ??
+    '/' + path.replace(/\.tsx?$/, '').replace(/opengraph-image$/, 'opengraph-image/route');
   assert.ok(manifest[key], 'Missing in Next production manifest: ' + key);
   const url = key.replace(/\/(page|route)$/, '') || '/';
-  const methods = path.endsWith('route.ts')
-    ? [...readFileSync('app/' + path, 'utf8').matchAll(/(?:export (?:async )?function |handler as )(GET|POST|DELETE|PATCH|PUT|OPTIONS|HEAD)\b/g)].map(match => match[1]).sort()
+  const methods = /route\.tsx?$/.test(path)
+    ? [
+        ...readFileSync('app/' + path, 'utf8').matchAll(
+          /(?:export (?:async )?function |handler as )(GET|POST|DELETE|PATCH|PUT|OPTIONS|HEAD)\b/g,
+        ),
+      ]
+        .map((match) => match[1])
+        .sort()
     : ['GET'];
   assert.ok(methods.length, 'No methods for ' + url);
   rows.push('| `' + url + '` | ' + methods.join(', ') + ' | [source](../app/' + path + ') |');
@@ -23,7 +36,8 @@ const text = [
   '',
   '| Route | Methods | Entry point |',
   '|---|---|---|',
-  ...rows, '',
+  ...rows,
+  '',
 ].join('\n');
 if (process.argv.includes('--write')) writeFileSync('docs/ROUTES.md', text);
 else assert.equal(readFileSync('docs/ROUTES.md', 'utf8'), text);

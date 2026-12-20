@@ -5,7 +5,7 @@ import {
   parseSubglowProfileMetrics,
   profileConfirmsCandidate,
 } from '@/lib/smartMoney';
-import { getVerifiedSmartMoneyWallets } from '@/lib/smartMoneyVerification';
+import { getSmartMoneyDirectory } from '@/lib/smartMoneyVerification';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,7 @@ async function getLeaderboardHtml(): Promise<string> {
   const response = await fetch('https://subglow.io/solana-smart-money-tracker', {
     headers: { accept: 'text/html' },
     cache: 'no-store',
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(5_000),
   });
   if (!response.ok) throw new Error(`Subglow leaderboard returned HTTP ${response.status}`);
   const html = await response.text();
@@ -35,8 +35,7 @@ export async function GET(
   { params }: { params: { address: string } }
 ) {
   try {
-    const apiKey = getHeliusApiKeyFromRequest(request) || process.env.HELIUS_API_KEY || '';
-    const verified = await getVerifiedSmartMoneyWallets(apiKey);
+    const verified = await getSmartMoneyDirectory(getHeliusApiKeyFromRequest(request));
     const wallet = verified.wallets.find((candidate) => candidate.address === params.address);
     if (!wallet) {
       return NextResponse.json(
@@ -45,10 +44,11 @@ export async function GET(
       );
     }
 
+    const leaderboard = getLeaderboardHtml().catch(() => null);
     const profileResponse = await fetch(wallet.subglowUrl, {
       headers: { accept: 'text/html' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(12_000),
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(5_000),
     });
     if (!profileResponse.ok) {
       throw new Error(`Subglow profile returned HTTP ${profileResponse.status}`);
@@ -68,10 +68,8 @@ export async function GET(
       losses: null as number | null,
     };
     try {
-      leaderboardMetrics = parseSubglowLeaderboardMetrics(
-        await getLeaderboardHtml(),
-        wallet.address
-      );
+      const html = await leaderboard;
+      if (html) leaderboardMetrics = parseSubglowLeaderboardMetrics(html, wallet.address);
     } catch (error) {
       console.warn(
         'Subglow leaderboard metrics unavailable:',

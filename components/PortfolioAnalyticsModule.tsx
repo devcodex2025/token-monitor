@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { PreloaderPanel } from '@/components/Preloader';
 
 function cents(value: unknown): string {
   if (value === null || value === undefined) return 'N/A';
@@ -125,7 +126,13 @@ export default function PortfolioAnalyticsModule({
         </header>
         {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
         {loading ? (
-          <div className="rounded-lg border border-terminal-border bg-terminal-panel p-10 text-center text-sm text-terminal-muted">Loading analytics…</div>
+          <PreloaderPanel
+            state="solving"
+            title="Loading portfolio analytics"
+            subtitle="Computing PnL, win rate, and historical valuation curve..."
+            variant="metrics"
+            rows={4}
+          />
         ) : analytics ? (
           <>
             <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

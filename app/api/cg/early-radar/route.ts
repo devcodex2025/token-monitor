@@ -31,7 +31,12 @@ export async function GET(req: NextRequest) {
       bypassCache: refresh,
     });
 
-    return NextResponse.json(data);
+    return NextResponse.json(
+      data,
+      refresh
+        ? { headers: { 'Cache-Control': 'no-store' } }
+        : { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=180' } }
+    );
   } catch (error) {
     console.error('Error in /api/cg/early-radar:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {

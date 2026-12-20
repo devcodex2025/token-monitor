@@ -12,6 +12,7 @@ export interface MarketEvent {
   severity: 'info' | 'watch' | 'risk';
   tokenAddress: string;
   tokenSymbol: string;
+  tokenImage?: string | null;
   poolAddress: string;
   description: string;
   accumulationScore: number;
@@ -36,6 +37,7 @@ export function detectMarketEvents(
         severity,
         tokenAddress: candidate.tokenAddress,
         tokenSymbol: candidate.tokenSymbol,
+        tokenImage: candidate.tokenImage,
         poolAddress: candidate.poolAddress,
         description,
         accumulationScore: candidate.accumulationScore,

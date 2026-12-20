@@ -30,7 +30,7 @@ type Offer = {
   insufficient?: boolean;
   expires: number;
 };
-type Account = { plan: Plan; until: number | null };
+type Account = { plan: Plan; until: number | null; source?: 'free' | 'payment' | 'grant' };
 async function api(body?: object) {
   const r = await fetch(
     '/api/billing',
@@ -220,6 +220,7 @@ export default function PlanCheckout() {
                 <li>{plan.limit} watched tokens</li>
                 <li>{plan.limit} watched stocks</li>
                 <li>{plan.limit} open positions per demo portfolio</li>
+                {'features' in plan && plan.features.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
               {id === 'free' ? (
                 <a href="/watchlist">Open watchlist →</a>
@@ -229,7 +230,7 @@ export default function PlanCheckout() {
                   disabled={
                     busy ||
                     !!pending ||
-                    !!account?.until ||
+                    (account !== null && account.plan !== 'free') ||
                     status === 'loading' ||
                     (!!session && !recipient)
                   }
@@ -237,6 +238,8 @@ export default function PlanCheckout() {
                 >
                   {account?.plan === id
                     ? 'Current plan'
+                    : account?.source === 'grant'
+                      ? 'Premium already active'
                     : account?.until
                       ? 'Available after expiry'
                       : !session
@@ -251,6 +254,7 @@ export default function PlanCheckout() {
         })}
       </div>
       {account?.until && <p>Active through {new Date(account.until).toLocaleDateString('en-GB')}.</p>}
+      {account?.source === 'grant' && <p>Premium access was granted by an administrator.</p>}
       {offer && (
         <section className="tm-card">
           <h2>

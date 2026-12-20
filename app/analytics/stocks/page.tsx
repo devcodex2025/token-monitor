@@ -1,10 +1,5 @@
-import DashboardShell from '@/components/DashboardShell';
-import TokenizedStocksModule from '@/components/TokenizedStocksModule';
+import { permanentRedirect } from 'next/navigation';
 
-export default function StocksPage() {
-  return (
-    <DashboardShell title="Tokenized Assets">
-      <TokenizedStocksModule />
-    </DashboardShell>
-  );
+export default function StocksAlias() {
+  permanentRedirect('/stocks');
 }

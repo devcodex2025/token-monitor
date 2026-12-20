@@ -1,5 +1,7 @@
 'use client';
 
+import AssetLogo from '@/components/AssetLogo';
+import { PreloaderPanel } from '@/components/Preloader';
 import { formatUsd } from '@/lib/tokenDisplay';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -162,13 +164,13 @@ export default function TokenDetailPage({
                 Token Intelligence
               </p>
               <h1 className="mt-1 text-2xl font-bold text-white">
-                {token ? `${token.symbol} · ${token.name}` : 'Solana Token'}
+                {token && <AssetLogo src={token.imageUrl} symbol={token.symbol} size={38}/>} {token ? `${token.symbol} · ${token.name}` : 'Solana Token'}
               </h1>
               <p className="mt-1 max-w-2xl break-all font-mono text-xs text-terminal-muted">
                 {mint}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link href="/analytics/discovery" className="terminal-button-secondary text-xs">
                 Discovery
               </Link>
@@ -184,7 +186,7 @@ export default function TokenDetailPage({
               >
                 Embed
               </Link>
-              <Link href="/" className="terminal-button-primary text-xs">
+              <Link href="/monitor" className="terminal-button-primary text-xs">
                 Monitor Live
               </Link>
             </div>
@@ -198,9 +200,12 @@ export default function TokenDetailPage({
         )}
 
         {loading && (
-          <div className="terminal-panel py-16 text-center text-sm text-terminal-muted">
-            Loading verified token and pool metrics...
-          </div>
+          <PreloaderPanel
+            state="searching"
+            title="Loading verified token & pool metrics"
+            subtitle="Inspecting primary DEX pools, 24h net buyer flow, and OHLCV candles..."
+            variant="chart"
+          />
         )}
 
         {!loading && token && (

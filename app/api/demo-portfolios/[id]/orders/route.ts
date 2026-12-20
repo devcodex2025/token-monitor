@@ -122,7 +122,7 @@ export async function POST(
       typeof body?.idempotencyKey === 'string'
         ? body.idempotencyKey.trim()
         : '';
-    if (!idempotencyKey || idempotencyKey.length > 128) {
+    if (!idempotencyKey || idempotencyKey.length > 128 || idempotencyKey.startsWith('json-import:')) {
       return NextResponse.json(
         { error: 'A 1–128 character idempotencyKey is required' },
         { status: 400 }

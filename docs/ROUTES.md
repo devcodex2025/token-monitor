@@ -45,7 +45,9 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/demo-portfolios` | GET, POST | [source](../app/api/demo-portfolios/route.ts) |
 | `/api/helius-key` | DELETE, GET, POST | [source](../app/api/helius-key/route.ts) |
 | `/api/markets` | GET | [source](../app/api/markets/route.ts) |
+| `/api/smart-money/follows` | GET, PUT | [source](../app/api/smart-money/follows/route.ts) |
 | `/api/smart-money/overlaps` | POST | [source](../app/api/smart-money/overlaps/route.ts) |
+| `/api/smart-money/token-labels` | GET | [source](../app/api/smart-money/token-labels/route.ts) |
 | `/api/smart-money/wallets/[address]/activity` | GET | [source](../app/api/smart-money/wallets/[address]/activity/route.ts) |
 | `/api/smart-money/wallets/[address]/metrics` | GET | [source](../app/api/smart-money/wallets/[address]/metrics/route.ts) |
 | `/api/smart-money/wallets` | GET | [source](../app/api/smart-money/wallets/route.ts) |
@@ -72,8 +74,12 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/watchlist` | DELETE, GET, POST | [source](../app/api/watchlist/route.ts) |
 | `/api/webhook` | POST | [source](../app/api/webhook/route.ts) |
 | `/compare` | GET | [source](../app/compare/page.tsx) |
+| `/early-radar` | GET | [source](../app/early-radar/page.tsx) |
 | `/embed/discovery` | GET | [source](../app/embed/discovery/page.tsx) |
 | `/embed/token/[mint]` | GET | [source](../app/embed/token/[mint]/page.tsx) |
+| `/guides/[slug]` | GET | [source](../app/guides/[slug]/page.tsx) |
+| `/guides` | GET | [source](../app/guides/page.tsx) |
+| `/markets/[coin]` | GET | [source](../app/markets/[coin]/page.tsx) |
 | `/monitor` | GET | [source](../app/monitor/page.tsx) |
 | `/` | GET | [source](../app/page.tsx) |
 | `/portfolios/[type]/analytics` | GET | [source](../app/portfolios/[type]/analytics/page.tsx) |
@@ -83,8 +89,12 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/portfolios/stocks` | GET | [source](../app/portfolios/stocks/page.tsx) |
 | `/pricing` | GET | [source](../app/pricing/page.tsx) |
 | `/reports` | GET | [source](../app/reports/page.tsx) |
+| `/robots.txt` | GET | [source](../app/robots.ts) |
 | `/share/token/[mint]/opengraph-image` | GET | [source](../app/share/token/[mint]/opengraph-image.tsx) |
 | `/share/token/[mint]` | GET | [source](../app/share/token/[mint]/page.tsx) |
+| `/sitemap.xml` | GET | [source](../app/sitemap.ts) |
+| `/smart-money` | GET | [source](../app/smart-money/page.tsx) |
+| `/social-card` | GET | [source](../app/social-card/route.ts) |
 | `/stocks/[mintAddress]` | GET | [source](../app/stocks/[mintAddress]/page.tsx) |
 | `/stocks/analytics` | GET | [source](../app/stocks/analytics/page.tsx) |
 | `/stocks/compare` | GET | [source](../app/stocks/compare/page.tsx) |

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { canonicalSolanaAddress } from '@/lib/smartMoney';
 import { discoverTokenizedStocks, getStockByMint } from '@/lib/tokenizedStocks';
-import { fetchSolanaTokenPools } from '@/lib/coingecko';
+import { marketHistory, fetchSolanaTokenPools } from '@/lib/coingecko';
 import type { CgDexResource } from '@/types/coingecko';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +27,8 @@ export async function GET(
       );
     }
 
+    const history = request.nextUrl.searchParams.get('history') === 'true'
+      ? marketHistory(asset.coingeckoId).catch(() => []) : undefined;
     let markets: Array<{
       dexName: string;
       poolAddress: string;
@@ -71,6 +73,7 @@ export async function GET(
 
     return NextResponse.json({
       asset,
+      history: await history,
       markets,
       premiumDiscount: {
         tokenPriceUsd: asset.tokenPriceUsd,

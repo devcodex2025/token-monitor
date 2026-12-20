@@ -1,5 +1,6 @@
 'use client';
 
+import AssetLogo from '@/components/AssetLogo';
 import { useEffect, useState } from 'react';
 import type { AccumulationSignalItem } from '@/types/coingecko';
 
@@ -88,7 +89,7 @@ export default function DiscoveryWidgetPage() {
                       className="min-w-0"
                     >
                       <span className="block truncate text-sm font-semibold text-white">
-                        {candidate.tokenSymbol}
+                        <AssetLogo src={candidate.tokenImage} symbol={candidate.tokenSymbol}/> {candidate.tokenSymbol}
                       </span>
                       <span className="mt-0.5 block truncate font-mono text-[10px] text-[#8290a4]">
                         {candidate.tokenAddress}

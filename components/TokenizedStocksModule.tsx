@@ -1,5 +1,8 @@
 'use client';
 
+import { StockLogo } from '@/components/AssetLogo';
+import { CardGridSkeleton, MetricGridSkeleton, OrbLoader, PreloaderPanel } from '@/components/Preloader';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { StockOverview, TokenizedStock } from '@/types/tokenizedStocks';
@@ -124,9 +127,10 @@ export default function TokenizedStocksModule() {
             <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">
               Tokenized Stocks
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">Market Overview</h1>
+            <h1 className="mt-1 text-2xl font-bold text-white">Tokenized stocks and ETFs on Solana</h1>
             <p className="mt-2 max-w-3xl text-sm text-[#8e9db1]">
-              Verified onchain representations of tokenized equities and ETFs.
+              Check each token’s <a href="/stocks/issuers" className="text-terminal-link">issuer</a> and <a href="/guides/solana-token-mint" className="text-terminal-link">Solana mint</a> before comparing <a href="/stocks/compare" className="text-terminal-link">stock tokens</a>.
+              Prices and volume describe onchain markets.
               Ownership of a token does not grant direct shareholder rights.
             </p>
           </div>
@@ -146,7 +150,10 @@ export default function TokenizedStocksModule() {
           </div>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {loading && !overview ? (
+          <MetricGridSkeleton count={8} columns="sm:grid-cols-2 xl:grid-cols-4" />
+        ) : (
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 tm-fade-in">
           {[
             ['Verified Stocks', overview ? overview.totals.verifiedStocks : 'N/A'],
             ['Tokenized ETFs', overview ? overview.totals.verifiedEtfs : 'N/A'],
@@ -163,6 +170,7 @@ export default function TokenizedStocksModule() {
             </div>
           ))}
         </section>
+        )}
 
         <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
           <div className="flex items-center justify-between border-b border-terminal-border px-4 py-3">
@@ -175,7 +183,10 @@ export default function TokenizedStocksModule() {
             </Link>
           </div>
           {loading ? (
-            <div className="p-8 text-center text-xs text-terminal-muted">Loading market rankings…</div>
+            <div className="p-4 space-y-4">
+              <OrbLoader state="working" size={32} label="Loading market rankings…" />
+              <CardGridSkeleton count={5} columns="sm:grid-cols-2 xl:grid-cols-5" />
+            </div>
           ) : topAssets.length === 0 ? (
             <div className="p-8 text-center text-xs text-terminal-muted">No complete market-cap rankings are currently available.</div>
           ) : (
@@ -190,16 +201,7 @@ export default function TokenizedStocksModule() {
                     <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#26364b] bg-terminal-panel text-[10px] font-bold text-terminal-link">
                       {index + 1}
                     </span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={asset.logoUrl || ''}
-                      alt=""
-                      className="h-10 w-10 rounded-full border border-[#26364b] bg-terminal-panel object-cover"
-                      onError={(event) => {
-                        event.currentTarget.src =
-                          `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
-                      }}
-                    />
+                    <StockLogo asset={asset} size={40}/>
                   </div>
                   <div className="mt-3 truncate text-sm font-semibold text-white group-hover:text-terminal-link">
                     {asset.companyName}
@@ -265,7 +267,16 @@ export default function TokenizedStocksModule() {
           </div>
 
           {loading ? (
-            <div className="p-10 text-center text-sm text-terminal-muted">Loading verified registry…</div>
+            <div className="p-4">
+              <PreloaderPanel
+                state="connecting"
+                title="Loading verified stock registry"
+                subtitle="Syncing issuer mappings, Solana mint confirmations, and live DEX liquidity..."
+                variant="table"
+                rows={6}
+                beam={false}
+              />
+            </div>
           ) : assets.length === 0 ? (
             <div className="p-10 text-center text-sm text-terminal-muted">
               No verified assets match this view.
@@ -293,16 +304,7 @@ export default function TokenizedStocksModule() {
                     <tr key={asset.mintAddress} className="border-b border-terminal-border/60 hover:bg-[#111e30]">
                       <td className="p-3">
                         <Link href={`/stocks/${asset.mintAddress}`} className="flex items-center gap-2 text-white hover:text-terminal-link">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={asset.logoUrl || ''}
-                            alt=""
-                            className="h-8 w-8 rounded-full border border-[#26364b] bg-terminal-side object-cover"
-                            onError={(event) => {
-                              event.currentTarget.src =
-                                `https://ui-avatars.com/api/?name=${encodeURIComponent(asset.companyName)}&background=101827&color=75baff&size=96`;
-                            }}
-                          />
+                          <StockLogo asset={asset} size={32}/>
                           <span>
                             <span className="block font-semibold">{asset.companyName}</span>
                             <span className="mt-0.5 block text-[10px] text-terminal-muted">{asset.category}</span>
