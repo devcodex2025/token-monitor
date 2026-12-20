@@ -15,6 +15,7 @@
     "cli": "tsx cli.ts",
     "analytics": "tsx analytics-cli.ts",
     "test:portfolios": "tsx tests/verify_demo_portfolios.ts",
+    "test:portfolio-tracker": "tsx --test tests/verify_portfolio_tracker.ts",
     "webhook": "tsx lib/webhookManager.ts",
     "lint": "next lint"
   },

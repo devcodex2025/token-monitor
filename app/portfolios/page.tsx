@@ -45,6 +45,14 @@ export default function PortfoliosPage() {
             </p>
           </header>
 
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-terminal-outline bg-terminal-panel p-5">
+            <div>
+              <h2 className="font-semibold text-white">Track an existing portfolio</h2>
+              <p className="mt-1 text-sm text-terminal-secondary">View real balances and available market prices by Solana wallet address.</p>
+            </div>
+            <Link href="/portfolios/tracker" className="rounded-lg bg-terminal-tint px-4 py-2 text-sm font-semibold text-terminal-link">Open Portfolio Tracker</Link>
+          </section>
+
           {status === 'loading' || (status === 'authenticated' && listState === 'loading') ? (
             <p role="status">Loading demo portfolios…</p>
           ) : status === 'authenticated' && listState === 'error' ? (

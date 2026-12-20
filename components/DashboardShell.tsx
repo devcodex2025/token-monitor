@@ -38,6 +38,7 @@ const icons: Record<string, React.ComponentProps<typeof HeroIcon>['name']> = {
   Reports: 'DocumentChartBar',
   'My Dashboard': 'UserCircle',
   'Demo Portfolios': 'Briefcase',
+  'Portfolio Tracker': 'wallet',
   Watchlists: 'star',
   Alerts: 'bell',
   Settings: 'UserCircle',
@@ -95,6 +96,7 @@ const navSections = [
     items: [
       ['My Dashboard', '/account'],
       ['Demo Portfolios', '/portfolios'],
+      ['Portfolio Tracker', '/portfolios/tracker'],
       ['Watchlists', '/watchlist'],
       ['Alerts', '/alerts'],
       ['Settings', '/account/settings'],
