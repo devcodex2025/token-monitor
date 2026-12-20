@@ -1,47 +1,95 @@
-# Token Monitor
+# Token Monitor ([$TMR](https://bags.fm/AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS))
 
-A Solana token monitoring and research application with CoinGecko/GeckoTerminal market data, Helius transaction monitoring, wallet analysis and paper portfolios. Some research features depend on data or coverage that is not yet available; see [implementation status](IMPLEMENTATION_STATUS.md) and the [feature registry](docs/FEATURES_AND_CHANGELOG.md).
+Research Solana tokens and tokenized stocks from one dashboard. Find new and trending pools, check liquidity and buyer activity, and inspect how a token trades before deciding which pools to follow.
 
-## Data sources and coverage
+[![Long Tail 2026 participant](https://img.shields.io/badge/Long%20Tail%202026-Participant-8B5CF6?style=flat-square)](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
+[![Powered by CoinGecko API](https://img.shields.io/badge/Powered%20by-CoinGecko%20API-4B8E17?style=flat-square)](https://www.coingecko.com/en/api)
+[![Built on Solana](https://img.shields.io/badge/Built%20on-Solana-9945FF?style=flat-square&logo=solana&logoColor=white)](https://solana.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Helius](https://img.shields.io/badge/Transactions-Helius-FF6B00?style=flat-square)](https://www.helius.dev/)
 
-- **Live Monitor:** token metadata uses CoinGecko/GeckoTerminal when complete, with a Helius fallback. Helius WebSocket transaction subscription delivered to the browser through SSE; historical pages use Helius enhanced transactions. A Helius key is required. If subscription access fails, Auto refresh checks the latest 100 raw Helius transactions every 10 seconds after each response. The interface shows the source, polling mode and last update. Busy periods can have gaps.
-- **Early Radar and token research:** CoinGecko onchain pool/token endpoints, with GeckoTerminal public fallback when no CoinGecko key is configured. Signals are heuristics based on the sampled pools, not validated forecasts.
-- **Wallet Radar:** Solana RPC for SPL/Token-2022 balances, CoinGecko for market enrichment and, on eligible plans, wallet balances, swaps, transfers and PnL. Native SOL transfers are not included in CoinGecko token transfers.
-- **Smart Money:** Solana RPC verification and Helius transaction history. CoinGecko data is not equivalent to the full Helius transaction and wallet history.
-- **Tokenized stocks:** exact mint and symbol matches between the official xStocks product pages and CoinGecko, with initialized mint verification through Solana RPC. If issuer pagination fails, only the first-page subset is used and labeled. Other issuers are not covered. Traditional equity reference prices are unavailable.
-- **Personal features:** authenticated favorites and demo portfolios use PostgreSQL. Price-alert rules are checked by a running server and while `/alerts` is open; serverless instances may stop between requests. Events appear in-app; no external delivery is configured. Paper trading never places onchain orders.
+[Open the live app](https://token-monitor-2.vercel.app/) · [Quick start](#quick-start) · [Long Tail hackathon track](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
 
-See [provider coverage and implementation status](IMPLEMENTATION_STATUS.md) for cache intervals, historical coverage and limitations. Never expose provider keys to browser code or commit credentials.
+## Green and Orange themes
 
-## Local setup
+Use the switch in the top bar to move between two color palettes. The page crossfades as the thumb slides past a nearly black strip. The app remembers the selected palette between visits and respects your browser's reduced-motion preference.
+
+| Green | Orange |
+| --- | --- |
+| ![Token Monitor dashboard in the Green theme](docs/screenshots/dashboard-green.jpg) | ![Token Monitor dashboard in the Orange theme](docs/screenshots/dashboard-orange.jpg) |
+
+![Token Discovery in the Orange theme, showing Solana pools, liquidity, volume, and heuristic signal scores](docs/screenshots/token-discovery.jpg)
+
+*Local screenshots captured on 20 December 2026. Prices and onchain data are snapshots from [CoinGecko API](https://www.coingecko.com/en/api) and [GeckoTerminal](https://www.geckoterminal.com/).*
+
+## Features
+
+| Workspace | What you can do |
+| --- | --- |
+| Market Overview and Token Discovery | Browse new and trending Solana pools and compare observed pool age, liquidity, 24-hour volume, and rule-based events. |
+| Early Radar | Inspect pools for buy pressure, volume acceleration, price drift, and liquidity. Scores are heuristics calculated from sampled pools. |
+| Token Intelligence | Open a token by mint, inspect pool OHLCV and liquidity, or compare tokens side by side. |
+| Live Monitor and Wallet Radar | Follow a token's transactions, inspect Solana wallet balances, and view supported wallet activity. |
+| Tokenized Stocks | Explore prices and trading volume for verified xStocks on Solana. |
+| Watchlist, alerts, and portfolios | Follow assets, set in-app price alerts, and simulate orders with paper portfolios. |
+
+## Long Tail 2026 hackathon
+
+Token Monitor is participating in the [Analytics, Data & Media with CoinGecko Data track](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data) of [Long Tail, a Solana hackathon by CoinGecko API and Superteam](https://superteam.fun/earn/hackathon/long-tail).
+
+Starting 1 December 2026, we added a research workflow to the existing transaction tracker. Token Discovery and Early Radar surface Solana pools and explain the conditions behind each signal. From there, token detail pages show pool candles, liquidity, and activity. The December work also added verified xStocks views and a CoinGecko-backed Solana wallet profile. [Development changelog](docs/CHANGELOG.md)
+
+### How CoinGecko API is used
+
+- **Market data** powers the dashboard's quotes and charts, plus market prices and volume for supported tokenized stocks.
+- **Solana onchain data** powers pool discovery, token detail pages, and Early Radar. The app reads new and trending pools, OHLCV candles, liquidity, and transaction breakdowns.
+- **Wallet data** provides balances, swaps, transfers, and PnL on eligible plans. CoinGecko token transfer results omit native SOL transfers.
+
+The server keeps API keys out of the browser. Public GeckoTerminal endpoints provide an onchain fallback when a CoinGecko key is absent. Available data and rate limits vary by provider and plan. [CoinGecko API docs](https://docs.coingecko.com/) · [Provider coverage](IMPLEMENTATION_STATUS.md)
+
+### How Solana is used
+
+Solana mint addresses connect pool discovery, token comparison, and live transaction monitoring. Solana RPC reads SPL and Token-2022 balances and verifies xStocks mint accounts against issuer and CoinGecko listings. The app uses Helius for transaction subscriptions and history, and users can connect a Solana wallet for sign-in. Public market research is accessible as a guest.
+
+## Quick start
+
+Use Node.js 22 and npm. Clone the repository, install dependencies, and copy the environment template.
 
 ```bash
+git clone https://github.com/devcodex2025/token-monitor.git
+cd token-monitor
 npm install
 cp .env.local.example .env.local
-bash scripts/local-postgres.sh start
-# Edit .env.local and provide DATABASE_URL, server-side keys and NEXTAUTH_SECRET.
+```
+
+In PowerShell, use `Copy-Item .env.local.example .env.local` for the last command. Both [.env.example](.env.example) and [.env.local.example](.env.local.example) contain placeholders.
+
+| Environment variable | What it enables |
+| --- | --- |
+| `COINGECKO_PRO_API_KEY` or `COINGECKO_DEMO_API_KEY` | Market and onchain data. A `COINGECKO_API_KEY` with `COINGECKO_API_PLAN=pro` or `demo` also works. Keep one key configuration and remove unused placeholders. |
+| `HELIUS_API_KEY` | Live Monitor and Helius transaction history. |
+| `SOLANA_RPC_URL` | Optional custom RPC endpoint for server-side Solana queries. |
+| `DATABASE_URL` | PostgreSQL for persistent accounts, favorites, alerts, and paper portfolios. |
+| `NEXTAUTH_URL` and `NEXTAUTH_SECRET` | Wallet sign-in and sessions. For local development use `http://localhost:3000` and a generated secret. |
+
+On Linux, run `bash scripts/local-postgres.sh start` and copy the printed `DATABASE_URL` into `.env.local`. For an existing PostgreSQL installation or another OS, follow the [database and migration guide](docs/guides/POSTGRES.md). Google sign-in is optional. [Google OAuth setup](docs/guides/GOOGLE_OAUTH.md)
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`. Configure `COINGECKO_PRO_API_KEY` or `COINGECKO_DEMO_API_KEY`; `COINGECKO_API_KEY` also works with `COINGECKO_API_PLAN=pro` or `demo`. Without a CoinGecko key the onchain public GeckoTerminal fallback has different coverage. Configure `HELIUS_API_KEY` for live monitoring and Helius history, and optionally `SOLANA_RPC_URL` for Solana account scanning. Provider plans determine endpoint access and limits.
+Open [localhost:3000](http://localhost:3000/). Store provider keys and database credentials in `.env.local` or deployment secrets.
 
-Wallet authentication requires `NEXTAUTH_SECRET` and `NEXTAUTH_URL`; Google sign-in additionally requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and a matching redirect URI. See [Google OAuth setup](docs/guides/GOOGLE_OAUTH.md). Put secrets in `.env.local` or deployment secret settings, never in the repository.
+## Routes and data coverage
 
-Use [PostgreSQL setup](docs/guides/POSTGRES.md) for local storage, the SQLite importer and Supabase transfer. Set server-only `DATABASE_URL` before starting the app.
+- `/` shows crypto and tokenized stock markets. `/monitor` opens Live Monitor and wallet tools. If Helius subscriptions are unavailable, Auto refresh polls the latest 100 raw transactions every 10 seconds after each response. Busy periods can have gaps.
+- `/analytics`, `/analytics/discovery`, `/analytics/events`, and `/early-radar` cover market research and pool signals. `/tokens/:mint` and `/compare` support token-level research.
+- `/stocks` covers verified xStocks market data. If issuer pagination fails, the app labels the first-page subset. Traditional equity reference prices are unavailable.
+- `/watchlist`, `/account`, `/alerts`, and `/portfolios` cover personal features. Alert delivery is in-app and background checks depend on a running server. Paper portfolios simulate trades with virtual funds.
+- `/api/v1/tokens/:mint/coverage` returns the timestamps and coverage of observed price samples.
 
-## Main routes
-
-See the [route inventory](docs/ROUTES.md) for page and handler paths and the [public API guide](docs/guides/PUBLIC_API.md) for response fields.
-
-- `/` — Live Monitor, Early Radar, Wallet Radar and Smart Money.
-- `/analytics`, `/analytics/discovery`, `/analytics/events` — current market research and heuristic events.
-- `/tokens/:mint`, `/compare` — token intelligence and comparison.
-- `/stocks` — limited verified xStocks market universe.
-- `/watchlist`, `/account`, `/alerts` — personal features.
-- `/portfolios` — paper-trading portfolios.
-- `/api/v1/tokens/:mint/coverage` — observed price-sample coverage; it does not claim continuous market history.
-
-See [public API guide](docs/guides/PUBLIC_API.md) and [UI/UX specification](docs/UI_UX_SPECIFICATION.md). Other incomplete navigation routes display their missing dependency.
+[Route inventory](docs/ROUTES.md) · [Public API guide](docs/guides/PUBLIC_API.md) · [Implementation status](IMPLEMENTATION_STATUS.md) · [Feature registry](docs/FEATURES_AND_CHANGELOG.md) · [UI/UX specification](docs/UI_UX_SPECIFICATION.md)
 
 ## Checks
 

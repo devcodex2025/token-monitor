@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 type Theme = 'standard' | 'orange';
 const storageKey = 'tm-theme';
@@ -32,23 +33,36 @@ export default function ThemeSwitcher() {
     };
   }, []);
 
-  function choose(value: Theme) {
+  function toggleTheme() {
+    const value = document.documentElement.dataset.theme === 'orange' ? 'standard' : 'orange';
     applyTheme(value);
     setTheme(value);
     try { localStorage.setItem(storageKey, value); } catch { /* Retain the current page selection. */ }
   }
 
+  function switchTheme() {
+    if (document.startViewTransition && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      document.startViewTransition(() => flushSync(toggleTheme));
+      return;
+    }
+    toggleTheme();
+  }
+
   return (
-    <div role="group" aria-label="Color theme" className="tm-themes">
-      {(['standard', 'orange'] as const).map(value => {
-        const label = value === 'orange' ? 'Orange' : 'Standard';
-        return (
-          <button key={value} type="button" title={label} aria-label={label + ' theme'}
-            aria-pressed={theme === value} data-palette={value} onClick={() => choose(value)}>
-            <i aria-hidden="true"/><span>{label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-label="Orange theme"
+      aria-checked={theme === 'orange'}
+      title={theme === 'orange' ? 'Switch to Green theme' : 'Switch to Orange theme'}
+      className="tm-theme-switch"
+      onClick={switchTheme}
+    >
+      <span className="tm-theme-track" aria-hidden="true">
+        <span className="tm-theme-scene tm-theme-green" />
+        <span className="tm-theme-scene tm-theme-orange" />
+        <span className="tm-theme-thumb" />
+      </span>
+    </button>
   );
 }
