@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import axios from 'axios';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'token-monitor-alerts-'));
+const originalDirectory = process.cwd();
 process.chdir(dir);
 process.env.COINGECKO_PRO_API_KEY = 'test-key';
 const db = await import('../lib/stocksDb');
@@ -42,4 +43,8 @@ try {
     assert.equal((await runPriceAlertCycle()).created, 0);
   } finally { axios.get = originalGet; }
   console.log('Price thresholds, worker, freshness, cooldown, owner isolation and guest migration checks passed');
-} finally { await cleanup(); fs.rmSync(dir, { recursive: true, force: true }); }
+} finally {
+  process.chdir(originalDirectory);
+  await cleanup();
+  fs.rmSync(dir, { recursive: true, force: true });
+}

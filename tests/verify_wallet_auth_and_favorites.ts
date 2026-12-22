@@ -8,6 +8,7 @@ import nacl from 'tweetnacl';
 import bs58 from 'bs58';
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'token-monitor-auth-'));
+const originalDirectory = process.cwd();
 process.chdir(directory);
 const authDb = await import('../lib/authDb');
 const { authorizeWallet: authorize } = await import('../lib/walletAuth');
@@ -31,6 +32,8 @@ try {
   assert.equal(await authDb.removeFavorite(second.id, 'mint-a'), false);
   assert.equal((await authDb.listFavorites(user.id)).length, 2);
   console.log('Wallet signatures, nonce replay, favorite merge and ownership checks passed');
-} finally { await cleanup();
+} finally {
+  process.chdir(originalDirectory);
+  await cleanup();
   fs.rmSync(directory, { recursive: true, force: true });
 }
