@@ -1,6 +1,7 @@
 import { personalOwner, withPersonalCookie } from '@/lib/personalOwner';
 import { NextRequest, NextResponse } from 'next/server';
 import { canonicalMintAddress } from '@/lib/portfolioQuotes';
+import { MAX_PRICE_ALERT_RULES } from '@/lib/priceAlertLimits';
 import {
   createStockAlert,
   listStockAlerts,
@@ -66,8 +67,8 @@ export async function POST(request: NextRequest) {
       (!canonicalMintAddress(mintAddress) || thresholdValue === null || thresholdValue <= 0)) {
       return NextResponse.json({ error: 'A canonical Solana mint and a positive USD threshold are required' }, { status: 400 });
     }
-    if ((await listStockAlerts(owner.id)).length >= 100) {
-      return NextResponse.json({ error: 'Maximum 100 alert definitions per owner' }, { status: 400 });
+    if ((await listStockAlerts(owner.id)).length >= MAX_PRICE_ALERT_RULES) {
+      return NextResponse.json({ error: `Maximum ${MAX_PRICE_ALERT_RULES} alert definitions per owner` }, { status: 400 });
     }
     const id = await createStockAlert({
       guestId: owner.id,

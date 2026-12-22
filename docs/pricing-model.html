@@ -16,10 +16,10 @@ input:disabled{opacity:.4}select{font-size:16px}output{color:#ffbe8b}</style>
 <label>Free, осіб<input name="free" min="0" type="number" value="0"></label>
 <label>Standard, осіб<input name="s" min="0" type="number" value="10"></label>
 <label>Premium, осіб<input name="p" min="0" type="number" value="0"></label>
-<label>Standard за 30 днів, USDC<input name="sp" step=".01" min="0" type="number" value="30"></label>
-<label>Premium за 30 днів, USDC<input name="pp" step=".01" min="0" type="number" value="60"></label>
-<label>Знижка Standard, %<input name="ds" type="number" step=".1" min="0" max="100" value="15"></label>
-<label>Знижка Premium, %<input name="dp" type="number" step=".1" min="0" max="100" value="20"></label>
+<label>Standard за 30 днів, USDC<input name="sp" step=".01" min="0" type="number" value="7"></label>
+<label>Premium за 30 днів, USDC<input name="pp" step=".01" min="0" type="number" value="12"></label>
+<label>Standard за 365 днів, USDC<input name="sa" step=".01" min="0" type="number" value="70"></label>
+<label>Premium за 365 днів, USDC<input name="pa" step=".01" min="0" type="number" value="120"></label>
 </div></section>
 <section><h2>Бюджет у USD</h2><div>
 <label><a href="https://www.coingecko.com/en/api/pricing">CoinGecko Analyst</a> / міс.<input name="cg" min="0" step=".01" type="number" value="129"></label>
@@ -41,13 +41,12 @@ input:disabled{opacity:.4}select{font-size:16px}output{color:#ffbe8b}</style>
 const form=document.querySelector('form'),put=(id,value)=>document.getElementById(id).textContent=value;
 const fmt=x=>x.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
 function calc(){
-for(const k of ['ds','dp'])form.elements[k].disabled=form.elements.term.value==='1';
 for(const k of ['cg','he'])form.elements[k].disabled=form.elements.billing.value==='1';
 for(const k of ['cgy','hey'])form.elements[k].disabled=form.elements.billing.value==='0';
 const d=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]));
 if(!form.checkValidity()){for(const id of ['rev','cost','profit','margin','floor','scenario'])put(id,'—');put('summary','Перевірте числові значення');return}
 const api=d.billing?(d.cgy+d.hey)/12:d.cg+d.he;
-const s=d.sp*d.term*(1-(d.ds||0)/100),p=d.pp*d.term*(1-(d.dp||0)/100);
+const s=d.term===12?d.sa:d.sp,p=d.term===12?d.pa:d.pp;
 const n=d.s+d.p,r=d.s*s+d.p*p,pc=d.pc*d.term;
 const f=(api+d.ve+d.su+d.extra+d.free*d.fc)*d.term,base=f+n*pc,c=base+r*d.loss/100,net=r-c,m=1-(d.loss+d.goal)/100;
 put('scenario','Standard '+fmt(s)+' USDC · Premium '+fmt(p)+' USDC · '+(d.term===12?'за 365 днів':'за 30 днів')+'. Фіксовані витрати за період — '+fmt(f)+' USD. '+(d.billing?'Передплата за API — '+fmt(d.cgy+d.hey)+' USD за рік.':'API оплачуються щомісяця.'));

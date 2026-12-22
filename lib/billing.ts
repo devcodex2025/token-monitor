@@ -15,7 +15,7 @@ import {
 } from '@solana/spl-token';
 import { postgres } from './postgres';
 import { CheckoutError, quotePlan } from './tmrQuote';
-import { TMR, prices, planPrice, planExpiry, type BillingPeriod, type PaidPlan } from './plans';
+import { TMR, prices, annualPrices, planPrice, planExpiry, type BillingPeriod, type PaidPlan } from './plans';
 import { membership } from './entitlements';
 
 const mint = new PublicKey(TMR);
@@ -33,11 +33,7 @@ export function billingConfig() {
     enabled,
     recipient: enabled ? recipient : '',
     prices,
-    annualPrices: {
-      free: 0,
-      standard: planPrice('standard', 'annual'),
-      premium: planPrice('premium', 'annual'),
-    },
+    annualPrices,
   };
 }
 
@@ -58,9 +54,10 @@ export async function checkout(
   quotedPrice: number,
   period: BillingPeriod,
 ) {
+  if (quotedPrice !== planPrice(plan, period))
+    throw new CheckoutError('The plan price changed. Reload to update prices, then request a fresh quote.');
   const config = billingConfig();
-  if (!config.enabled || quotedPrice !== planPrice(plan, period))
-    throw new CheckoutError('Checkout unavailable or price changed. Reload plans.');
+  if (!config.enabled) throw new CheckoutError('Checkout is unavailable.');
   if ((await membership(userId)).plan !== 'free') throw new CheckoutError('You already have an active plan.');
   const payer = new PublicKey(wallet);
   const recipient = new PublicKey(config.recipient);

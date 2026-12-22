@@ -22,6 +22,12 @@ fabricated identity, unverified mint, or incomplete acceptance criterion.
 When a provider or credential is unavailable, record a visible unavailable state
 and an exact dependency, not a success-shaped fallback.
 
+## 2026-12-22 — Pricing and plan comparison
+
+- `/pricing` compares Free, Standard and Premium. New Standard purchases cost 7 USDC for 30 days or 70 USDC upfront for 365 days. Premium costs 12 or 120 USDC. Annual savings are 16.67% against twelve 30-day purchases. Checkout displays the full quoted $TMR transfer before wallet approval.
+- `GET /api/billing` publishes both price schedules. Prepare rejects stale totals before creating orders. Verification uses the units and billing period already stored in the order. Plan limits, grants and storage schema are unchanged.
+- Local regression coverage uses disposable PostgreSQL and fixture Jupiter quotes and Solana transactions. Live wallet transfers are outside the test.
+
 ## 2026-12-22 — Supabase migration checks
 
 The [portfolio import migration](../supabase/migrations/20261222014717_expand_demo_portfolio_import_to_50.sql) raises the limit from 12 to 50 assets. The [Radar migration](../supabase/migrations/20261222014718_radar_signals.sql) adds two private tables. After applying both migrations, we verified the new limit, row-level security, the append-only triggers and the runtime role’s read and insert privileges. Anonymous and authenticated browser roles have no schema access.
