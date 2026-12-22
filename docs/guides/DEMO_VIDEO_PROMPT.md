@@ -15,15 +15,15 @@ Use genuine screen recordings for interface shots. Keep button labels, portfolio
 | 00:16–00:27 | Open **My workspace** in a prepared demo account. Point to both portfolio cards, their separate virtual balances and the Watchlists, Price alerts and Smart Money links. | “Your workspace keeps stock and crypto simulations separate, together with your watchlists and alerts.” |
 | 00:27–00:45 | Open **Tokenized stocks**. Download the example JSON, show the two stock entries, select the file, read the preview and press **Confirm simulated buys**. Show the actual resulting holdings. | “Use one JSON file to add several tokenized stock positions. Review the tickers and quantities, then confirm the batch using your virtual cash.” |
 | 00:45–01:02 | Open **Solana tokens**, show a second JSON file with SOL and JUP mints, preview and confirm. Cut to **Holdings**, **History** and **Analytics**. | “The token portfolio accepts Solana mint addresses. After import, inspect your holdings, check the simulated trade history and track performance.” |
-| 01:02–01:14 | Show **Pricing**, select Premium and show the monthly price. Optionally switch to Annual for the second figure. Hold the pricing card for at least five seconds. | “Batch JSON import is part of Premium. It’s priced at sixty USDC for thirty days, payable in TMR. The 365-day option is five hundred seventy-six USDC, paid upfront in TMR.” |
+| 01:02–01:14 | Show **Pricing**, select Premium and show the monthly price. Optionally switch to Annual for the second figure. Hold the pricing card for at least five seconds. | “Batch JSON import is part of Premium. It’s priced at twelve USDC for thirty days, payable in TMR. The 365-day option is one hundred twenty USDC, paid upfront in TMR.” |
 | 01:14–01:22 | Briefly show Smart Money recent activity, then switch from green to orange. | “Follow activity from the wallets you research, then return to a workspace set up the way you like.” |
 | 01:22–01:30 | Logo, public URL and hackathon track. Optional quick shot of the footer coin toggle behind the end slate. | “Open Token Monitor and try paper trading on Solana market data.” |
 
 **Exact pricing overlay**
 
 - `Premium · Batch JSON import`
-- `60 USDC / 30 days · payable in $TMR`
-- `576 USDC / 365 days · payable in $TMR`
+- `12 USDC / 30 days · payable in $TMR`
+- `120 USDC / 365 days · payable in $TMR`
 
 **Example stock file**
 
@@ -54,7 +54,7 @@ Deliver a **55-second, 1080×1080 (1:1), 30 fps** edit alongside the full demo. 
 | 00:00–00:03 | Start on a real JSON import preview. Show the hook **One JSON file. Multiple paper trades.** |
 | 00:03–00:19 | Show the tokenized-stock portfolio. Select the JSON file, read the quantities, confirm the simulated buys and show the resulting holdings. |
 | 00:19–00:35 | Repeat for the Solana-token portfolio. Show one mint in the file and a readable symbol in Holdings. |
-| 00:35–00:46 | Show the Premium card. Hold **60 USDC / 30 days · payable in $TMR** on screen for at least five seconds. If space permits, show **576 USDC / 365 days** below it. |
+| 00:35–00:46 | Show the Premium card. Hold **12 USDC / 30 days · payable in $TMR** on screen for at least five seconds. If space permits, show **120 USDC / 365 days** below it. |
 | 00:46–00:55 | Show the Token Monitor wordmark, **Try paper trading**, the site URL and the Superteam Long Tail hackathon credit. |
 
 Keep **Simulated USD · Paper trading** visible during both imports. Make the call to action legible on a mobile screen.

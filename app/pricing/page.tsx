@@ -11,10 +11,10 @@ export default function Pricing() {
       <DashboardShell title="Plans">
         <main className="tm-page">
           <a href="/">← Token Monitor</a>
-          <h1>How many assets do you track?</h1>
+          <h1>Plans and pricing</h1>
           <p>
             Start free. Paid plans last 30 or 365 days and never renew automatically. Prices are indexed
-            to USDC. Your wallet sends only $TMR for the plan.
+            to USDC. Pay only in $TMR. Network and swap fees are separate.
           </p>
           <PlanCheckout />
           <details>

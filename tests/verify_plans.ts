@@ -10,7 +10,7 @@ import { createOrGetPortfolio } from '../lib/portfolioDb';
 import { executeMarketOrder } from '../lib/portfolioTrading';
 import { membership, limits } from '../lib/entitlements';
 import { quotePlan } from '../lib/tmrQuote';
-import { TMR, USDC, prices, planPrice, planExpiry } from '../lib/plans';
+import { TMR, USDC, annualSavings, annualMonthlyEquivalent, plans, planPrice, planExpiry } from '../lib/plans';
 import { matchesPayment, checkout } from '../lib/billing';
 const mock = async (inputMint: string, outputMint: string, amount: bigint) => {
   const out = String(inputMint === USDC ? amount * 1000n : amount / 1000n);
@@ -25,16 +25,23 @@ const mock = async (inputMint: string, outputMint: string, amount: bigint) => {
     routePlan: [{}],
   };
 };
-assert.equal(planPrice('free', 'annual'), 0);
-assert.equal(planPrice('standard', 'annual'), 306);
-assert.equal(planPrice('premium', 'annual'), 576);
+for (const [plan, monthly, annual] of [['free', 0, 0], ['standard', 7, 70], ['premium', 12, 120]] as const) {
+  assert.equal(planPrice(plan, 'monthly'), monthly);
+  assert.equal(planPrice(plan, 'annual'), annual);
+}
+assert.deepEqual(annualSavings('standard'), { base: 84, amount: 14, percent: '16.67' });
+assert.deepEqual(annualSavings('premium'), { base: 144, amount: 24, percent: '16.67' });
+assert.equal(annualMonthlyEquivalent('standard'), '5.83');
+assert.equal(annualMonthlyEquivalent('premium'), '10.00');
+assert.deepEqual(Object.values(plans).map(plan => plan.limit), [10, 50, 200]);
 assert.equal(planExpiry(123, 'annual'), 123 + 365 * 86400000);
 assert.equal(planExpiry(123, 'monthly'), 123 + 30 * 86400000);
-assert.equal(await quotePlan('standard', mock, 'annual'), 306000000000n);
-assert.equal(await quotePlan('premium', mock, 'annual'), 576000000000n);
+assert.equal(await quotePlan('standard', mock), 7000000000n);
+assert.equal(await quotePlan('premium', mock), 12000000000n);
+assert.equal(await quotePlan('standard', mock, 'annual'), 70000000000n);
+assert.equal(await quotePlan('premium', mock, 'annual'), 120000000000n);
 process.env.TMR_RECIPIENT = Keypair.generate().publicKey.toBase58();
-await assert.rejects(checkout('test', 'standard', 'unused', 30, 'annual'), /price changed/);
-assert.equal(await quotePlan('standard', mock), BigInt(prices.standard) * 1000000000n);
+await assert.rejects(checkout('test', 'standard', 'unused', 7, 'annual'), /price changed/);
 await assert.rejects(
   quotePlan('premium', async () => ({ error: 'No route' })),
   /paused/,
@@ -149,7 +156,9 @@ try {
   await assert.rejects(buy('asset10'), /10 open/);
   await postgres
     .prepare(
-      "INSERT INTO token_monitor.tmr_orders VALUES ('test',?,'standard','payer','dest','1',0,'signature',?)",
+      `INSERT INTO token_monitor.tmr_orders
+      (reference,user_id,plan,payer,destination,units,created_at,signature,valid_until)
+      VALUES ('test',?,'standard','payer','dest','1',0,'signature',?)`,
     )
     .run(id, Date.now() + 60000);
   assert.equal((await limits(id)).limit, 50);
@@ -158,6 +167,7 @@ try {
   await postgres.prepare('UPDATE token_monitor.tmr_orders SET valid_until=1').run();
   assert.equal((await membership(id)).plan, 'free');
   assert.equal((await listFavorites(id)).length, 11);
+  assert.equal((await listStockWatchlistItems('user:' + id)).length, 10);
   await assert.rejects(buy('asset11'), /10 open/);
   console.log('Quotes, TMR settlement, free limits, concurrent merge, upgrade and expiry passed.');
 } finally {

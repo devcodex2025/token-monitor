@@ -6,9 +6,10 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { Transaction } from '@solana/web3.js';
 import {
   plans,
-  prices,
   planPrice,
-  annualDiscount,
+  annualSavings,
+  annualMonthlyEquivalent,
+  billingDays,
   type BillingPeriod,
   formatTmr,
   type PaidPlan,
@@ -18,10 +19,19 @@ import {
   USDC,
 } from '@/lib/plans';
 import SignInModal from './SignInModal';
+import PlanComparison, { planIds } from './PlanComparison';
+
+const standardSavings = annualSavings('standard');
+const premiumSavings = annualSavings('premium');
+const savings = {
+  standard: `Save ${standardSavings.amount} USDC (${standardSavings.percent}%)`,
+  premium: `Save ${premiumSavings.amount} USDC (${premiumSavings.percent}%)`,
+};
 
 type Receipt = { reference: string; signature: string };
 type Offer = {
   plan: PaidPlan;
+  period: BillingPeriod;
   wallet: string;
   reference: string;
   transaction: string;
@@ -129,7 +139,7 @@ export default function PlanCheckout() {
     } catch {}
   }
   async function pay() {
-    if (!offer || offer.wallet !== wallet || offer.expires <= Date.now() || pending)
+    if (!offer || offer.period !== period || offer.wallet !== wallet || offer.expires <= Date.now() || pending)
       throw new Error('Request a new quote.');
     if ((await connection.getGenesisHash()) !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')
       throw new Error('Select Solana mainnet.');
@@ -159,45 +169,44 @@ export default function PlanCheckout() {
         ...(await api({ action: 'prepare', plan, wallet, period, price: planPrice(plan, period) })),
         wallet,
         plan,
+        period,
       }),
     );
   }
   return (
     <>
-      <div className="tm-billing" role="group" aria-label="Billing period">
-        {(['monthly', 'annual'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            disabled={busy || !!pending}
-            aria-pressed={period === option}
-            onClick={() => {
-              if (period !== option) {
-                setOffer(null);
-                setMessage('');
-                setPeriod(option);
-              }
-            }}
-          >
-            {option === 'monthly' ? '30 days' : 'Annual'}
-            {option === 'annual' && <span>Save up to 20%</span>}
-          </button>
-        ))}
+      <div className="tm-plan-toolbar">
+        <div className="tm-billing" role="group" aria-label="Billing period" aria-describedby="billing-basis">
+          {(['monthly', 'annual'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              disabled={busy || !!pending}
+              aria-pressed={period === option}
+              onClick={() => {
+                if (period !== option) {
+                  setOffer(null);
+                  setMessage('');
+                  setPeriod(option);
+                }
+              }}
+            >
+              {option === 'monthly' ? '30 days' : 'Annual'}
+              {option === 'annual' && <span>Save {standardSavings.percent}%</span>}
+            </button>
+          ))}
+        </div>
+        <a href="#compare-plans">Compare plans ↓</a>
       </div>
-      {yearly && (
-        <p>
-          One upfront payment for 365 days. Savings compare the annual price with twelve 30-day
-          purchases.
-        </p>
-      )}
+      <p id="billing-basis">Annual savings compare 365 days, paid upfront, with 12 × 30 days (360 days).</p>
       <div className="tm-plans">
-        {(Object.keys(plans) as Plan[]).map((id) => {
+        {planIds.map((id) => {
           const plan = plans[id];
           return (
-            <article key={id} className={id === 'standard' ? 'tm-card tm-highlight' : 'tm-card'}>
+            <article key={id} aria-label={plan.name} className={id === 'standard' ? 'tm-card tm-highlight' : 'tm-card'}>
               <h2>
                 {plan.name}{' '}
-                {yearly && id !== 'free' && <span className="tm-save">−{annualDiscount[id]}%</span>}
+                {id === 'standard' && <span className="tm-recommended">Recommended</span>}
               </h2>
               <p>{plan.description}</p>
               <div className="tm-price">
@@ -207,18 +216,19 @@ export default function PlanCheckout() {
                 {id === 'free'
                   ? 'No payment required'
                   : yearly
-                    ? '365 days · paid upfront in $TMR'
+                    ? '365 days, paid upfront'
                     : '30 days · payable only in $TMR'}
               </small>
               {yearly && id !== 'free' && (
-                <small className="tm-saving">
-                  {(planPrice(id, period) / 12).toFixed(2)} USDC / month · Save{' '}
-                  {prices[id] * 12 - planPrice(id, period)} USDC
-                </small>
+                <div className="tm-card-savings">
+                  <small>{annualMonthlyEquivalent(id)} USDC / month equivalent</small>
+                  <small>12 × 30 days · {annualSavings(id).base} USDC</small>
+                  <small className="tm-saving">Annual savings · {savings[id]}</small>
+                </div>
               )}
               <ul>
                 <li>{plan.limit} watched tokens</li>
-                <li>{plan.limit} watched stocks</li>
+                <li>{plan.limit} watched tokenized stocks</li>
                 <li>{plan.limit} open positions per demo portfolio</li>
                 {'features' in plan && plan.features.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
@@ -249,38 +259,34 @@ export default function PlanCheckout() {
                           : 'Get $TMR quote'}
                 </button>
               )}
+              {offer?.plan === id && offer.period === period && offer.wallet === wallet && (
+                <section className="tm-order-summary" aria-label="Order summary">
+                  <h3>{plan.name} · {billingDays[offer.period]} days</h3>
+                  {offer.period === 'annual' && <p className="tm-saving">Annual savings · {savings[id]}</p>}
+                  <p><strong>{planPrice(id, offer.period)} USDC · {formatTmr(offer.units)}</strong></p>
+                  <p>Balance {formatTmr(offer.balance)} · Solana mainnet</p>
+                  {offer.insufficient ? (
+                    <p>Insufficient $TMR. <a href="#get-tmr">Swap for $TMR</a> and request a new quote.</p>
+                  ) : (
+                    <>
+                      <p>Recipient <code>{recipient}</code></p>
+                      <p>
+                        Review the transfer in your wallet before {new Date(offer.expires).toLocaleTimeString()}.
+                        Network and token account fees may require SOL.
+                      </p>
+                      <button className="tm-action" disabled={busy} onClick={() => void run(pay)}>
+                        Pay {formatTmr(offer.units)}
+                      </button>
+                    </>
+                  )}
+                </section>
+              )}
             </article>
           );
         })}
       </div>
       {account?.until && <p>Active through {new Date(account.until).toLocaleDateString('en-GB')}.</p>}
       {account?.source === 'grant' && <p>Premium access was granted by an administrator.</p>}
-      {offer && (
-        <section className="tm-card">
-          <h2>
-            {plans[offer.plan].name} · {yearly ? '365 days' : '30 days'} ·{' '}
-            {planPrice(offer.plan, period)} USDC · {formatTmr(offer.units)}
-          </h2>
-          <p>Balance {formatTmr(offer.balance)} · Solana mainnet</p>
-          {offer.insufficient ? (
-            <p>Insufficient $TMR. Swap below and request a new quote.</p>
-          ) : (
-            <>
-              <p>
-                Recipient <code>{recipient}</code>
-              </p>
-              <p>
-                Review the transfer in your wallet. This quote expires at{' '}
-                {new Date(offer.expires).toLocaleTimeString()}. Network and token account fees may
-                require SOL.
-              </p>
-              <button className="tm-action" disabled={busy} onClick={() => void run(pay)}>
-                Pay {formatTmr(offer.units)}
-              </button>
-            </>
-          )}
-        </section>
-      )}
       {pending && (
         <section className="tm-card">
           <a
@@ -296,7 +302,8 @@ export default function PlanCheckout() {
         </section>
       )}
       <p role="status">{busy ? 'Checking Solana…' : message}</p>
-      <div className="tm-card">
+      <PlanComparison period={period} savings={savings} />
+      <div className="tm-card" id="get-tmr">
         <h2>Need $TMR?</h2>
         <p>
           Swap in your wallet, then return for a fresh quote. A swap alone does not activate a plan. If
