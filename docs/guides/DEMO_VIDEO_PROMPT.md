@@ -45,6 +45,20 @@ Use genuine screen recordings for interface shots. Keep button labels, portfolio
 
 Show the text **Simulated USD · Paper trading** during both imports. Use a clean demo account and mask identities, notifications, credentials and wallet balances. If a quote cannot be loaded during capture, record a fresh attempt and show the actual result. Keep the end card open long enough to read `token-monitor-2.vercel.app`. Use captions for pricing and key actions, and keep any voice-over claims aligned with the interface in the recording.
 
+## X feed cut
+
+Deliver a **55-second, 1080×1080 (1:1), 30 fps** edit alongside the full demo. Export MP4 with H.264 video and AAC audio under 512 MB, plus a matching SRT. Burn in concise English captions so the post works on mute. Reframe the actual interface for mobile viewing. Enlarge the JSON preview, the confirmation button and the holdings result. Keep captions clear of those details and check the final cut on a phone. [X video upload requirements](https://help.x.com/en/using-x/x-videos)
+
+| Time | Show |
+| --- | --- |
+| 00:00–00:03 | Start on a real JSON import preview. Show the hook **One JSON file. Multiple paper trades.** |
+| 00:03–00:19 | Show the tokenized-stock portfolio. Select the JSON file, read the quantities, confirm the simulated buys and show the resulting holdings. |
+| 00:19–00:35 | Repeat for the Solana-token portfolio. Show one mint in the file and a readable symbol in Holdings. |
+| 00:35–00:46 | Show the Premium card. Hold **60 USDC / 30 days · payable in $TMR** on screen for at least five seconds. If space permits, show **576 USDC / 365 days** below it. |
+| 00:46–00:55 | Show the Token Monitor wordmark, **Try paper trading**, the site URL and the Superteam Long Tail hackathon credit. |
+
+Keep **Simulated USD · Paper trading** visible during both imports. Make the call to action legible on a mobile screen.
+
 ## Model and editing workflow
 
 Use **GPT-6.3 Astra** in ChatGPT Work or Codex with **High** reasoning, if it is available in your picker, to refine the narration, produce the subtitle file and draft the shot list from a screen recording. Edit and render the real capture in your video editor. Sora's web and app products and Sora API have been discontinued. [OpenAI model picker](https://help.openai.com/en/articles/20001354-choosing-a-model-in-chatgpt) · [Sora status](https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation)

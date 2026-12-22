@@ -1,3 +1,5 @@
+import { MAX_IMPORT_ROWS } from './portfolioImportFormat';
+
 export const TMR = 'AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS';
 export const swapUrl = (sell = 'So11111111111111111111111111111111111111112') =>
   'https://jup.ag/swap?sell=' + sell + '&buy=' + TMR;
@@ -11,7 +13,7 @@ export const plans = {
   premium: {
     name: 'Premium',
     limit: 200,
-    features: ['Batch JSON import for stock and crypto demo portfolios'],
+    features: [`Percentage-based JSON import for stock and crypto demo portfolios (up to ${MAX_IMPORT_ROWS} assets per import)`],
     description: 'Monitor large watchlists across crypto and tokenized stocks.',
   },
 } as const;

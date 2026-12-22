@@ -1,3 +1,4 @@
+import { recordRadarSignals } from '@/lib/signalHistory';
 import { safeErrorDetails } from '@/lib/safeError';
 import {
   buildIncludedMaps,
@@ -38,7 +39,7 @@ const MAJOR_SOLANA_MINTS = new Set([
 ]);
 
 function toFiniteNumber(value: string | number | null | undefined, fallback = 0): number {
-  if (value === null || value === undefined || value === '') return fallback;
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return fallback;
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
 }
@@ -136,7 +137,7 @@ export function scorePoolAccumulation(params: {
   const attrs = pool.attributes;
   const tx = attrs.transactions || {};
   const validFlow = (value: typeof tx.h1) => Boolean(value && ['buys', 'sells', 'buyers', 'sellers'].every((key) => {
-    const n = value[key as keyof typeof value]; return typeof n === 'number' && Number.isFinite(n) && n >= 0;
+    const n = value[key as keyof typeof value]; return Number.isSafeInteger(n) && n >= 0;
   }));
   const flow1hAvailable = validFlow(tx.h1);
   const flow6hAvailable = validFlow(tx.h6);
@@ -170,7 +171,7 @@ export function scorePoolAccumulation(params: {
   }
   const priceDriftAvailable = Number.isFinite(priceDrift6hPct);
   if (!priceDriftAvailable) priceDrift6hPct = 0; // Legacy numeric field; availability distinguishes missing data.
-  const volume24hAvailable = Number.isFinite(toFiniteNumber(attrs.volume_usd?.h24, NaN));
+  const volume24hAvailable = toFiniteNumber(attrs.volume_usd?.h24, NaN) >= 0;
   const priceAvailable = Number.isFinite(toFiniteNumber(attrs.base_token_price_usd, NaN)) && toFiniteNumber(attrs.base_token_price_usd, 0) > 0;
 
   const reserveInUsd = toFiniteNumber(attrs.reserve_in_usd, 0);
@@ -209,11 +210,13 @@ export function scorePoolAccumulation(params: {
     liquiditySafety: liquiditySafetyPassed,
   };
 
-  const passedAllCriteria =
-    criteria.buyPressure &&
-    criteria.volumeAcceleration &&
-    criteria.lowPriceDrift &&
-    criteria.liquiditySafety;
+  const passedCount = Object.values(criteria).filter(Boolean).length;
+  const complete = flow1hAvailable && flow6hAvailable && volStats.complete &&
+    priceDriftAvailable && volume24hAvailable && priceAvailable && reserveInUsd > 0;
+  const passedAllCriteria = complete && passedCount === 4;
+  const stage = !complete ? 'incomplete' : passedAllCriteria ? 'strict' :
+    passedCount === 3 ? 'expanded' : 'evaluated';
+  const buysPerBuyer1h = flow1hAvailable && h1Buyers > 0 ? h1Buys / h1Buyers : null;
 
   // Weighted Accumulation Score (0-100)
   // 1) Buyer imbalance index (0..40)
@@ -225,7 +228,9 @@ export function scorePoolAccumulation(params: {
     !flow6hAvailable || h6Buyers === 0
       ? 0
       : clamp(((buyerSellerRatio6h - 0.8) / (2.2 - 0.8)) * 20, 0, 20);
-  const buyerImbalanceScore = Math.round(h1Score + h6Score);
+  // Discount thin samples and repeated buys by a small set of addresses.
+  const breadth = clamp(h1Buyers / 5, 0, 1) * clamp(h1Buyers * 3 / Math.max(h1Buys, 1), 0, 1);
+  const buyerImbalanceScore = Math.round(h1Score * breadth + h6Score * clamp(h6Buyers / 10, 0, 1));
 
   // 2) Volume acceleration index (0..35)
   const volumeAccelerationScore =
@@ -299,6 +304,7 @@ export function scorePoolAccumulation(params: {
     accumulationScore,
     tier,
     passedAllCriteria,
+    stage, passedCount, buysPerBuyer1h,
     criteria,
     scoreBreakdown: {
       buyerImbalanceScore,
@@ -404,6 +410,10 @@ async function computeAccumulationRadarData(options: {
     fetchSolanaTrendingPools(1, bypassCache),
   ]);
 
+  if (!Array.isArray(newPoolsRes.data) || !Array.isArray(trendingPoolsRes.data)) {
+    throw new Error('Invalid discovery pool response');
+  }
+  let observedAt = Math.min(newPoolsRes.fetchedAt, trendingPoolsRes.fetchedAt);
   const tokensById = new Map<string, CgTokenResource>();
   const dexesById = new Map<string, CgDexResource>();
 
@@ -490,6 +500,8 @@ async function computeAccumulationRadarData(options: {
           fetchSolanaPoolOhlcvHour(poolAddr, 12, 1, bypassCache).catch(() => null),
         ]);
 
+        if (detailRes) observedAt = Math.min(observedAt, detailRes.fetchedAt);
+        if (ohlcvRes) observedAt = Math.min(observedAt, ohlcvRes.fetchedAt);
         let mergedPool = pool;
         if (detailRes?.data) {
           mergedPool = detailRes.data;
@@ -524,6 +536,9 @@ async function computeAccumulationRadarData(options: {
       if (a.passedAllCriteria !== b.passedAllCriteria) {
         return a.passedAllCriteria ? -1 : 1;
       }
+      if (a.stage !== b.stage && (a.stage === 'expanded' || b.stage === 'expanded')) {
+        return a.stage === 'expanded' ? -1 : 1;
+      }
       return b.accumulationScore - a.accumulationScore;
     });
 
@@ -534,6 +549,8 @@ async function computeAccumulationRadarData(options: {
     signals,
     candidates,
     meta: {
+      observedAt,
+      history: 'unavailable',
       scannedPools: allUniquePools.length,
       corridorPools: corridorCandidates.length,
       evaluatedPools: candidates.length,
@@ -547,8 +564,20 @@ async function computeAccumulationRadarData(options: {
     },
   };
 
-  const expiresAt = setCachedValue(cacheKey, payload, RADAR_CACHE_TTL_MS);
+  if (minLiquidityUsd !== DEFAULT_MIN_LIQUIDITY_USD || maxLiquidityUsd !== DEFAULT_MAX_LIQUIDITY_USD) {
+    payload.meta.history = 'custom';
+  } else if (generatedAt - observedAt >= RADAR_CACHE_TTL_MS) {
+    payload.meta.history = 'stale';
+  } else if (process.env.DATABASE_URL) {
+    try {
+      payload.meta.history = await recordRadarSignals(payload);
+    } catch (error) {
+      console.warn('Signal history unavailable', safeErrorDetails(error));
+    }
+  }
+  const expiresAt = setCachedValue(cacheKey, payload, Math.max(0, observedAt + RADAR_CACHE_TTL_MS - Date.now()));
   payload.meta.cacheExpiresAt = expiresAt;
+  if (radarStaleCache.size >= 100) radarStaleCache.delete(radarStaleCache.keys().next().value!);
   radarStaleCache.set(cacheKey, {
     value: payload,
     staleExpiresAt: generatedAt + RADAR_STALE_TTL_MS,
@@ -588,7 +617,7 @@ export async function getAccumulationRadarData(options?: {
         void computeAccumulationRadarData({
           minLiquidityUsd,
           maxLiquidityUsd,
-          bypassCache: false,
+          bypassCache: true,
           cacheKey,
         })
           .catch(() => {})
@@ -607,7 +636,7 @@ export async function getAccumulationRadarData(options?: {
   }
 
   const pending = radarInFlight.get(cacheKey);
-  if (pending && !bypassCache) return pending;
+  if (pending) return pending;
 
   const request = computeAccumulationRadarData({
     minLiquidityUsd,

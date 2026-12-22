@@ -134,101 +134,145 @@
 .tm-footer {
   margin-top: 32px;
   overflow: hidden;
-  background: radial-gradient(
-    ellipse at 71% 28%,
-    color-mix(in srgb, var(--lit) 15%, transparent),
-    transparent 38%
-  );
   font-size: 13px;
 }
 .tm-footer-landscape {
-  --tm-footer-coin-lift: clamp(12px, 2vw, 28px);
-  --tm-footer-coin-turn: 1turn;
-  --tm-footer-wave-travel: 22px;
+  --coin-size: clamp(64px, 7.4vw, 104px);
+  --coin-lift: calc(var(--coin-size) * -.9);
+  --toss-time: 3.4s;
+  --play-state: paused;
   position: relative;
   isolation: isolate;
 }
+.tm-footer-landscape[data-playing=true] {--play-state: running}
 .tm-hills {
   position: relative;
   display: block;
   width: 100%;
-  height: clamp(85px, 13vw, 180px);
+  height: calc(var(--coin-size) * 2.35);
   color: var(--fire);
 }
 .tm-footer-coin {
+  --depth: calc(var(--coin-size) * .075);
+  --glint: color-mix(in srgb, var(--fire), white 76%);
+  --shade: color-mix(in srgb, var(--lit), black 58%);
   position: absolute;
-  top: 44%;
+  z-index: 1;
+  bottom: 12%;
   left: 71.3%;
-  width: clamp(44px, 7vw, 92px);
+  width: var(--coin-size);
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  perspective: 320px;
+  transform: translateX(-50%);
+  perspective: calc(var(--coin-size) * 6);
 }
-.tm-footer-coin-motion {
+.tm-footer-coin::before {
+  content: '';
+  position: absolute;
+  inset: 92% -12% -9%;
+  background: radial-gradient(ellipse, #000c, transparent 70%);
+  animation: tm-footer-coin-shadow var(--toss-time) infinite var(--play-state);
+}
+.tm-footer-coin-motion,
+.tm-footer-coin-spin {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  animation: tm-footer-coin-toss 3.8s infinite paused;
 }
+.tm-footer-coin-motion {
+  animation: tm-footer-coin-toss var(--toss-time) infinite var(--play-state);
+}
+.tm-footer-coin-spin {
+  transform: rotateZ(-7deg) rotateY(-22deg) rotateX(14deg);
+  animation: tm-footer-coin-flip var(--toss-time) linear infinite var(--play-state);
+}
+/* Tangent panels form a reeded rim between the two faces. */
+.tm-footer-coin-edge {
+  position: absolute;
+  left: 46.5%;
+  top: 42.5%;
+  width: 7%;
+  height: 15%;
+  transform: rotateZ(var(--angle)) translateY(calc(var(--coin-size) * -.495)) rotateX(90deg);
+  backface-visibility: hidden;
+  background:
+    linear-gradient(90deg, #0007, transparent 24%, #fff5 41%, #0007 50%, transparent 74%, #fff5 91%, #0007),
+    linear-gradient(var(--shade), var(--fire) 12%, var(--shade) 88%, var(--glint));
+}
+/* Render the engraving at twice its displayed size for crisp tilted text. */
 .tm-footer-coin-face {
   position: absolute;
-  inset: 0;
+  inset: -50%;
   display: grid;
   place-items: center;
-  border: 2px solid color-mix(in srgb, var(--fire), white 28%);
+  transform: translateZ(var(--depth)) scale(.5);
   border-radius: 50%;
-  background: conic-gradient(from 35deg, var(--fire), var(--lit) 24%, #f5f2d9 46%, var(--fire) 59%, var(--lit) 81%, var(--fire));
-  box-shadow: inset 0 0 0 4px var(--lit), inset 0 0 0 6px color-mix(in srgb, var(--fire), black 42%), 0 3px 0 color-mix(in srgb, var(--lit), black 60%);
-  color: color-mix(in srgb, var(--lit), black 80%);
-  font-weight: 800;
-  font-size: clamp(9px, 1.35vw, 17px);
-  letter-spacing: .06em;
+  background:
+    radial-gradient(circle, transparent 59%, var(--shade) 60% 61%, transparent 62%),
+    conic-gradient(from 35deg, var(--fire), var(--glint) 17%, var(--lit) 26%, var(--shade) 34%, var(--fire) 45%, var(--glint) 60%, var(--lit) 70%, var(--glint) 83%, var(--fire));
+  box-shadow: inset 2px 3px 1px var(--glint), inset -2px -3px 1px var(--shade);
+  color: color-mix(in srgb, var(--lit), black 86%);
+  font-weight: 900;
+  font-size: calc(var(--coin-size) * .44);
+  letter-spacing: -.045em;
+  text-shadow: 0 2px var(--glint);
   backface-visibility: hidden;
 }
-.tm-footer-coin-back {transform: rotateY(.5turn)}
-.tm-footer-coin-back .tm-symbol {width: 48%; background: currentColor}
-.tm-footer-wave-motion {animation: tm-footer-wave-drift 6.4s ease-in-out infinite paused}
-
-.tm-footer-landscape[data-playing=true] :is(.tm-footer-coin-motion, .tm-footer-wave-motion) {
-  animation-play-state: running;
+.tm-footer-coin-face::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 12%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--fire) 12%, var(--glint) 35%, var(--fire) 58%, var(--lit) 85%);
+  box-shadow: inset 2px 4px 3px var(--shade), 0 2px 1px var(--glint);
 }
+.tm-footer-coin-face::after {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border: calc(var(--coin-size) * .026) dotted var(--shade);
+  border-radius: 50%;
+}
+.tm-footer-coin-back {transform: rotateX(.5turn) translateZ(var(--depth)) scale(.5)}
+.tm-footer-coin-back .tm-symbol {width: 54%; background: currentColor}
 .tm-footer-motion-button {
   position: absolute;
   top: 4px;
   left: clamp(16px, 4vw, 56px);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--fire), transparent 60%);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--foot), transparent 8%);
-  color: var(--fire);
-  font-size: 12px;
-  font-weight: 650;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: rgb(var(--tm-secondary) / .66);
 }
-.tm-footer-motion-button:hover {background: color-mix(in srgb, var(--fire) 11%, var(--foot))}
-.tm-footer-motion-button:focus-visible {outline: 2px solid var(--fire); outline-offset: 2px}
-.tm-footer-motion-icon {
-  width: 9px;
-  height: 10px;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+.tm-footer-motion-button .tm-icon {width: 16px; color: inherit}
+.tm-footer-motion-button:is(:hover, :focus-visible) {color: var(--fire)}
+.tm-footer-motion-button:focus-visible {outline: 1px solid currentColor; box-shadow: none}
+@media (pointer: coarse) {
+  .tm-footer-motion-button::before {content: ''; position: absolute; inset: -8px}
 }
-.tm-footer-landscape[data-playing=true] .tm-footer-motion-icon {clip-path: inset(1px 0)}
 
-@keyframes tm-footer-wave-drift {
-  0%, 100% {transform: translate(0, 0)}
-  50% {transform: translate(var(--tm-footer-wave-travel), -6px)}
-}
 @keyframes tm-footer-coin-toss {
-  0% {transform: translateY(0) rotateY(0); animation-timing-function: ease-out}
-  24% {transform: translateY(calc(-1 * var(--tm-footer-coin-lift))) rotateY(calc(var(--tm-footer-coin-turn) / 2)); animation-timing-function: ease-in}
-  48%, 100% {transform: translateY(0) rotateY(var(--tm-footer-coin-turn))}
+  0%, 44% {transform: translateY(0); animation-timing-function: cubic-bezier(.33,.67,.67,1)}
+  22% {transform: translateY(var(--coin-lift)); animation-timing-function: cubic-bezier(.33,0,.67,.33)}
+  49% {transform: translateY(calc(var(--coin-lift) * .06)); animation-timing-function: ease-in}
+  54%, 100% {transform: translateY(0)}
+}
+@keyframes tm-footer-coin-flip {
+  0% {transform: rotateZ(-7deg) rotateY(-22deg) rotateX(14deg)}
+  22% {transform: rotateZ(6deg) rotateY(12deg) rotateX(182deg)}
+  44% {transform: rotateZ(-9deg) rotateY(-24deg) rotateX(380deg)}
+  49% {transform: rotateZ(-5deg) rotateY(-20deg) rotateX(370deg)}
+  54%, 100% {transform: rotateZ(-7deg) rotateY(-22deg) rotateX(374deg)}
+}
+@keyframes tm-footer-coin-shadow {
+  0%, 44%, 100% {transform: scale(1); opacity: 1}
+  22% {transform: scale(.56); opacity: .35}
 }
 @media (prefers-reduced-motion: reduce) {
-  .tm-footer-landscape {--tm-footer-coin-lift: 6px; --tm-footer-coin-turn: 0turn; --tm-footer-wave-travel: 5px}
+  .tm-footer-landscape {--coin-lift: -4px}
+  .tm-footer-coin-spin, .tm-footer-coin::before {animation-name: none}
 }
 .tm-footbody {
   background: var(--foot);

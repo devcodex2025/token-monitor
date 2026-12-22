@@ -1,7 +1,8 @@
 import { PublicKey } from '@solana/web3.js';
-import { parseUsdPriceUnits, priceUnitsToCents } from '@/lib/portfolioAccounting';
+import { legacyPriceCents, parseUsdPriceUnits, priceUnitsToCents } from '@/lib/portfolioAccounting';
 import {
   fetchSimpleTokenPricesSolanaWithMeta,
+  fetchSolanaOnchainPrices,
   fetchSolanaTokensMulti,
   resolveCoinGeckoConfig,
 } from '@/lib/coingecko';
@@ -43,100 +44,115 @@ export function parseUsdToCentsForQuote(value: unknown): bigint | null {
   return BigInt(Math.round(numeric * 100));
 }
 
+type PortfolioMarket = Awaited<ReturnType<typeof fetchSolanaTokensMulti>>;
+type DatedPrice = { units: bigint; timestamp: number; onchain: boolean };
+const maxExecutionAge = 60_000;
+
+function parseDatedPrice(price: unknown, seconds: unknown, onchain = false): DatedPrice | null {
+  const epoch = typeof seconds === 'string' && /^\d+$/.test(seconds) ? Number(seconds) : seconds;
+  if (typeof epoch !== 'number' || !Number.isSafeInteger(epoch) || epoch <= 0) return null;
+  const timestamp = epoch * 1000;
+  if (timestamp > Date.now()) return null;
+  const numericPrice = typeof price === 'string' && /^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(price) ? Number(price) : price;
+  if (typeof numericPrice !== 'number' || !Number.isFinite(numericPrice) || numericPrice <= 0) return null;
+  const units = (typeof price === 'string' ? parseUsdPriceUnits(price) : null) ?? parseUsdPriceUnits(numericPrice);
+  return units && units > 0n ? { units, timestamp, onchain } : null;
+}
+
+async function loadDatedPrices(mints: string[], bypassCache: boolean, maxAge: number) {
+  const { prices } = await fetchSimpleTokenPricesSolanaWithMeta(mints, bypassCache);
+  const selected = new Map<string, DatedPrice>();
+  const needsOnchain = mints.filter(mint => {
+    const price = parseDatedPrice(prices[mint]?.usd, prices[mint]?.last_updated_at);
+    if (price) selected.set(mint, price);
+    return !price || Date.now() - price.timestamp >= maxAge;
+  });
+  const onchain = await fetchSolanaOnchainPrices(needsOnchain, bypassCache).catch(() => null);
+  for (const mint of needsOnchain) {
+    const price = parseDatedPrice(onchain?.token_prices?.[mint], onchain?.last_trade_timestamp?.[mint], true);
+    if (price && price.timestamp > (selected.get(mint)?.timestamp ?? 0)) selected.set(mint, price);
+  }
+  return selected;
+}
+
+function buildPortfolioQuote(
+  mint: string,
+  price: DatedPrice | undefined,
+  token: PortfolioMarket['tokens'][number] | undefined,
+  market: PortfolioMarket | null,
+  maxFreshnessMs: number,
+): PortfolioQuote | null {
+  if (!price) return null;
+  const { units: priceUsdUnits, timestamp } = price;
+  const priceUsdCents = priceUnitsToCents(priceUsdUnits);
+  const ageMs = Date.now() - timestamp;
+  const attrs = token?.attributes;
+  let liquidity: bigint | null = null;
+  for (const { id } of token?.relationships?.top_pools?.data ?? []) {
+    const reserve = parseUsdToCentsForQuote(market?.includedPools.get(id)?.attributes?.reserve_in_usd);
+    if (reserve !== null) liquidity = (liquidity ?? 0n) + reserve;
+  }
+  const source = market?.dataSource ?? resolveCoinGeckoConfig().dataSource;
+  return {
+    mintAddress: mint,
+    name: attrs?.name || mint.slice(0, 6),
+    symbol: attrs?.symbol || mint.slice(0, 6),
+    issuer: null,
+    priceUsdCents,
+    priceUsdUnits,
+    legacyPriceAccurate: legacyPriceCents(priceUsdUnits) !== null,
+    marketCapUsdCents: parseUsdToCentsForQuote(attrs?.market_cap_usd),
+    volume24hUsdCents: parseUsdToCentsForQuote(attrs?.volume_usd?.h24),
+    liquidityUsdCents: liquidity,
+    dataSource: source === 'geckoterminal-public' ? 'GeckoTerminal public API'
+      : price.onchain ? 'CoinGecko Onchain' : `CoinGecko ${source}`,
+    quoteTimestamp: timestamp,
+    marketTimestamp: market?.fetchedAt ?? null,
+    stale: ageMs < 0 || ageMs >= maxFreshnessMs,
+    freshnessSeconds: Math.max(0, Math.floor(ageMs / 1000)),
+  };
+}
+
+export async function getPortfolioImportQuotes(mints: string[]): Promise<Map<string, PortfolioQuote>> {
+  const batches: Promise<Array<PortfolioQuote | null>>[] = [];
+  for (let start = 0; start < mints.length; start += 30) {
+    const batch = mints.slice(start, start + 30);
+    batches.push((async () => {
+      const [market, prices] = await Promise.all([
+        fetchSolanaTokensMulti(batch, true).catch(() => null),
+        loadDatedPrices(batch, true, maxExecutionAge),
+      ]);
+      const tokens = new Map<string, PortfolioMarket['tokens'][number]>();
+      for (const token of market?.tokens ?? []) {
+        if (token.attributes?.address) tokens.set(token.attributes.address, token);
+      }
+      return batch.map(mint => buildPortfolioQuote(mint, prices.get(mint), tokens.get(mint), market, maxExecutionAge));
+    })());
+  }
+  const quotes = (await Promise.all(batches)).flat();
+  return new Map(quotes.flatMap((quote) => quote ? [[quote.mintAddress, quote] as const] : []));
+}
+
 export async function getPortfolioQuote(
   mintAddress: string,
-  maxFreshnessMs = 60_000,
+  maxFreshnessMs = maxExecutionAge,
   refreshStale = true
 ): Promise<PortfolioQuote | null> {
   const canonical = canonicalMintAddress(mintAddress);
   if (!canonical) return null;
 
   try {
-    let [market, simplePrice] = await Promise.all([
-      fetchSolanaTokensMulti([canonical], false),
-      fetchSimpleTokenPricesSolanaWithMeta([canonical], false),
+    const [market, prices] = await Promise.all([
+      fetchSolanaTokensMulti([canonical], false).catch(() => null),
+      loadDatedPrices([canonical], false, maxFreshnessMs),
     ]);
-    let token = market.tokens.find(
-      (item) => item.attributes?.address === canonical
-    );
-    const cfg = resolveCoinGeckoConfig();
-    let price = simplePrice.prices[canonical]?.usd;
-    let timestamp = simplePrice.fetchedAt;
-    if (
-      (price === undefined || price === null) &&
-      token?.attributes?.price_usd
-    ) {
-      price = Number(token.attributes.price_usd);
-      timestamp = market.fetchedAt;
+    const token = market?.tokens.find(item => item.attributes?.address === canonical);
+    let price = prices.get(canonical);
+    if (refreshStale && (!price || Date.now() - price.timestamp >= maxFreshnessMs)) {
+      const fresh = (await loadDatedPrices([canonical], true, maxFreshnessMs)).get(canonical);
+      if (fresh && fresh.timestamp >= (price?.timestamp ?? 0)) price = fresh;
     }
-    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || timestamp === null || !Number.isFinite(timestamp)) {
-      return null;
-    }
-    if (refreshStale && Date.now() - timestamp > maxFreshnessMs) {
-      // Refresh only stale price data; a failed refresh retains its original stale timestamp.
-      if (simplePrice.prices[canonical]?.usd !== undefined) {
-        const fresh = await fetchSimpleTokenPricesSolanaWithMeta([canonical], true);
-        const candidate = fresh.prices[canonical]?.usd;
-        if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0 && fresh.fetchedAt !== null) {
-          simplePrice = fresh; price = candidate; timestamp = fresh.fetchedAt;
-        }
-      } else {
-        try {
-          const fresh = await fetchSolanaTokensMulti([canonical], true);
-          const freshToken = fresh.tokens.find((item) => item.attributes?.address === canonical);
-          const candidate = Number(freshToken?.attributes?.price_usd);
-          if (freshToken && Number.isFinite(candidate) && candidate > 0 && fresh.fetchedAt !== null) {
-            market = fresh; token = freshToken; price = candidate; timestamp = fresh.fetchedAt;
-          }
-        } catch { /* preserve stale quote for an explicit rejection */ }
-      }
-    }
-    const priceUsdUnits = parseUsdPriceUnits(price);
-    if (priceUsdUnits === null || priceUsdUnits <= 0n) return null;
-    const priceUsdCents = priceUnitsToCents(priceUsdUnits);
-    const legacyPriceAccurate = priceUsdCents > 0n && Math.abs(Number(priceUsdCents) / 100 - price) / price <= 0.01;
-    const ageMs = Math.max(0, Date.now() - timestamp);
-    const marketCap = parseUsdToCentsForQuote(
-      token?.attributes?.market_cap_usd
-    );
-    const volume = parseUsdToCentsForQuote(
-      token?.attributes?.volume_usd?.h24
-    );
-    const pools = token?.relationships?.top_pools?.data || [];
-    let liquidity: bigint | null = null;
-    for (const poolRef of pools) {
-      const pool = market.includedPools.get(poolRef.id);
-      const reserve = parseUsdToCentsForQuote(
-        pool?.attributes?.reserve_in_usd
-      );
-      if (reserve !== null) {
-        liquidity =
-          liquidity === null
-            ? reserve
-            : liquidity + reserve;
-      }
-    }
-    const attrs = token?.attributes;
-    return {
-      mintAddress: canonical,
-      name: attrs?.name || canonical.slice(0, 6),
-      symbol: attrs?.symbol || canonical.slice(0, 6),
-      issuer: null,
-      priceUsdCents,
-      priceUsdUnits,
-      legacyPriceAccurate,
-      marketCapUsdCents: marketCap,
-      volume24hUsdCents: volume,
-      liquidityUsdCents: liquidity,
-      dataSource:
-        cfg.dataSource === 'geckoterminal-public'
-          ? 'GeckoTerminal public API'
-          : `CoinGecko ${cfg.dataSource}`,
-      quoteTimestamp: timestamp,
-      marketTimestamp: market.fetchedAt,
-      stale: ageMs > maxFreshnessMs,
-      freshnessSeconds: Math.floor(ageMs / 1000),
-    };
+    return buildPortfolioQuote(canonical, price, token, market, maxFreshnessMs);
   } catch {
     return null;
   }

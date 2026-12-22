@@ -94,6 +94,7 @@ export default async function AccountPage() {
           <h2 id="account-tools-title" className="text-lg font-semibold text-white">Tracking and alerts</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {([
+              { title: 'Portfolio Tracker', path: '/portfolios/tracker', detail: 'Track balances and market value from an existing Solana wallet', icon: 'wallet' },
               { title: 'Watchlists', path: '/watchlist', detail: data ? `${data[2].length} synced favorites · ${data[3].length} saved stocks` : 'Open your saved assets', icon: 'star' },
               { title: 'Price alerts', path: '/alerts', detail: data ? `${data[4].length} alert definitions` : 'View and manage price alerts', icon: 'bell' },
               { title: 'Smart Money', path: '/smart-money', detail: 'Follow wallets and review their recent activity', icon: 'flame' },

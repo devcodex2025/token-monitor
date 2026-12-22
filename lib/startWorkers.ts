@@ -4,6 +4,7 @@ const globalForWorkers = globalThis as unknown as {
   __demoPortfolioOrderWorkerStarted?: boolean;
   __priceAlertWorkerStarted?: boolean;
   __marketWarmupWorkerStarted?: boolean;
+  __signalWorkerStarted?: boolean;
 };
 
 function intervalSeconds(raw: string | undefined, fallback: number, minimum: number, maximum: number): number {
@@ -25,6 +26,21 @@ async function warmPublicCaches() {
 }
 
 export function startWorkers() {
+  if (process.env.DATABASE_URL && !globalForWorkers.__signalWorkerStarted && process.env.NODE_ENV !== 'test') {
+    globalForWorkers.__signalWorkerStarted = true;
+    let running = false;
+    const capture = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const { captureDueSnapshots } = await import('@/lib/signalWorker');
+        await captureDueSnapshots();
+      } catch (error) { console.warn('Signal snapshots unavailable', safeErrorDetails(error)); }
+      finally { running = false; }
+    };
+    setTimeout(capture, 5000).unref();
+    setInterval(capture, 3 * 60_000).unref();
+  }
   if (!globalForWorkers.__marketWarmupWorkerStarted && process.env.NODE_ENV !== 'test') {
     globalForWorkers.__marketWarmupWorkerStarted = true;
     let warming = false;

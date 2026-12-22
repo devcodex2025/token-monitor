@@ -35,6 +35,7 @@ export interface MarketOrderRequest {
   slippageBps?: bigint;
   pendingOrderId?: string;
   quoteOverride?: PortfolioQuote;
+  roundGrossDown?: boolean;
 }
 
 export interface MarketOrderResult {
@@ -132,7 +133,7 @@ export async function executeMarketOrder(
       priceUsdCents: BigInt(existingTrade.executionPriceCents), priceUsdUnits: existingPriceUnits,
       legacyPriceAccurate: existingPriceUnits === BigInt(existingTrade.executionPriceCents) * PRICE_UNITS_PER_CENT, marketCapUsdCents: null, volume24hUsdCents: null,
       liquidityUsdCents: null, dataSource: existingTrade.dataSource, quoteTimestamp: existingTrade.quoteTimestamp,
-      stale: Date.now() - existingTrade.quoteTimestamp > 60_000,
+      stale: Date.now() - existingTrade.quoteTimestamp >= 60_000,
       freshnessSeconds: Math.max(0, Math.floor((Date.now() - existingTrade.quoteTimestamp) / 1000)),
     };
     return { trade: existingTrade, portfolio, position: await getPosition(portfolio.id, portfolio.sessionId, request.assetMint),
@@ -141,7 +142,7 @@ export async function executeMarketOrder(
 
   const quote = request.quoteOverride || await getPortfolioQuote(request.assetMint);
   if (!quote || quote.mintAddress !== request.assetMint) throw new PortfolioTradingError('A fresh market quote is unavailable for this asset');
-  if (quote.stale || Date.now() - quote.quoteTimestamp > 60_000 || quote.quoteTimestamp > Date.now()) {
+  if (quote.stale || Date.now() - quote.quoteTimestamp >= 60_000 || quote.quoteTimestamp > Date.now()) {
     throw new PortfolioTradingError('The market quote is stale and cannot be used for execution');
   }
   if (
@@ -161,7 +162,7 @@ export async function executeMarketOrder(
     : quote.priceUsdUnits - (quote.priceUsdUnits * slippageBps + 5000n) / 10000n;
   if (executionPriceUnits <= 0n) executionPriceUnits = quote.priceUsdUnits;
   const executionPriceCents = priceUnitsToCents(executionPriceUnits);
-  const grossValue = grossValueCentsFromPriceUnits(quantityUnits, executionPriceUnits);
+  const grossValue = grossValueCentsFromPriceUnits(quantityUnits, executionPriceUnits, request.roundGrossDown ? 'down' : 'nearest');
   if (grossValue <= 0n) throw new PortfolioTradingError('Trade value is below the minimum representable cent');
   const feeCents = calculateFeeCents(grossValue, feeBps);
 

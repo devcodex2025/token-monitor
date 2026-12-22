@@ -102,6 +102,18 @@ Open [localhost:3000](http://localhost:3000/). Store provider keys and database 
 - `/smart-money` shows recent swaps and portfolio holdings for public-label Solana wallets. Public research is available to guests. Following and unfollowing require an account.
 - `/stocks` covers verified xStocks market data. If issuer pagination fails, the app labels the first-page subset. Traditional equity reference prices are unavailable.
 - `/watchlist`, `/account`, `/alerts`, and `/portfolios` cover personal features. Alert delivery is in-app and background checks depend on a running server. Paper portfolios simulate trades with virtual funds.
+
+### Import a demo portfolio allocation
+
+In a Premium demo portfolio, open **JSON batch import** and set the USD budget. The default is $1,000, funded from the portfolio's available virtual cash. Download a [stock example](public/examples/demo-stocks-example.json) or [crypto example](public/examples/demo-crypto-example.json), then add one or more JSON files. Each row uses the asset's Solana token address in `mint` and a positive percentage in `weight`. For stocks, the mint must belong to a verified tokenized stock in the catalogue. A weight of `"12.5"` allocates 12.5%. You can import up to 50 assets in total. The combined weights can be at most 100%, and each asset can appear only once.
+
+**Review allocation** checks available assets and fresh USD market prices. The allocated amount is budget × weight ÷ 100. The estimated quantity is that amount ÷ the USD price, rounded down to eight decimal places. Select **Import into demo portfolio** to execute simulated buys at the previewed prices while they are fresh. When the import completes, select **View holdings** to see the positions. Weighted imports have zero simulated fees and slippage. Cash settles in cents, so rounding can leave a small unallocated balance. Existing holdings and quantity-based API clients remain supported.
+
+Quote freshness uses the provider's per-token price update time or the last trade time from the CoinGecko Onchain fallback. Demo execution requires a verified USD quote less than 60 seconds old.
+
+If rows fail validation or lack fresh quotes, review the available rows and the reason each other row was skipped. **Import available positions** preserves their original weights and leaves the unused budget in cash.
+
+The weighted import API uses `POST /api/demo-portfolios/{id}/import` for both steps. Send `{ action: "preview", sessionId, budgetUsd, items }` with the combined rows. Set `allowPartial: true` to review eligible rows alongside per-row errors, including when the allocation is below 100%. Then send `{ action: "confirm", sessionId, previewToken }` with the returned token. A preview with no eligible rows has no confirmation token. The legacy request shape remains `{ sessionId, items }` with quantity-based rows.
 - `/api/v1/tokens/:mint/coverage` returns the timestamps and coverage of observed price samples.
 - `/share/token/:mint` provides a share page with a social preview and links to JSON and CSV exports. `/embed/discovery` and `/embed/token/:mint` serve iframe widgets.
 - `/api/v1/analytics/discovery`, `/api/v1/analytics/events`, and `/api/v1/tokens/:mint` provide versioned read-only access. Older discovery and token intelligence handlers are listed in the route inventory.
@@ -152,6 +164,7 @@ npx tsx tests/verify_wallet_profile_provider.ts
 npx tsx tests/verify_wallet_audit_pagination.ts
 npx tsx tests/verify_price_alerts.ts
 npx tsx tests/verify_quote_freshness.ts
+npx tsx tests/verify_portfolio_import.ts
 npx tsx tests/verify_portfolio_orders.ts
 npx tsx tests/verify_portfolio_migration.ts
 npx tsx tests/verify_stock_analytics.ts
@@ -168,7 +181,10 @@ npx tsx tests/verify_guest_favorites.ts
 npm run build
 node tests/verify_standalone.mjs
 node tests/verify_route_inventory.mjs
+npx tsx tests/verify_portfolio_import_http.mjs
 ```
+
+The allocation import HTTP check starts an isolated server from the production build and uses deterministic market fixtures. Set `TEST_CHROME_PATH` to a Chrome or Chromium executable to also run the browser import flow.
 
 The HTTP and browser checks in `tests/verify_http_sessions.ts` and `tests/verify_browser_cdp.mjs` require a running isolated local server (and Chrome with a debugging port for the latter). The default test server listens on 127.0.0.1 port 3100. Use an isolated Chrome profile on port 9224. Live-provider checks use real API quota.
 

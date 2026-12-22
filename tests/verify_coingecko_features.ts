@@ -143,6 +143,15 @@ function runAccumulationRadarTests() {
   assert.equal(strongResult.criteria.liquiditySafety, true);
   assert.ok(strongResult.accumulationScore >= 80, `Expected >=80, got ${strongResult.accumulationScore}`);
   assert.equal(strongResult.tier, 'Strong Accumulation');
+  assert.equal(strongResult.stage, 'strict');
+  const narrowPool = makePool();
+  narrowPool.attributes.transactions!.h1!.buyers = 2;
+  const narrow = scorePoolAccumulation({ pool: narrowPool, candles, source: 'new_pools' });
+  assert.ok(narrow.accumulationScore < strongResult.accumulationScore);
+  assert.equal(narrow.buysPerBuyer1h, 47.5);
+  const unknown = scorePoolAccumulation({ pool: makePool({ base_token_price_usd: null }), candles, source: 'new_pools' });
+  assert.equal(unknown.stage, 'incomplete');
+  assert.equal(unknown.passedAllCriteria, false);
 
   // 3. Reject already pumped token (+140% in 6h)
   const pumpedResult = scorePoolAccumulation({
@@ -152,6 +161,7 @@ function runAccumulationRadarTests() {
   });
   assert.equal(pumpedResult.criteria.lowPriceDrift, false);
   assert.equal(pumpedResult.passedAllCriteria, false);
+  assert.equal(pumpedResult.stage, 'expanded');
 
   // 4. Reject wash trading (24h volume >= 15x reserve)
   const washResult = scorePoolAccumulation({

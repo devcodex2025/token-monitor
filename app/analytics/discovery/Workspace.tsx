@@ -1,5 +1,6 @@
 'use client';
 
+import DiscoveryBuilder from '@/components/DiscoveryBuilder';
 import AssetLogo from '@/components/AssetLogo';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -49,6 +50,7 @@ export default function DiscoveryPage() {
   const items = useMemo(() => {
     if (!data) return [];
     const now = Date.now();
+    const seen = new Set<string>();
     return data.candidates.filter((item) => {
       if (strictOnly && !item.passedAllCriteria) return false;
       if (search.trim()) {
@@ -65,6 +67,8 @@ export default function DiscoveryPage() {
         if (age === '24h' && ageMs > 24 * 60 * 60 * 1000) return false;
         if (age === '72h' && ageMs > 72 * 60 * 60 * 1000) return false;
       }
+      if (seen.has(item.tokenAddress)) return false;
+      seen.add(item.tokenAddress);
       return true;
     });
   }, [data, age, strictOnly, search]);
@@ -101,6 +105,7 @@ export default function DiscoveryPage() {
             </div>
           </div>
         </header>
+        <DiscoveryBuilder />
 
         <section className="terminal-panel p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
@@ -154,6 +159,7 @@ export default function DiscoveryPage() {
             title="Scanning recent Solana pools"
             subtitle="Filtering new & trending pairs in the $15K–$500K liquidity corridor..."
             variant="table"
+            beam={false}
             rows={6}
           />
         )}
@@ -215,7 +221,7 @@ export default function DiscoveryPage() {
                             : 'rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted'
                         }
                       >
-                        {item.accumulationScore}/100 · {item.tier} {Object.values(item.metrics.availability).every(Boolean) ? '(heuristic)' : '(partial)'}
+                        {item.accumulationScore}/100 · {item.stage === 'expanded' ? 'Watch Closely · 3/4' : item.tier} {Object.values(item.metrics.availability).every(Boolean) ? '(heuristic)' : '(partial)'}
                       </span>
                     </td>
                     <td className="p-3">
@@ -238,8 +244,8 @@ export default function DiscoveryPage() {
         {data?.meta && (
           <footer className="flex flex-wrap justify-between gap-2 text-xs text-terminal-muted">
             <span>
-              Source: {data.meta.dataSource} · Updated{' '}
-              {new Date(data.meta.generatedAt).toLocaleString()}
+              Source: {data.meta.dataSource} · Oldest input{' '}
+              {new Date(data.meta.observedAt).toLocaleString()} {Date.now() >= data.meta.cacheExpiresAt && '· Stale'}
             </span>
             <span>
               Scanned {data.meta.scannedPools}; corridor {data.meta.corridorPools};{' '}

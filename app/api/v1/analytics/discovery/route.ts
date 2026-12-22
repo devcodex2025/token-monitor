@@ -1,5 +1,6 @@
 import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
+import { providerErrorHeaders } from '@/lib/coingecko';
 import axios from 'axios';
 import {
   DEFAULT_MAX_LIQUIDITY_USD,
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
           generatedAt: result.meta.generatedAt,
         },
       },
-      { headers: API_HEADERS }
+      { headers: params.get('refresh') === '1' ? ERROR_HEADERS : API_HEADERS }
     );
   } catch (error) {
     console.error('Error in /api/v1/analytics/discovery:', safeErrorDetails(error));
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
               ? 'CoinGecko/API rate limit reached. Please wait and retry.'
               : `Onchain data provider returned ${error.response.status}.`,
         },
-        { status: error.response.status, headers: ERROR_HEADERS }
+        { status: error.response.status, headers: { ...ERROR_HEADERS, ...providerErrorHeaders(error.response.status) } }
       );
     }
 

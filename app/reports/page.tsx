@@ -1,3 +1,4 @@
+import SignalHistory from '@/components/SignalReport';
 import ObservationReport from '@/components/ObservationReport';
 import DashboardShell from '@/components/DashboardShell';
 
@@ -10,6 +11,7 @@ export default function ReportsPage() {
             <p className="text-xs uppercase tracking-[0.16em] text-terminal-accent">Public Research</p>
             <h1 className="mt-1 text-2xl font-bold text-white">Reports</h1>
           </header>
+          <SignalHistory />
           <ObservationReport />
           <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-6">
             <h2 className="font-semibold text-[#e1bf67]">Published research unavailable</h2>

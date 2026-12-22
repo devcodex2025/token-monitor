@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const files = readdirSync('app', { recursive: true })
+  .map(path => path.replaceAll('\\', '/'))
   .filter((path) =>
     /(^|\/)(page\.tsx|route\.tsx?|robots\.ts|sitemap\.ts|opengraph-image\.tsx)$/.test(path),
   )
@@ -40,5 +41,5 @@ const text = [
   '',
 ].join('\n');
 if (process.argv.includes('--write')) writeFileSync('docs/ROUTES.md', text);
-else assert.equal(readFileSync('docs/ROUTES.md', 'utf8'), text);
+else assert.equal(readFileSync('docs/ROUTES.md', 'utf8').replaceAll('\r\n', '\n'), text);
 console.log(rows.length, 'application routes verified against build');

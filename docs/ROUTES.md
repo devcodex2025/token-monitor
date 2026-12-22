@@ -26,14 +26,19 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/auth/wallet-challenge` | POST | [source](../app/api/auth/wallet-challenge/route.ts) |
 | `/api/billing` | GET, POST | [source](../app/api/billing/route.ts) |
 | `/api/cg/early-radar` | GET | [source](../app/api/cg/early-radar/route.ts) |
+| `/api/cg/pools/[address]/ohlcv` | GET | [source](../app/api/cg/pools/[address]/ohlcv/route.ts) |
+| `/api/cg/pools/new` | GET | [source](../app/api/cg/pools/new/route.ts) |
+| `/api/cg/pools/trending` | GET | [source](../app/api/cg/pools/trending/route.ts) |
 | `/api/cg/token-audit` | POST | [source](../app/api/cg/token-audit/route.ts) |
 | `/api/cg/token-intelligence/[mint]` | GET | [source](../app/api/cg/token-intelligence/[mint]/route.ts) |
+| `/api/cg/tokens/multi/[addresses]` | GET | [source](../app/api/cg/tokens/multi/[addresses]/route.ts) |
 | `/api/cg/wallet-audit` | POST | [source](../app/api/cg/wallet-audit/route.ts) |
 | `/api/cg/wallet-profile` | POST | [source](../app/api/cg/wallet-profile/route.ts) |
 | `/api/demo-portfolios/[id]/analytics` | GET | [source](../app/api/demo-portfolios/[id]/analytics/route.ts) |
 | `/api/demo-portfolios/[id]/events` | GET | [source](../app/api/demo-portfolios/[id]/events/route.ts) |
 | `/api/demo-portfolios/[id]/export` | GET | [source](../app/api/demo-portfolios/[id]/export/route.ts) |
 | `/api/demo-portfolios/[id]/history` | GET | [source](../app/api/demo-portfolios/[id]/history/route.ts) |
+| `/api/demo-portfolios/[id]/import` | POST | [source](../app/api/demo-portfolios/[id]/import/route.ts) |
 | `/api/demo-portfolios/[id]/orders/[orderId]/cancel` | POST | [source](../app/api/demo-portfolios/[id]/orders/[orderId]/cancel/route.ts) |
 | `/api/demo-portfolios/[id]/orders` | GET, POST | [source](../app/api/demo-portfolios/[id]/orders/route.ts) |
 | `/api/demo-portfolios/[id]/positions` | GET | [source](../app/api/demo-portfolios/[id]/positions/route.ts) |
@@ -45,6 +50,9 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/api/demo-portfolios` | GET, POST | [source](../app/api/demo-portfolios/route.ts) |
 | `/api/helius-key` | DELETE, GET, POST | [source](../app/api/helius-key/route.ts) |
 | `/api/markets` | GET | [source](../app/api/markets/route.ts) |
+| `/api/portfolios/tracker` | POST | [source](../app/api/portfolios/tracker/route.ts) |
+| `/api/reports/[id]/card` | GET | [source](../app/api/reports/[id]/card/route.tsx) |
+| `/api/reports` | GET | [source](../app/api/reports/route.ts) |
 | `/api/smart-money/follows` | GET, PUT | [source](../app/api/smart-money/follows/route.ts) |
 | `/api/smart-money/overlaps` | POST | [source](../app/api/smart-money/overlaps/route.ts) |
 | `/api/smart-money/token-labels` | GET | [source](../app/api/smart-money/token-labels/route.ts) |
@@ -87,7 +95,9 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/portfolios/crypto` | GET | [source](../app/portfolios/crypto/page.tsx) |
 | `/portfolios` | GET | [source](../app/portfolios/page.tsx) |
 | `/portfolios/stocks` | GET | [source](../app/portfolios/stocks/page.tsx) |
+| `/portfolios/tracker` | GET | [source](../app/portfolios/tracker/page.tsx) |
 | `/pricing` | GET | [source](../app/pricing/page.tsx) |
+| `/reports/[id]` | GET | [source](../app/reports/[id]/page.tsx) |
 | `/reports` | GET | [source](../app/reports/page.tsx) |
 | `/robots.txt` | GET | [source](../app/robots.ts) |
 | `/share/token/[mint]/opengraph-image` | GET | [source](../app/share/token/[mint]/opengraph-image.tsx) |

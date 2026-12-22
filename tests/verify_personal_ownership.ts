@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'token-monitor-owner-'));
+const originalDirectory = process.cwd();
 process.chdir(directory);
 const { addStockWatchlistItem, listStockWatchlistItems, removeStockWatchlistItem, createStockAlert, listStockAlerts } = await import('../lib/stocksDb');
 try {
@@ -18,6 +19,8 @@ try {
   assert.equal((await listStockAlerts('user:alice')).length, 1);
   assert.equal((await listStockAlerts('user:bob')).length, 0);
   console.log('Personal data ownership checks passed');
-} finally { await cleanup();
+} finally {
+  process.chdir(originalDirectory);
+  await cleanup();
   fs.rmSync(directory, { recursive: true, force: true });
 }

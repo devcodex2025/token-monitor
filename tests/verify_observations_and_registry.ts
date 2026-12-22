@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'token-monitor-observations-'));
+const originalDirectory = process.cwd();
 process.chdir(dir);
 const { recordTokenObservations, getTokenObservationCoverage, summarizeTokenObservations } = await import('../lib/observationDb');
 const { parseOfficialSolanaRegistry, parseIssuerProductsPage } = await import('../lib/tokenizedStocks');
@@ -31,4 +32,8 @@ try {
   await recordTokenObservations([{ ...token, id: 'no-price', attributes: { address: 'no-price', price_usd: null, total_reserve_in_usd: '5' } }], 'coingecko-pro', 1000);
   assert.equal((await getTokenObservationCoverage('no-price', 1000, 3000, 1000)).samples, 0, 'reserve is not price history');
   console.log('Issuer mint mapping and historical observation coverage checks passed');
-} finally { await cleanup(); fs.rmSync(dir, { recursive: true, force: true }); }
+} finally {
+  process.chdir(originalDirectory);
+  await cleanup();
+  fs.rmSync(dir, { recursive: true, force: true });
+}

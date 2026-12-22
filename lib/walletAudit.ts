@@ -1,5 +1,5 @@
 import { safeErrorDetails } from '@/lib/safeError';
-import { Connection, PublicKey } from '@solana/web3.js';
+import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import {
   buildIncludedMaps,
   fetchSimpleTokenPricesSolana,
@@ -73,11 +73,22 @@ export function resolveSolanaRpcEndpoints(heliusApiKey?: string): string[] {
 export async function scanSolanaWalletTokenHoldings(
   walletAddress: string,
   heliusApiKey?: string,
-  bypassCache = false
+  bypassCache = false,
 ): Promise<WalletTokenHolding[]> {
-  const cacheKey = `solana:wallet_holdings:${walletAddress}`;
+  const { holdings } = await scanSolanaWalletBalances(walletAddress, heliusApiKey, bypassCache);
+  // The liquidity audit skips likely one-of-one NFTs. The balance scan retains them.
+  return holdings.filter(({ decimals, rawAmount }) => decimals !== 0 || rawAmount !== '1');
+}
+
+export async function scanSolanaWalletBalances(
+  walletAddress: string,
+  heliusApiKey?: string,
+  bypassCache = false,
+): Promise<{ holdings: WalletTokenHolding[]; nativeSol: number; fetchedAt: number }> {
+  type Snapshot = { holdings: WalletTokenHolding[]; nativeSol: number; fetchedAt: number };
+  const cacheKey = `solana:wallet_balances:${walletAddress}`;
   if (!bypassCache) {
-    const cached = getCachedValue<WalletTokenHolding[]>(cacheKey);
+    const cached = getCachedValue<Snapshot>(cacheKey);
     if (cached) return cached.value;
   }
 
@@ -143,9 +154,6 @@ export async function scanSolanaWalletTokenHoldings(
 
           if (!Number.isFinite(uiAmount) || uiAmount <= 0) continue;
 
-          // Skip probable 1-of-1 NFTs (0 decimals & raw amount 1)
-          if (decimals === 0 && rawAmount === '1') continue;
-
           const existing = aggregated.get(mint);
           if (existing) {
             existing.uiAmount += uiAmount;
@@ -171,9 +179,13 @@ export async function scanSolanaWalletTokenHoldings(
       processAccounts(splAccounts.value, 'spl-token');
       processAccounts(token2022Accounts.value, 'token-2022');
 
-      const holdings = Array.from(aggregated.values());
-      setCachedValue(cacheKey, holdings, 60 * 1000);
-      return holdings;
+      const snapshot: Snapshot = {
+        holdings: Array.from(aggregated.values()),
+        nativeSol: (accountInfo.value?.lamports ?? 0) / LAMPORTS_PER_SOL,
+        fetchedAt: Date.now(),
+      };
+      setCachedValue(cacheKey, snapshot, 60 * 1000);
+      return snapshot;
     } catch (err) {
       if (err instanceof TokenMintAddressError) {
         throw err;
