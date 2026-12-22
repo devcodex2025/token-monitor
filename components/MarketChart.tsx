@@ -24,7 +24,7 @@ const day = 86400000;
 
 export default function MarketChart({ history, symbol, price, change, stock }: Props) {
   const [period, setPeriod] = useState(7);
-  const [average, setAverage] = useState(0);
+  const [average, setAverage] = useState(7);
   const [cursor, setCursor] = useState<number | null>(null);
   const end = history.at(-1)?.[0] ?? 0;
   const rows = history.filter(([t]) => t >= end - period * day);
@@ -32,9 +32,9 @@ export default function MarketChart({ history, symbol, price, change, stock }: P
   const prices = rows.map((row) => row[1]);
   const index = Math.min(cursor ?? rows.length - 1, rows.length - 1);
   const sma = rows.map((_, i) => {
-    const limit = history.length - rows.length + i + 1;
+    const limit = i + 1;
     if (!average || limit < average) return null;
-    return history.slice(limit - average, limit).reduce((sum, row) => sum + row[1], 0) / average;
+    return rows.slice(limit - average, limit).reduce((sum, row) => sum + row[1], 0) / average;
   });
   const low = Math.min(...prices),
     high = Math.max(...prices);
@@ -93,7 +93,7 @@ export default function MarketChart({ history, symbol, price, change, stock }: P
             onChange={(e) => setAverage(Number(e.target.value))}
           >
             <option value={0}>SMA off</option>
-            {[7, 24, 50].map((n) => (
+            {[7, 24, 30].map((n) => (
               <option key={n} value={n}>
                 SMA {n}
               </option>
@@ -110,7 +110,7 @@ export default function MarketChart({ history, symbol, price, change, stock }: P
             <b className="text-terminal-accent">{usd(prices[index])}</b>
             {average > 0 && (
               <span className="text-sky-300">
-                SMA {average} · {sma[index] === null ? '—' : usd(sma[index])}
+                SMA {average} · {rows.length < average ? 'insufficient data (need ' + average + ' samples, have ' + rows.length + ')' : (sma[index] === null ? '—' : usd(sma[index]))}
               </span>
             )}
           </div>
@@ -208,7 +208,7 @@ export default function MarketChart({ history, symbol, price, change, stock }: P
       <p className="mt-4 text-xs leading-5 text-terminal-muted">
         CoinGecko · USD · UTC · Sampled prices
         {stock ? ' for the tokenized asset on Solana. Underlying exchange prices are excluded.' : '.'}{' '}
-        {average > 0 && 'SMA uses the last ' + average + ' price samples.'}
+        {average > 0 && 'SMA uses the last ' + average + ' price samples in the selected range.'}
       </p>
     </section>
   );

@@ -10,10 +10,17 @@ import { discoverTokenizedStocks, getStockByMint } from '@/lib/tokenizedStocks';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  const owner = await personalOwner(request);
-  return withPersonalCookie(NextResponse.json({
-    items: await listStockWatchlistItems(owner.id),
-  }), owner.newCookie);
+  try {
+    const owner = await personalOwner(request);
+    return withPersonalCookie(NextResponse.json({
+      items: await listStockWatchlistItems(owner.id),
+    }), owner.newCookie);
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Unable to load watchlist', items: [] },
+      { status: 503 }
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {
