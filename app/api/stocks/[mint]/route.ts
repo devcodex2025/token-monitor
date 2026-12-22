@@ -3,6 +3,7 @@ import { canonicalSolanaAddress } from '@/lib/smartMoney';
 import { discoverTokenizedStocks, getStockByMint } from '@/lib/tokenizedStocks';
 import { marketHistory, fetchSolanaTokenPools } from '@/lib/coingecko';
 import type { CgDexResource } from '@/types/coingecko';
+import { DEX_INFO } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,7 @@ export async function GET(
       ? marketHistory(asset.coingeckoId).catch(() => []) : undefined;
     let markets: Array<{
       dexName: string;
+      dexLogo: string | null;
       poolAddress: string;
       pair: string;
       priceUsd: number | null;
@@ -52,6 +54,11 @@ export async function GET(
         const price = baseMint === params.mint ? attrs?.base_token_price_usd : quoteMint === params.mint ? attrs?.quote_token_price_usd : null;
         return {
           dexName: dex?.attributes?.name || 'Unknown DEX',
+          dexLogo: (() => {
+            const name = dex?.attributes?.name || 'Unknown DEX';
+            const info = DEX_INFO[name.toUpperCase()] ?? Object.values(DEX_INFO).find((i) => i.name === name);
+            return info?.logo ?? null;
+          })(),
           poolAddress: pool.attributes?.address || pool.id,
           pair: attrs?.name || 'Unknown pair',
           priceUsd: price !== null && price !== undefined && price !== '' && Number.isFinite(Number(price)) && Number(price) > 0 ? Number(price) : null,

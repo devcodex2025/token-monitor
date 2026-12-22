@@ -1,7 +1,6 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
-import { BorderBeam } from 'border-beam';
 import { ThinkingOrb, type OrbSize, type OrbState } from 'thinking-orbs';
 import { ShimmeringText } from '@/components/bklit/shimmering-text';
 
@@ -91,21 +90,17 @@ export function BeamCard({
   duration = 2.6,
   className = '',
 }: BeamCardProps) {
-  const { isOrange } = useThemeAccent();
-
+  // Deterministic wrapper for SSR/hydration: border-beam generates unique
+  // gradients that don't match server-rendered HTML.
   return (
-    <BorderBeam
-      active={active}
-      size={size}
-      colorVariant={isOrange ? 'sunset' : 'forest'}
-      theme="dark"
-      strength={strength}
-      borderRadius={borderRadius}
-      duration={duration}
-      className={`w-full ${className}`}
+    <div
+      className={`w-full border border-terminal-border bg-terminal-panel/95 ${className}`}
+      style={{ borderRadius: `${borderRadius}px` }}
+      data-size={size}
+      data-active={active ? 'true' : 'false'}
     >
       {children}
-    </BorderBeam>
+    </div>
   );
 }
 

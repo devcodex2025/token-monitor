@@ -2,6 +2,7 @@
 
 import MarketChart from '@/components/MarketChart';
 import { StockLogo } from '@/components/AssetLogo';
+import { DexLogo } from '@/components/DexLogo';
 import { PreloaderPanel } from '@/components/Preloader';
 
 import { useEffect, useState } from 'react';
@@ -11,6 +12,7 @@ import type { TokenizedStock } from '@/types/tokenizedStocks';
 
 interface MarketRow {
   dexName: string;
+  dexLogo: string | null;
   poolAddress: string;
   pair: string;
   priceUsd: number | null;
@@ -190,7 +192,7 @@ export default function StockDetailPage({
                       <tbody>
                         {markets.map((market) => (
                           <tr key={market.poolAddress} className="border-b border-terminal-border/60">
-                            <td className="p-3 text-terminal-secondary">{market.dexName}</td>
+                            <td className="p-3"><div className="flex items-center gap-2 text-terminal-secondary"><DexLogo dexName={market.dexName} dexLogo={market.dexLogo} size={18}/><span>{market.dexName}</span></div></td>
                             <td className="p-3 text-white">{market.pair}</td>
                             <td className="p-3 text-right">{valueOrNa(market.priceUsd)}</td>
                             <td className="p-3 text-right">{valueOrNa(market.liquidityUsd)}</td>

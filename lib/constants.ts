@@ -21,47 +21,47 @@ export interface DexInfoItem {
 export const DEX_INFO: Record<string, DexInfoItem> = {
   'JUPITER': { 
     name: 'Jupiter', 
-    logo: 'https://jup.ag/svg/jupiter-logo.svg',
+    logo: '/logos/jupiter-logo.svg',
     color: '#16a34a' // green-600
   },
   'PUMP.FUN': { 
     name: 'Pump.fun', 
-    logo: 'https://pump.fun/logo.png',
+    logo: '/logos/pumpfun-logo.svg',
     color: '#10b981' // emerald-500
   },
   'RAYDIUM': { 
     name: 'Raydium', 
-    logo: 'https://img.raydium.io/logo/raydium_logo.png',
+    logo: '/logos/raydium-logo.png',
     color: '#2563eb' // blue-600
   },
   'ORCA': { 
     name: 'Orca', 
-    logo: 'https://cryptologos.cc/logos/orca-orca-logo.png?v=035',
+    logo: '/logos/orca-logo.png',
     color: '#f59e0b' // amber-500
   },
   'PUMPFUN': { 
     name: 'Pump.fun', 
-    logo: 'https://pump.fun/logo.png',
+    logo: '/logos/pumpfun-logo.svg',
     color: '#10b981' // emerald-500
   },
   'PUMP.FUN AMM': { 
     name: 'Pump.fun AMM', 
-    logo: 'https://pump.fun/logo.png',
+    logo: '/logos/pumpfun-logo.svg',
     color: '#10b981' // emerald-500
   },
   'PUMP_FUN': { 
     name: 'Pump.fun', 
-    logo: 'https://pump.fun/logo.png',
+    logo: '/logos/pumpfun-logo.svg',
     color: '#10b981' // emerald-500
   },
   'PUMP_FUN_AMM': { 
     name: 'Pump.fun AMM', 
-    logo: 'https://pump.fun/logo.png',
+    logo: '/logos/pumpfun-logo.svg',
     color: '#10b981' // emerald-500
   },
   'PUMP FUN': { 
     name: 'Pump.fun', 
-    logo: 'https://pump.fun/logo.png',
+    logo: '/logos/pumpfun-logo.svg',
     color: '#10b981' // emerald-500
   },
   'OKX_DEX_ROUTER': { 

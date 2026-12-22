@@ -1,6 +1,7 @@
 'use client';
 
 import AssetLogo from '@/components/AssetLogo';
+import MarketChart from '@/components/MarketChart';
 import { PreloaderPanel } from '@/components/Preloader';
 import { formatUsd } from '@/lib/tokenDisplay';
 import Link from 'next/link';
@@ -128,26 +129,16 @@ export default function TokenDetailPage({
     return () => controller.abort();
   }, [data, mint]);
 
-  const chart = useMemo(() => {
-    if (!data?.ohlcv.length) return null;
+  const history = useMemo<[number, number][]>(() => {
+    if (!data?.ohlcv.length) return [];
     const candles = data.ohlcv
       .map((candle) => ({
-        time: Number(candle[0]),
+        time: Number(candle[0]) * 1000,
         close: Number(candle[4]),
       }))
-      .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close))
+      .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close) && candle.close > 0)
       .sort((a, b) => a.time - b.time);
-    if (candles.length < 2) return null;
-    const closes = candles.map((candle) => candle.close);
-    const max = Math.max(...closes);
-    const min = Math.min(...closes);
-    const range = max - min || 1;
-    return candles.map(({ close, time }, index) => ({
-      index,
-      height: 12 + ((close - min) / range) * 88,
-      close,
-      time,
-    }));
+    return candles.map((c) => [c.time, c.close]);
   }, [data]);
 
   const token = data?.token;
@@ -257,17 +248,14 @@ export default function TokenDetailPage({
                     ))}
                   </div>
                 </div>
-                {chart ? (
-                  <div className="mt-5 flex h-52 items-end gap-1 border-b border-terminal-border">
-                    {chart.map((bar) => (
-                      <div
-                        key={bar.index}
-                        title={`${new Date(bar.time * 1000).toLocaleString()} · ${formatUsd(bar.close)}`}
-                        className="min-w-0 flex-1 rounded-t bg-terminal-success/70"
-                        style={{ height: `${bar.height}%` }}
-                      />
-                    ))}
-                  </div>
+                {history.length >= 2 ? (
+                  <MarketChart
+                    key={mint}
+                    symbol={token.symbol}
+                    history={history}
+                    price={token.priceUsd}
+                    change={token.pools.find((pool) => pool.availability.priceChange24h && Number.isFinite(pool.priceChange24hPct))?.priceChange24hPct ?? null}
+                  />
                 ) : (
                   <div className="mt-4 rounded border border-terminal-border p-8 text-center text-sm text-terminal-muted">
                     At least two candles are required to chart this period.
