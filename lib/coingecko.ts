@@ -72,7 +72,16 @@ function isProviderCoolingDown(headers: Record<string, string>): boolean {
   return Boolean(cooldown && cooldown.until > Date.now());
 }
 
-async function requestCoinGecko<T>(url: string, headers: Record<string, string>) {
+export function providerErrorHeaders(status: number) {
+  const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
+  if (status === 429) {
+    const until = cooldowns.get(providerBucket(resolveCoinGeckoConfig().headers))?.until;
+    headers['Retry-After'] = String(until ? Math.max(1, Math.ceil((until - Date.now()) / 1000)) : 60);
+  }
+  return headers;
+}
+
+async function requestCoinGecko<T>(url: string, headers: Record<string, string>, attempt = 0): Promise<{data:T}> {
   const bucket = providerBucket(headers);
   const cooldown = cooldowns.get(bucket);
   if (cooldown && cooldown.until > Date.now()) throw cooldown.error;
@@ -82,7 +91,12 @@ async function requestCoinGecko<T>(url: string, headers: Record<string, string>)
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 429) {
       const now = Date.now();
-      cooldowns.set(bucket, { until: now + retryAfterMs(error.response.headers?.['retry-after'], now), error });
+      const until = now + retryAfterMs(error.response.headers?.['retry-after'], now);
+      if ((cooldowns.get(bucket)?.until ?? 0) < until) cooldowns.set(bucket, { until, error });
+    } else if (axios.isAxiosError(error) && attempt < 2 &&
+      ([502, 503, 504].includes(error.response?.status ?? 0) || ['ECONNRESET', 'EAI_AGAIN'].includes(error.code ?? ''))) {
+      await new Promise(resolve => setTimeout(resolve, 250 * 2 ** attempt + Math.random() * 100));
+      return requestCoinGecko<T>(url, headers, attempt + 1);
     }
     throw error;
   }
@@ -94,7 +108,7 @@ export const WALLET_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes (within 60-180 se
 export function getCachedValue<T>(key: string): { value: T; expiresAt: number; fetchedAt: number } | null {
   const entry = memoryCache.get(key);
   if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
+  if (Date.now() >= entry.expiresAt) {
     memoryCache.delete(key);
     return null;
   }
@@ -209,7 +223,7 @@ async function fetchJsonWithCache<T>(
     }
 
     const stale = staleCache.get(cacheKey);
-    if (stale && Date.now() <= stale.staleExpiresAt) {
+    if (stale && Date.now() < stale.staleExpiresAt) {
       if (!backgroundRefreshes.has(cacheKey) && !inFlight.has(cacheKey) && !isProviderCoolingDown(headers)) {
         backgroundRefreshes.add(cacheKey);
         void (async () => {
@@ -276,49 +290,49 @@ export async function fetchCoinGeckoCoinList<T>(bypassCache = false): Promise<T[
 export async function fetchSolanaNewPools(
   page = 1,
   bypassCache = false
-): Promise<CgJsonApiResponse<CgPoolResource[]>> {
+): Promise<CgJsonApiResponse<CgPoolResource[]> & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
   const url = `${cfg.onchainBaseUrl}/networks/solana/new_pools?include=base_token,quote_token,dex&page=${page}`;
-  const { data } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource[]>>(
+  const { data, fetchedAt } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource[]>>(
     `cg:${cfg.dataSource}:new_pools:${page}`,
     url,
     cfg.headers,
     RADAR_CACHE_TTL_MS,
     bypassCache
   );
-  return data;
+  return { ...data, fetchedAt };
 }
 
 export async function fetchSolanaTrendingPools(
   page = 1,
   bypassCache = false
-): Promise<CgJsonApiResponse<CgPoolResource[]>> {
+): Promise<CgJsonApiResponse<CgPoolResource[]> & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
   const url = `${cfg.onchainBaseUrl}/networks/solana/trending_pools?include=base_token,quote_token,dex&page=${page}`;
-  const { data } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource[]>>(
+  const { data, fetchedAt } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource[]>>(
     `cg:${cfg.dataSource}:trending_pools:${page}`,
     url,
     cfg.headers,
     RADAR_CACHE_TTL_MS,
     bypassCache
   );
-  return data;
+  return { ...data, fetchedAt };
 }
 
 export async function fetchSolanaPoolDetails(
   poolAddress: string,
   bypassCache = false
-): Promise<CgJsonApiResponse<CgPoolResource>> {
+): Promise<CgJsonApiResponse<CgPoolResource> & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
   const url = `${cfg.onchainBaseUrl}/networks/solana/pools/${encodeURIComponent(poolAddress)}?include=base_token,quote_token,dex`;
-  const { data } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource>>(
+  const { data, fetchedAt } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource>>(
     `cg:${cfg.dataSource}:pool:${poolAddress}`,
     url,
     cfg.headers,
     RADAR_CACHE_TTL_MS,
     bypassCache
   );
-  return data;
+  return { ...data, fetchedAt };
 }
 
 export async function fetchSolanaPoolOhlcvHour(
@@ -370,6 +384,8 @@ export async function fetchSolanaTokensMulti(
 }> {
   const cfg = resolveCoinGeckoConfig();
   const uniqueAddresses = Array.from(new Set(addresses.filter(Boolean)));
+  // Keep caller priority (e.g. native SOL) in one batch. Sort larger sets for stable cache boundaries.
+  if (uniqueAddresses.length > 30) uniqueAddresses.sort();
   const allTokens: CgTokenResource[] = [];
   const includedPools = new Map<string, CgPoolResource>();
   let fetchedAt: number | null = null;
@@ -401,13 +417,12 @@ export async function fetchSolanaTokensMulti(
 
   for (const { data, fetchedAt: chunkFetchedAt } of chunkResults) {
     fetchedAt = fetchedAt === null ? chunkFetchedAt : Math.min(fetchedAt, chunkFetchedAt);
-    if (Array.isArray(data?.data)) {
-      if (process.env.DATABASE_URL) {
-        try { await recordTokenObservations(data.data, cfg.dataSource, chunkFetchedAt); }
-        catch (error) { console.warn('Unable to persist token observations:', safeErrorDetails(error)); }
-      }
-      allTokens.push(...data.data);
+    if (!Array.isArray(data?.data)) throw new Error('Invalid token batch response');
+    if (process.env.DATABASE_URL) {
+      try { await recordTokenObservations(data.data, cfg.dataSource, chunkFetchedAt); }
+      catch (error) { console.warn('Unable to persist token observations:', safeErrorDetails(error)); }
     }
+    allTokens.push(...data.data);
     if (Array.isArray(data?.included)) {
       for (const item of data.included) {
         if (item.type === 'pool') {
@@ -447,7 +462,7 @@ export async function fetchSolanaTokenPools(tokenAddress: string, bypassCache = 
 export async function fetchSimpleTokenPricesSolanaWithMeta(
   addresses: string[],
   bypassCache = false
-): Promise<{ prices: Record<string, { usd?: number }>; fetchedAt: number | null }> {
+): Promise<{ prices: Record<string, SimpleUsdPrice>; fetchedAt: number | null }> {
   const cfg = resolveCoinGeckoConfig();
   if (cfg.dataSource === 'geckoterminal-public') {
     return { prices: {}, fetchedAt: null };
@@ -455,7 +470,7 @@ export async function fetchSimpleTokenPricesSolanaWithMeta(
   const uniqueAddresses = Array.from(new Set(addresses.filter(Boolean)));
   if (uniqueAddresses.length === 0) return { prices: {}, fetchedAt: null };
 
-  const merged: Record<string, { usd?: number }> = {};
+  const merged: Record<string, SimpleUsdPrice> = {};
   let fetchedAt: number | null = null;
 
   const chunks: string[][] = [];
@@ -468,10 +483,10 @@ export async function fetchSimpleTokenPricesSolanaWithMeta(
     await Promise.all(
       batch.map(async (chunk) => {
         const joined = chunk.join(',');
-        const url = `${cfg.mainBaseUrl}/simple/token_price/solana?contract_addresses=${encodeURIComponent(joined)}&vs_currencies=usd`;
+        const url = `${cfg.mainBaseUrl}/simple/token_price/solana?contract_addresses=${encodeURIComponent(joined)}&vs_currencies=usd&include_last_updated_at=true`;
         const cacheKey = `cg:${cfg.dataSource}:simple_price:${chunk.slice().sort().join(',')}`;
         try {
-          const { data, fetchedAt: chunkFetchedAt } = await fetchJsonWithCache<Record<string, { usd?: number }>>(
+          const { data, fetchedAt: chunkFetchedAt } = await fetchJsonWithCache<Record<string, SimpleUsdPrice>>(
             cacheKey,
             url,
             cfg.headers,
@@ -497,6 +512,30 @@ export async function fetchSimpleTokenPricesSolanaWithMeta(
 
 export async function fetchSimpleTokenPricesSolana(addresses: string[], bypassCache = false): Promise<Record<string, { usd?: number }>> {
   return (await fetchSimpleTokenPricesSolanaWithMeta(addresses, bypassCache)).prices;
+}
+
+interface SimpleUsdPrice {
+  usd?: number;
+  last_updated_at?: number | null;
+}
+
+/** The inactive-pool flag includes the actual last trade time. Quote consumers still enforce freshness. */
+export async function fetchSolanaOnchainPrices(addresses: string[], bypassCache: boolean) {
+  const cfg = resolveCoinGeckoConfig();
+  const sorted = [...new Set(addresses)].sort();
+  if (sorted.length === 0) return {};
+  const encoded = encodeURIComponent(sorted.join(','));
+  const { data } = await fetchJsonWithCache<{
+    data?: { attributes?: {
+      token_prices?: Record<string, string | null>;
+      last_trade_timestamp?: Record<string, string | number | null>;
+    } };
+  }>(
+    `cg:${cfg.dataSource}:onchain_price:${encoded}`,
+    `${cfg.onchainBaseUrl}/simple/networks/solana/token_price/${encoded}?include_inactive_source=true`,
+    cfg.headers, WALLET_CACHE_TTL_MS, bypassCache,
+  );
+  return data?.data?.attributes ?? {};
 }
 
 export async function fetchSolanaWalletBalancesWithMeta(
