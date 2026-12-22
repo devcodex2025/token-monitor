@@ -6,13 +6,14 @@ import os from 'node:os';
 import path from 'node:path';
 import axios from 'axios';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'token-monitor-orders-'));
+const originalDirectory = process.cwd();
 process.chdir(dir);
 process.env.COINGECKO_PRO_API_KEY = 'test-key';
 const mint = 'So11111111111111111111111111111111111111112';
 const originalGet = axios.get;
 let providerPrice = 100;
 axios.get = (async (url: string) => {
-  if (url.includes('/simple/token_price/')) return { data: { [mint]: { usd: providerPrice } } };
+  if (url.includes('/simple/token_price/')) return { data: { [mint]: { usd: providerPrice, last_updated_at: Math.floor(Date.now() / 1000) } } };
   if (url.includes('/tokens/multi/')) return { data: { data: [{ id: mint, type: 'token', attributes: { address: mint, name: 'Solana', symbol: 'SOL', price_usd: String(providerPrice) } }], included: [] } };
   throw new Error('Unexpected request');
 }) as typeof axios.get;
@@ -86,4 +87,9 @@ try {
   const available = 20_000_000_000_000n;
   await assert.rejects(() => executeMarketOrder({ ...buy, side:'sell', quantityUnits:available + 1n, idempotencyKey:'excess-sale', quoteOverride: lowQuote }), /Cannot sell more/);
   console.log('Portfolio idempotency, ownership and atomic concurrent pending-order checks passed');
-} finally { await cleanup(); axios.get = originalGet; fs.rmSync(dir, { recursive: true, force: true }); }
+} finally {
+  await cleanup();
+  axios.get = originalGet;
+  process.chdir(originalDirectory);
+  fs.rmSync(dir, { recursive: true, force: true });
+}

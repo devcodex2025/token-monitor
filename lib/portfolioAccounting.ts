@@ -110,10 +110,10 @@ export function priceUnitsToCents(units: bigint): bigint {
   return (units + PRICE_UNITS_PER_CENT / 2n) / PRICE_UNITS_PER_CENT;
 }
 
-export function grossValueCentsFromPriceUnits(quantityUnits: bigint, priceUnits: bigint): bigint {
+export function grossValueCentsFromPriceUnits(quantityUnits: bigint, priceUnits: bigint, rounding: 'nearest' | 'down' = 'nearest'): bigint {
   if (quantityUnits <= 0n || priceUnits <= 0n) return 0n;
   const denominator = QUANTITY_SCALE * PRICE_SCALE;
-  return (quantityUnits * priceUnits * 100n + denominator / 2n) / denominator;
+  return (quantityUnits * priceUnits * 100n + (rounding === 'nearest' ? denominator / 2n : 0n)) / denominator;
 }
 
 export function averagePriceUnits(costCents: bigint, quantityUnits: bigint): bigint {

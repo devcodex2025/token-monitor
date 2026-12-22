@@ -472,7 +472,7 @@ export default function DemoPortfolioModule({
 
         <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-5">
-            <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
+            <section id="demo-portfolio-holdings" className="scroll-mt-24 overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
               <div className="border-b border-terminal-border px-4 py-3 text-sm font-semibold text-white">
                 Holdings
               </div>
