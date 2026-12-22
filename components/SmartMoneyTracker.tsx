@@ -458,27 +458,39 @@ export default function SmartMoneyTracker() {
     void saveFollows([address], following);
   };
 
+  const overlapRequest = useRef<AbortController>();
+  const followedKey = confirmedWatchlist.map(w => w.address).join(',');
+  useEffect(() => {
+    setOverlaps(null);
+    setOverlapsError(null);
+    setOverlapsLoading(false);
+    return () => overlapRequest.current?.abort();
+  }, [ownerId, followedKey, period]);
+
   const detectOverlaps = async () => {
     if (confirmedWatchlist.length < 2) {
       setOverlapsError('Add at least two wallets to your watchlist to compare purchases.');
       return;
     }
+    const controller = new AbortController();
+    overlapRequest.current = controller;
     setOverlapsLoading(true);
     setOverlapsError(null);
     setOverlaps(null);
     try {
       const response = await fetch('/api/smart-money/overlaps', {
+        signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ walletAddresses: confirmedWatchlist.map(({ address }) => address), period }),
       });
       const payload = (await response.json()) as OverlapResponse & { error?: string };
       if (!response.ok) throw new Error(payload.error || 'Unable to compare wallet purchases');
-      setOverlaps(payload);
+      if (!controller.signal.aborted) setOverlaps(payload);
     } catch (error) {
-      setOverlapsError(error instanceof Error ? error.message : 'Unable to compare wallet purchases');
+      if (!controller.signal.aborted) setOverlapsError(error instanceof Error ? error.message : 'Unable to compare wallet purchases');
     } finally {
-      setOverlapsLoading(false);
+      if (!controller.signal.aborted) setOverlapsLoading(false);
     }
   };
 
@@ -697,23 +709,24 @@ export default function SmartMoneyTracker() {
                 <p className="mt-3 text-xs text-terminal-muted">Subglow / Kolscan · {formatTimestamp(metrics?.lastUpdated)}. ROI and unrealized PnL require a reliable cost basis.</p>
               </details>
 
-              <section className="terminal-panel p-5">
+              <section className="terminal-panel p-5" aria-label="Shared purchases">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="font-semibold text-terminal-text">Shared purchases</h3>
+                    <h3 className="font-semibold text-terminal-text">Shared purchases · {period}</h3>
                     <p className="mt-1 text-xs text-terminal-muted">
-                      Compares decoded token outputs owned by wallets you follow.
+                      Helius · Shared swap receipts among 2–20 followed wallets. Up to 300 transactions per wallet.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={detectOverlaps}
-                    disabled={overlapsLoading || followingCount < 2}
+                    disabled={overlapsLoading || savingFollow || followingCount < 2 || followingCount > 20}
                     className="terminal-button-secondary px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5"
                   >
                     {overlapsLoading ? <OrbLoader state="solving" size={20} label="Scanning…" /> : `Compare followed wallets (${followingCount})`}
                   </button>
                 </div>
+                {followingCount > 20 && <p className="text-xs text-terminal-warning">Comparison supports up to 20 wallets.</p>}
                 {overlapsError && <p role="alert" className="mt-3 text-xs text-terminal-warning">{overlapsError}</p>}
                 {!overlapsError && followingCount < 2 && (
                   <p className="mt-3 text-xs text-terminal-muted">Add at least two wallets to your watchlist to compare activity.</p>
@@ -730,7 +743,8 @@ export default function SmartMoneyTracker() {
                           {shortenAddress(overlap.mint, 6)}
                         </a>
                         <span className="text-xs text-terminal-muted">
-                          {overlap.wallets.length} watched wallets
+                          {overlap.wallets.length} wallets · {overlap.wallets.map(address =>
+                            wallets.find(w => w.address === address)?.name ?? shortenAddress(address)).join(', ')}
                         </span>
                       </div>
                     ))}

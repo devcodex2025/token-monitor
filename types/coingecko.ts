@@ -191,6 +191,9 @@ export interface AccumulationSignalItem {
   accumulationScore: number;
   tier: AccumulationTier;
   passedAllCriteria: boolean;
+  stage: 'strict' | 'expanded' | 'incomplete' | 'evaluated';
+  passedCount: number;
+  buysPerBuyer1h: number | null;
   criteria: AccumulationCriteriaStatus;
   scoreBreakdown: {
     buyerImbalanceScore: number; // 0..40
@@ -207,6 +210,8 @@ export interface AccumulationRadarResponse {
   candidates: AccumulationSignalItem[];
   meta: {
     scannedPools: number;
+    observedAt: number;
+    history: 'stored' | 'unavailable' | 'custom' | 'stale' | 'empty';
     corridorPools: number;
     evaluatedPools: number;
     passedCount: number;

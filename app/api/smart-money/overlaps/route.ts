@@ -1,3 +1,4 @@
+import { validateSolanaAddress } from '@/lib/utils';
 import { NextRequest, NextResponse } from 'next/server';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import {
@@ -83,20 +84,21 @@ async function collectWalletPurchases(
     }
 
     for (const tx of transactions) {
-      if (tx.timestamp && tx.timestamp < cutoff) {
+      if (!Number.isSafeInteger(tx.timestamp) || tx.timestamp <= 0 || tx.timestamp > Math.floor(Date.now() / 1000)) continue;
+      if (tx.timestamp < cutoff) {
         historyMayBeIncomplete = false;
         continue;
       }
       if (tx.type?.toUpperCase() !== 'SWAP' || tx.timestamp < cutoff) continue;
 
       for (const output of tx.events?.swap?.tokenOutputs || []) {
-        if (output.userAccount === address && output.mint) mints.add(output.mint);
+        if (output.userAccount === address && output.mint && validateSolanaAddress(output.mint)) mints.add(output.mint);
       }
       for (const account of tx.accountData || []) {
         for (const change of account.tokenBalanceChanges || []) {
           if (
             change.userAccount === address &&
-            change.mint &&
+            change.mint && validateSolanaAddress(change.mint) &&
             Number(change.rawTokenAmount?.tokenAmount) > 0
           ) {
             mints.add(change.mint);
@@ -144,7 +146,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const period = body?.period;
     const addresses = body?.walletAddresses;
     if (!isPeriod(period)) {
@@ -156,7 +158,7 @@ export async function POST(request: NextRequest) {
     if (
       !Array.isArray(addresses) ||
       addresses.length < 2 ||
-      addresses.length > 20 ||
+      addresses.length > 20 || new Set(addresses).size !== addresses.length ||
       addresses.some((address) => typeof address !== 'string')
     ) {
       return NextResponse.json(
@@ -167,7 +169,7 @@ export async function POST(request: NextRequest) {
 
     const verified = await getVerifiedSmartMoneyWallets(apiKey);
     const allowedAddresses = new Set(verified.wallets.map((wallet) => wallet.address));
-    const uniqueAddresses = Array.from(new Set(addresses));
+    const uniqueAddresses: string[] = addresses;
     if (uniqueAddresses.some((address) => !allowedAddresses.has(address))) {
       return NextResponse.json(
         { error: 'All addresses must belong to currently verified seed wallets' },
@@ -210,7 +212,7 @@ export async function POST(request: NextRequest) {
       },
       source: 'Helius decoded wallet-owned swap outputs and positive token balance changes',
       lastUpdated: Date.now(),
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     const status =
       typeof error === 'object' && error && 'status' in error &&

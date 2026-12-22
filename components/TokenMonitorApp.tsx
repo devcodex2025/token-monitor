@@ -952,6 +952,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
         {activeTab === 'early-radar' ? (
           <EarlyRadar
+            connectedAddress={publicKey?.toBase58()}
             onSelectToken={handleSelectTokenFromRadar}
             onAuditToken={handleAuditTokenFromRadar}
           />

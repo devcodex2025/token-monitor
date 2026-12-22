@@ -1,5 +1,6 @@
 'use client';
 
+import RadarSnapshot from './RadarSnapshot';
 import { useCallback, useEffect, useState } from 'react';
 import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
 import {
@@ -9,6 +10,7 @@ import {
 import { shortenAddress } from '@/lib/utils';
 
 interface EarlyRadarProps {
+  connectedAddress?: string;
   onSelectToken?: (tokenAddress: string) => void;
   onAuditToken?: (tokenAddress: string) => void;
 }
@@ -110,7 +112,7 @@ function CriterionPill({ passed, label }: { passed: boolean; label: string }) {
   );
 }
 
-export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarProps) {
+export default function EarlyRadar({ connectedAddress, onSelectToken, onAuditToken }: EarlyRadarProps) {
   const [data, setData] = useState<AccumulationRadarResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -161,7 +163,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
             </h2>
             {data && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-terminal-success/15 text-terminal-success border border-terminal-success/30 font-mono">
-                {data.signals.length} signals
+                {data.signals.length} {data.signals.length === 1 ? 'signal' : 'signals'}
               </span>
             )}
           </div>
@@ -227,18 +229,19 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
               In $15K–$500K corridor: <strong className="text-terminal-text">{data.meta.corridorPools}</strong>
             </span>
             <span>
-              Deeply scored (12h OHLCV): <strong className="text-terminal-text">{data.meta.evaluatedPools}</strong>
+              Evaluated: <strong className="text-terminal-text">{data.meta.evaluatedPools}</strong>
             </span>
           </div>
           <div>
-            {data.meta.cached ? 'Cached calculation' : 'Calculated scan'} · Assembled{' '}
-            {new Date(data.meta.generatedAt).toLocaleTimeString()}
+            {Date.now() >= data.meta.cacheExpiresAt ? 'Stale scan' : data.meta.cached ? 'Cached calculation' : 'Calculated scan'} · Assembled{' '}
+            {new Date(data.meta.generatedAt).toLocaleTimeString()} · {data.meta.dataSource} · Oldest input {new Date(data.meta.observedAt).toLocaleString()}
           </div>
         </div>
       )}
 
       {/* Body */}
       <div className="p-4 space-y-4">
+        {data && data.candidates.length > 0 && <RadarSnapshot key={connectedAddress} address={connectedAddress} data={data} />}
         {showingFallbackCandidates && displayedItems.length > 0 && (
           <div className="p-3 rounded-md bg-terminal-warning/10 border border-terminal-warning/30 text-xs text-terminal-warning">
             No Solana pools currently match all 4 strict accumulation thresholds simultaneously. Showing closest scored candidates in the $15K–$500K liquidity corridor with their criteria breakdown.
@@ -287,7 +290,7 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                 </span>
               </div>
               <p className="text-xs leading-5 text-terminal-text">
-                Combined score for buyer imbalance, volume acceleration, and price stability.
+                The score combines buyer imbalance, volume acceleration and price stability. Small buyer samples and repeated buys from few addresses reduce the flow score.
               </p>
               <p className="text-[11px] leading-4 text-terminal-muted">
                 Higher scores indicate stronger accumulation conditions inside the selected
@@ -411,14 +414,14 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                   {/* Right: Accumulation Score Badge */}
                   <div className="flex flex-wrap items-center gap-2">
                     <div
-                      className={`px-3 py-1.5 rounded-md border text-xs font-bold flex items-center gap-2 ${getScoreBadgeClasses(
+                      className={`px-3 py-1.5 rounded-md border text-xs font-bold flex flex-wrap items-center gap-2 ${getScoreBadgeClasses(
                         item.accumulationScore,
                         item.passedAllCriteria
                       )}`}
                     >
                       <span className="font-mono text-sm">{item.accumulationScore}/100 {Object.values(metrics.availability).every(Boolean) ? '(heuristic)' : '(partial)'}</span>
                       <span>—</span>
-                      <span>{item.tier}</span>
+                      <span>{item.stage === 'expanded' ? 'Watch Closely · 3/4' : item.stage === 'incomplete' ? 'Incomplete checks' : item.tier}</span>
                     </div>
                   </div>
                 </div>
@@ -532,19 +535,19 @@ export default function EarlyRadar({ onSelectToken, onAuditToken }: EarlyRadarPr
                 <div className="flex flex-wrap items-center gap-2 mt-3">
                   <CriterionPill
                     passed={item.criteria.buyPressure}
-                    label="Buy Pressure (1h >1.35x & 6h >1.25x)"
+                    label={metrics.availability.flow1h && metrics.availability.flow6h ? 'Buys 1h ≥3 & >1.35× sells · Buyers 6h ≥5 & >1.25× sellers' : 'Buy pressure unavailable'}
                   />
                   <CriterionPill
                     passed={item.criteria.volumeAcceleration}
-                    label="Volume Accel (3h ≥1.5x 9h)"
+                    label={metrics.availability.volumeAcceleration ? 'Volume Accel (3h ≥1.5x 9h)' : 'Volume acceleration unavailable'}
                   />
                   <CriterionPill
                     passed={item.criteria.lowPriceDrift}
-                    label="Low Drift (-5%..+25%)"
+                    label={metrics.availability.priceDrift6h ? 'Low Drift (-5%..+25%)' : 'Drift unavailable'}
                   />
                   <CriterionPill
                     passed={item.criteria.liquiditySafety}
-                    label="Safe Liquidity (<15x Vol/Liq)"
+                    label={metrics.availability.volume24h ? 'Liquidity (<15x Vol/Liq)' : 'Volume / liquidity unavailable'}
                   />
                 </div>
               </div>
