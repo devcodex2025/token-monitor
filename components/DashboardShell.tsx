@@ -1,5 +1,5 @@
 'use client';
-import HeroIcon from './HeroIcon';
+import SidebarIcon from './SidebarIcon';
 import RelatedLinks from './RelatedLinks';
 import ThemeSwitcher from './ThemeSwitcher';
 import SiteFooter from './SiteFooter';
@@ -10,41 +10,6 @@ import { usePathname } from 'next/navigation';
 import { ReactNode, useRef, useState, useEffect } from 'react';
 import SignInModal from '@/components/SignInModal';
 import { signOut, useSession } from 'next-auth/react';
-
-const icons: Record<string, React.ComponentProps<typeof HeroIcon>['name']> = {
-  Home: 'Home',
-  'Smart Money': 'flame',
-  'Live Monitor': 'activity',
-  'Early Radar': 'radar',
-  'Wallet Radar': 'wallet',
-  'Market Overview': 'PresentationChartLine',
-  'Token Discovery': 'search',
-  'Token Lifecycle': 'activity',
-  Launchpads: 'flame',
-  Narratives: 'GlobeAlt',
-  'Market Events': 'bell',
-  'Tokenized Stocks': 'BuildingLibrary',
-  'New Listings': 'star',
-  Issuers: 'Briefcase',
-  'Market Analytics': 'PresentationChartLine',
-  'Compare Stocks': 'activity',
-  'Price Divergence': 'PresentationChartLine',
-  'After-Hours': 'radar',
-  Adoption: 'UserCircle',
-  'TradFi vs DeFi': 'GlobeAlt',
-  'Solana guides': 'DocumentChartBar',
-  'Research Reports': 'search',
-  'Compare Tokens': 'activity',
-  Reports: 'DocumentChartBar',
-  'My Dashboard': 'UserCircle',
-  'Demo Portfolios': 'Briefcase',
-  'Portfolio Tracker': 'wallet',
-  Watchlists: 'star',
-  Alerts: 'bell',
-  Settings: 'UserCircle',
-  'Plans & pricing': 'wallet',
-  '$TMR token': 'GlobeAlt',
-};
 
 const navSections = [
   {
@@ -104,7 +69,7 @@ const navSections = [
       ['$TMR token', '/tmr'],
     ],
   },
-];
+] as const;
 
 const sidebarModes = [
   { value: 'open', label: 'Expand sidebar', icon: 'M9 4v16' },
@@ -195,7 +160,7 @@ export default function DashboardShell({ children, title }: { children: ReactNod
                     href={href}
                     className="tm-nav-link"
                   >
-                    <HeroIcon name={icons[label] ?? 'DocumentChartBar'} />
+                    <SidebarIcon name={label} />
                     <span className="tm-nav-label">{label}</span>
                   </Link>
                 );
