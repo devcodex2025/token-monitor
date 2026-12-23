@@ -216,6 +216,46 @@ export async function listUserPortfolios(userId: string): Promise<DemoPortfolio[
   `).all(userId) as DemoPortfolio[];
 }
 
+
+export async function listPortfolioPositions(portfolioId: string): Promise<PortfolioPosition[]> {
+  return await getDatabase().prepare(`
+    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+      asset_mint AS "assetMint", asset_name AS "assetName", asset_symbol AS "assetSymbol",
+      asset_issuer AS "assetIssuer", quantity_units AS "quantityUnits",
+      average_entry_price_cents AS "averageEntryPriceCents",
+      average_entry_price_units AS "averageEntryPriceUnits",
+      cost_basis_cents AS "costBasisCents", realized_pnl_cents AS "realizedPnlCents",
+      first_purchase_at AS "firstPurchaseAt", last_trade_at AS "lastTradeAt",
+      updated_at AS "updatedAt"
+    FROM token_monitor.demo_portfolio_positions
+    WHERE portfolio_id = ?
+    ORDER BY last_trade_at DESC
+  `).all(portfolioId) as PortfolioPosition[];
+}
+
+export async function listPortfolioSnapshots(portfolioId: string, limit = 2): Promise<Array<{
+  portfolioValueCents: string;
+  cashBalanceCents: string;
+  positionsValueCents: string;
+  observedAt: number;
+}>> {
+  return await getDatabase().prepare(`
+    SELECT portfolio_value_cents AS "portfolioValueCents",
+      cash_balance_cents AS "cashBalanceCents",
+      positions_value_cents AS "positionsValueCents",
+      observed_at AS "observedAt"
+    FROM token_monitor.demo_portfolio_snapshots
+    WHERE portfolio_id = ?
+    ORDER BY observed_at DESC
+    LIMIT ?
+  `).all(portfolioId, limit) as Array<{
+    portfolioValueCents: string;
+    cashBalanceCents: string;
+    positionsValueCents: string;
+    observedAt: number;
+  }>;
+}
+
 export function getRawDatabase() {
   return getDatabase();
 }

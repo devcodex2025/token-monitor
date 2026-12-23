@@ -3,11 +3,12 @@ import { cookies } from 'next/headers';
 import DashboardShell from '@/components/DashboardShell';
 import AccountSignIn from '@/components/AccountSignIn';
 import HeroIcon from '@/components/HeroIcon';
+import PortfolioSummary from '@/components/PortfolioSummary';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { listStockWatchlistItems, listStockAlerts } from '@/lib/stocksDb';
 import { mergePersonalGuest } from '@/lib/personalOwner';
 import { listFavorites } from '@/lib/authDb';
-import { listUserPortfolios } from '@/lib/portfolioDb';
+import { listUserPortfolios, listPortfolioPositions, listPortfolioSnapshots } from '@/lib/portfolioDb';
 import { membership } from '@/lib/entitlements';
 import { plans } from '@/lib/plans';
 
@@ -29,15 +30,37 @@ export default async function AccountPage() {
     listStockWatchlistItems(`user:${user.id}`), listStockAlerts(`user:${user.id}`),
   ]) : null;
 
+  const portfolioDetails = data
+    ? await Promise.all(data[0].map(async (portfolio) => ({
+      portfolio,
+      positions: await listPortfolioPositions(portfolio.id),
+      snapshots: await listPortfolioSnapshots(portfolio.id, 2),
+    })))
+    : [];
+
+  const initials = user
+    ? (user.displayName || user.email || '?').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+    : null;
+
   return (
     <DashboardShell title="My Dashboard">
       <main className="mx-auto min-h-screen max-w-[1340px] space-y-6 p-4 sm:p-6 xl:p-8">
         <header className={`${card} flex flex-wrap items-end justify-between gap-4 bg-gradient-to-br from-terminal-tint via-terminal-panel to-terminal-side p-5 sm:p-7`}>
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight text-white">My workspace</h1>
-            <p className="mt-2 break-words text-sm text-terminal-secondary">
-              {user ? user.displayName || user.email || 'Signed in with Solana' : 'Sign in to manage your demo portfolios, watchlists and alerts.'}
-            </p>
+          <div className="flex min-w-0 items-center gap-4">
+            {user?.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.avatarUrl} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-terminal-outline" />
+            ) : (
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-terminal-tint text-lg font-semibold text-terminal-link ring-2 ring-terminal-outline">
+                {initials || '?'}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold tracking-tight text-white">My workspace</h1>
+              <p className="mt-2 break-words text-sm text-terminal-secondary">
+                {user ? user.displayName || user.email || 'Signed in with Solana' : 'Sign in to manage your demo portfolios, watchlists and alerts.'}
+              </p>
+            </div>
           </div>
           {data && (
             <div className="space-y-2 sm:text-right">
@@ -57,7 +80,8 @@ export default async function AccountPage() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {portfolioTypes.map(({ type, title, description, icon }) => {
-              const portfolio = data?.[0].find((item) => item.portfolioType === type);
+              const detail = portfolioDetails.find((item) => item.portfolio.portfolioType === type);
+              const portfolio = detail?.portfolio;
               const path = `/portfolios/${type}`;
               return (
                 <article key={type} className={`${card} flex flex-col gap-4 p-5`}>
@@ -69,10 +93,13 @@ export default async function AccountPage() {
                     </div>
                   </div>
                   {portfolio && (
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-terminal-border bg-terminal-side px-3 py-2">
-                      <span className="text-sm text-terminal-secondary">Virtual cash</span>
-                      <span className="font-mono font-semibold text-white">{cash.format(Number(portfolio.cashBalanceCents) / 100)}</span>
-                    </div>
+                    <>
+                      <div className="flex items-center justify-between gap-3 rounded-lg border border-terminal-border bg-terminal-side px-3 py-2">
+                        <span className="text-sm text-terminal-secondary">Virtual cash</span>
+                        <span className="font-mono font-semibold text-white">{cash.format(Number(portfolio.cashBalanceCents) / 100)}</span>
+                      </div>
+                      <PortfolioSummary cashBalanceCents={portfolio.cashBalanceCents} positions={detail?.positions ?? []} snapshots={detail?.snapshots ?? []} />
+                    </>
                   )}
                   <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-terminal-link">
                     <Link href={path} className={action}>{portfolio ? 'Open portfolio' : user ? 'Create portfolio' : 'View demo portfolio'}</Link>

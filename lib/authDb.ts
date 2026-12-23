@@ -9,6 +9,7 @@ export interface AuthUser {
   email: string | null;
   walletAddress: string | null;
   displayName: string | null;
+  avatarUrl: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -21,6 +22,7 @@ export async function upsertAuthUser(params: {
   email?: string | null;
   walletAddress?: string | null;
   displayName?: string | null;
+  avatarUrl?: string | null;
 }): Promise<AuthUser> {
   const db = getDatabase();
   const now = Date.now();
@@ -28,18 +30,20 @@ export async function upsertAuthUser(params: {
   const row = await db.prepare(`
     INSERT INTO token_monitor.auth_users (
       id, provider, provider_subject, email, wallet_address,
-      display_name, created_at, updated_at
+      display_name, avatar_url, created_at, updated_at
     ) VALUES (
       @id, @provider, @providerSubject, @email, @walletAddress,
-      @displayName, @createdAt, @updatedAt
+      @displayName, @avatarUrl, @createdAt, @updatedAt
     )
     ON CONFLICT (provider, provider_subject) DO UPDATE SET
       email = COALESCE(excluded.email, auth_users.email),
       wallet_address = COALESCE(excluded.wallet_address, auth_users.wallet_address),
       display_name = COALESCE(excluded.display_name, auth_users.display_name),
+      avatar_url = COALESCE(excluded.avatar_url, auth_users.avatar_url),
       updated_at = excluded.updated_at
     RETURNING id, provider, provider_subject AS "providerSubject", email,
       wallet_address AS "walletAddress", display_name AS "displayName",
+      avatar_url AS "avatarUrl",
       created_at AS "createdAt", updated_at AS "updatedAt"
   `).get({
     id,
@@ -48,6 +52,7 @@ export async function upsertAuthUser(params: {
     email: params.email || null,
     walletAddress: params.walletAddress || null,
     displayName: params.displayName || null,
+    avatarUrl: params.avatarUrl || null,
     createdAt: now,
     updatedAt: now,
   });
@@ -58,6 +63,7 @@ export async function getAuthUserById(id: string): Promise<AuthUser | null> {
   const row = await getDatabase().prepare(`
     SELECT id, provider, provider_subject AS "providerSubject", email,
       wallet_address AS "walletAddress", display_name AS "displayName",
+      avatar_url AS "avatarUrl",
       created_at AS "createdAt", updated_at AS "updatedAt"
     FROM token_monitor.auth_users
     WHERE id = ?
@@ -69,6 +75,7 @@ export async function getAuthUserById(id: string): Promise<AuthUser | null> {
         email: string | null;
         walletAddress: string | null;
         displayName: string | null;
+        avatarUrl: string | null;
         createdAt: number;
         updatedAt: number;
       }
@@ -83,6 +90,7 @@ export async function getAuthUserByProvider(
   const row = await getDatabase().prepare(`
     SELECT id, provider, provider_subject AS "providerSubject", email,
       wallet_address AS "walletAddress", display_name AS "displayName",
+      avatar_url AS "avatarUrl",
       created_at AS "createdAt", updated_at AS "updatedAt"
     FROM token_monitor.auth_users
     WHERE provider = ? AND provider_subject = ?
@@ -94,6 +102,7 @@ export async function getAuthUserByProvider(
         email: string | null;
         walletAddress: string | null;
         displayName: string | null;
+        avatarUrl: string | null;
         createdAt: number;
         updatedAt: number;
       }

@@ -44,6 +44,7 @@ export const authOptions: NextAuthOptions = {
           providerSubject: subject,
           email: user.email || null,
           displayName: user.name || null,
+          avatarUrl: user.image || profile?.image || null,
         });
         user.id = googleUser.id;
         return true;
