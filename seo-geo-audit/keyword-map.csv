@@ -1,0 +1,29 @@
+url,page_type,search_intent,primary_keyword,secondary_keywords,geo_entities_and_questions,cannibalization_flag,action
+/,Home/hub,navigational,"Solana token tracker & pool scanner","Solana token dashboard, CoinGecko pools, smart money overview","Token Monitor / Solana pools / early radar / smart money / tokenized stocks",keep,keep
+/monitor,Tool,informational,"Solana live trade monitor mint address","track Solana trades, mint address, Helius transactions","Live Monitor; how do I follow trades by mint?",keep,keep
+/smart-money,Tool,informational,"Solana smart money wallet tracker","wallet swaps, holdings, public-label wallets","Smart Money; which wallets swapped, what did they hold",keep,keep
+/early-radar,Tool,informational,"Solana buying pressure scanner","early radar, volume acceleration, liquidity risk","Early Radar; what checks pass, how buying pressure is measured",keep,keep
+/analytics,Tool,informational,"Solana market analytics & pool coverage","pools scanned, liquidity filters, signal evaluation","Analytics; how does market coverage work",keep,keep
+/analytics/discovery,Tool,informational,"New & trending Solana pools","pool age, liquidity, 24h volume","Discovery; how to compare new pools",keep,keep
+/analytics/events,Tool,informational,"Solana market events & token signals","rule-based events, severity, activity","Events; what do signals mean",keep,keep
+/compare,Tool,commercial,"Compare Solana tokens","liquidity, 24h volume, 2-4 mints","Compare; how to compare tokens side by side",keep,keep
+/stocks,Hub,informational,"Tokenized stocks & ETFs on Solana","issuers, liquidity, volume","Stocks; what are xStocks, how to compare",keep,keep
+/stocks/compare,Tool,commercial,"Compare tokenized stocks","onchain price, liquidity, issuer","Compare stocks; how to compare xStocks",keep,keep
+/pricing,Page,commercial,"Token Monitor plans & $TMR payments","USDC plans, 30-day/annual, $TMR","Pricing; how plans work, how $TMR is paid",keep,keep
+/tmr,Page,informational,"$TMR Solana mint address & utility","Bags, swap routes, payments","$TMR; how it works, mint verification",keep,keep
+/guides,Hub,informational,"Solana token research guides","mint verification, buying pressure, liquidity","Guides; how to read Solana pool data",keep,keep
+/guides/solana-token-mint,Guide,informational,"Verify Solana mint address","mint vs wallet vs pool, ticker confusion","How to verify a mint; mint vs wallet vs pool",keep,keep
+/guides/buying-pressure,Guide,informational,"Read buying pressure on Solana","buyers vs buys, volume acceleration, filters","What is buying pressure; how Early Radar measures it",keep,keep
+/guides/pool-liquidity,Guide,informational,"Compare Solana pool liquidity & volume","reserves vs turnover, price difference","How to compare pools; liquidity vs volume",keep,keep
+/portfolios/tracker,Personal,transactional,"Solana portfolio tracker","paper orders, simulated USDC","Not indexed; personal workspace",noindex,redirect/keep index=false
+/watchlist,Personal,transactional,"Watchlist & alerts","price alerts, paper portfolios","Personal; not indexed",noindex,keep
+/alerts,Personal,transactional,"Price alerts","alert evaluation","Personal; not indexed",noindex,keep
+/account,Personal,transactional,"Account & settings","Google OAuth, wallet sign-in","Personal; not indexed",noindex,keep
+/embed/discovery,Embed,navigational,"Embed discovery","embed discovery widget","Embed; not indexed",noindex,keep
+/embed/token/[mint],Embed,navigational,"Embed token detail","embed mint widget","Embed; not indexed",noindex,keep
+/reports,Personal,transactional,"Reports","report cards","Personal; not indexed",noindex,keep
+/share/token/[mint],Share,navigational,"Shared token view","shared mint link","Shared view; not indexed",noindex,keep
+/markets/[coin],Dynamic,navigational,"Coin detail","coin page","Dynamic; not indexed",noindex,keep
+/tokens/[mint],Dynamic,navigational,"Token detail","mint page","Dynamic; not indexed",noindex,keep
+/stocks/[mintAddress],Dynamic,navigational,"Stock token detail","mint page","Dynamic; not indexed",noindex,keep
+/analytics/stocks/*,Redirect,navigational,"Tokenized stocks analytics","redirect to /stocks","Redirect; 301 to /stocks",redirect,keep

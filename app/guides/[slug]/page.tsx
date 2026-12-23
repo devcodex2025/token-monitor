@@ -57,9 +57,19 @@ export default function Guide({ params: { slug } }: Props) {
   if (!slugs.includes(slug)) notFound();
   const guide = guides[slug];
   const path = `/guides/${slug}` as const;
+  const faq = guide.sections.map(([q, a]) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  }));
+  const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq };
   return (
     <DashboardShell title="Guides">
       <SearchGraph path={path} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\u003c') }}
+      />
       <main className="tm-page" style={{ maxWidth: 870 }}>
         <nav aria-label="Breadcrumb">
           <a href="/">Token Monitor</a> / <a href="/guides">Guides</a>

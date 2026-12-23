@@ -15,7 +15,10 @@ function getCoin(id: string) {
   return coins.find((c) => c.id === id) ?? notFound();
 }
 export function generateMetadata({ params }: Props) {
-  return { title: getCoin(params.coin).name + ' price chart in USD | Token Monitor' };
+  return {
+    title: getCoin(params.coin).name + ' price chart in USD | Token Monitor',
+    robots: { index: false, follow: true },
+  };
 }
 export default async function CoinPage({ params }: Props) {
   const coin = getCoin(params.coin);
