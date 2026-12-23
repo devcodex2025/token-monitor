@@ -7,10 +7,17 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { validateSolanaAddress, shortenAddress } from '@/lib/utils';
 import TokenInput from '@/components/TokenInput';
 import DateRangePicker from '@/components/DateRangePicker';
-import TransactionFeed from '@/components/TransactionFeed';
+import dynamic from 'next/dynamic';
 import StatusBar from '@/components/StatusBar';
 import EarlyRadar from '@/components/EarlyRadar';
-import WalletRadar from '@/components/WalletRadar';
+
+// Below-fold heavy modules: defer their JS until the user scrolls into them.
+const WalletRadar = dynamic(() => import('@/components/WalletRadar'), {
+  loading: () => <div className="p-8 text-terminal-muted text-sm">Loading wallet radar…</div>,
+});
+const TransactionFeed = dynamic(() => import('@/components/TransactionFeed'), {
+  loading: () => <div className="p-8 text-terminal-muted text-sm">Loading feed…</div>,
+});
 import MarketIntelligence from '@/components/MarketIntelligence';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';

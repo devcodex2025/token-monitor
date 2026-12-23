@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { DEX_INFO } from '@/lib/constants';
 
 export function DexLogo({ dexName, dexLogo, size = 16 }: { dexName: string; dexLogo?: string | null; size?: number }) {
@@ -9,7 +10,18 @@ export function DexLogo({ dexName, dexLogo, size = 16 }: { dexName: string; dexL
   const displayName = info?.name || dexName.replace(/_/g, ' ');
   const src = dexLogo ?? info?.logo;
   if (src && !failed) {
-    return (
+    return src.startsWith('/') ? (
+      <Image
+        src={src}
+        alt={displayName}
+        width={size}
+        height={size}
+        loading="lazy"
+        className="shrink-0 rounded object-contain"
+        style={{ width: size, height: size }}
+        onError={() => setFailed(true)}
+      />
+    ) : (
       <img
         src={src}
         alt={displayName}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
 
 export default function AssetLogo({
@@ -20,17 +21,30 @@ export default function AssetLogo({
       url && !failed.includes(url) && (url.startsWith('https://') || url.startsWith('/api/stocks/logo/')),
   );
   return image ? (
-    <img
-      src={image}
-      alt=""
-      width={size}
-      height={size}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      className="inline-block shrink-0 rounded-full object-contain align-middle"
-      style={{ width: size, height: size }}
-      onError={() => setFailed((old) => [...old, image])}
-    />
+    image.startsWith('/') ? (
+      <Image
+        src={image}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        className="inline-block shrink-0 rounded-full object-contain align-middle"
+        style={{ width: size, height: size }}
+        onError={() => setFailed((old) => [...old, image])}
+      />
+    ) : (
+      <img
+        src={image}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="inline-block shrink-0 rounded-full object-contain align-middle"
+        style={{ width: size, height: size }}
+        onError={() => setFailed((old) => [...old, image])}
+      />
+    )
   ) : (
     <span
       aria-hidden
