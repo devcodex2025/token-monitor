@@ -40,12 +40,22 @@ interface TokenInfo {
   fetchedAt?: number | null;
 }
 
-type MonitorAccessError = 'MONITOR_SIGN_IN_REQUIRED' | 'MONITOR_PAID_PLAN_REQUIRED' | 'MONITOR_ACCESS_UNAVAILABLE';
+type MonitorAccessError = 'MONITOR_SIGN_IN_REQUIRED' | 'MONITOR_PAID_PLAN_REQUIRED' | 'MONITOR_ACCESS_UNAVAILABLE' | 'MONITOR_QUOTA_UNAVAILABLE' | 'MONITOR_QUOTA_EXCEEDED_ACCOUNT' | 'MONITOR_QUOTA_EXCEEDED_SHARED';
 
 function monitorAccessError(data: unknown): MonitorAccessError | null {
   if (!data || typeof data !== 'object' || !('code' in data)) return null;
   const code = data.code;
+  if (code === 'MONITOR_QUOTA_UNAVAILABLE') return code;
+  if (code === 'MONITOR_QUOTA_EXCEEDED') return 'scope' in data && data.scope === 'account' ? 'MONITOR_QUOTA_EXCEEDED_ACCOUNT' : 'MONITOR_QUOTA_EXCEEDED_SHARED';
   return code === 'MONITOR_SIGN_IN_REQUIRED' || code === 'MONITOR_PAID_PLAN_REQUIRED' || code === 'MONITOR_ACCESS_UNAVAILABLE' ? code : null;
+}
+
+function monitorRetryDelay(response: Response, data: { retryAfterSeconds?: unknown }): number {
+  const body = Number(data?.retryAfterSeconds);
+  const header = response.headers.get('Retry-After');
+  const headerSeconds = header ? (Number.isFinite(Number(header)) ? Number(header) : (Date.parse(header) - Date.now()) / 1000) : NaN;
+  const seconds = Number.isFinite(body) && body > 0 ? body : Number.isFinite(headerSeconds) && headerSeconds > 0 ? headerSeconds : 60;
+  return Math.max(1_000, Math.ceil(seconds * 1000));
 }
 
 type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'analytics';
@@ -175,6 +185,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
   const monitorRun = useRef(0);
   const pollRef = useRef<AbortController | null>(null);
+  const paginationRetryAt = useRef(0);
   const wsRef = useRef<EventSource | WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -243,6 +254,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
   const startMonitoring = async () => {
     const run = ++monitorRun.current;
+    paginationRetryAt.current = 0;
     if (!config.tokenAddress) {
       setError('Token address is required');
       return;
@@ -276,6 +288,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
     try {
       await persistHeliusApiKey();
+      if (run !== monitorRun.current) return;
 
       // Fetch token info
       try {
@@ -283,13 +296,16 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (run !== monitorRun.current) return;
         if (infoResponse.ok) {
           const info = await infoResponse.json();
+          if (run !== monitorRun.current) return;
           if (info?.rateLimit) setRateLimit(info.rateLimit);
           setTokenInfo(info);
         } else {
           const info = await infoResponse.json().catch(() => null);
+          if (run !== monitorRun.current) return;
           if (info?.rateLimit) setRateLimit(info.rateLimit);
         }
       } catch (e) {
+        if (run !== monitorRun.current) return;
         console.error('Failed to fetch token info', e);
         if (e instanceof Response) {
           const errorData = await e.json().catch(() => null);
@@ -319,7 +335,15 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!response.ok) {
           const access = monitorAccessError(data);
-          if (access) { setAccessError(access); setConnectionStatus('disconnected'); return; }
+          if (access) { setIsMonitoring(false); setAccessError(access); setConnectionStatus('disconnected'); return; }
+          if (data?.code === 'MONITOR_RATE_LIMITED') {
+            const delay = monitorRetryDelay(response, data);
+            setIsMonitoring(true);
+            setConnectionStatus('disconnected');
+            setError(`Helius rate limit. Retrying in ${Math.ceil(delay / 1000)} seconds.`);
+            if (delay <= 2_147_483_647) reconnectTimeoutRef.current = setTimeout(() => { if (run === monitorRun.current) void startMonitoring(); }, delay);
+            return;
+          }
           throw new Error(data?.error || 'Failed to fetch transactions');
         }
         const txs = data.transactions || [];
@@ -352,7 +376,15 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (run !== monitorRun.current) return;
         if (!response.ok) {
           const access = monitorAccessError(data);
-          if (access) { setAccessError(access); setConnectionStatus('disconnected'); return; }
+          if (access) { setIsMonitoring(false); setAccessError(access); setConnectionStatus('disconnected'); return; }
+          if (data?.code === 'MONITOR_RATE_LIMITED') {
+            const delay = monitorRetryDelay(response, data);
+            setIsMonitoring(true);
+            setConnectionStatus('disconnected');
+            setError(`Helius rate limit. Retrying in ${Math.ceil(delay / 1000)} seconds.`);
+            if (delay <= 2_147_483_647) reconnectTimeoutRef.current = setTimeout(() => { if (run === monitorRun.current) void startMonitoring(); }, delay);
+            return;
+          }
           throw new Error(data?.error || 'Helius history unavailable');
         }
         if (Array.isArray(data.transactions)) setTransactions(data.transactions);
@@ -363,16 +395,19 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         connectWebSocket();
       }
     } catch (err) {
+      if (run !== monitorRun.current) return;
+      setIsMonitoring(false);
       setError(err instanceof Error ? err.message : 'Unknown error');
       setConnectionStatus('disconnected');
     } finally {
-      setIsLoading(false);
+      if (run === monitorRun.current) setIsLoading(false);
     }
   };
 
   const loadMore = async () => {
-    if ((transactions.length === 0 && !lastScannedSignature) || isLoadingMore) return;
+    if ((transactions.length === 0 && !lastScannedSignature) || isLoadingMore || Date.now() < paginationRetryAt.current) return;
 
+    const run = monitorRun.current;
     setIsLoadingMore(true);
 
     // Initialize cursor from state or last transaction
@@ -430,11 +465,13 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         });
 
         const data = await apiResponse.json();
+        if (run !== monitorRun.current) return;
         if (typeof data?.fetchedAt === 'number') setLastUpdatedAt(data.fetchedAt);
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!apiResponse.ok) {
           const access = monitorAccessError(data);
           if (access) { stopMonitoring(); setAccessError(access); return; }
+          if (data?.code === 'MONITOR_RATE_LIMITED') { const delay = monitorRetryDelay(apiResponse, data); paginationRetryAt.current = Date.now() + delay; setError(`Helius rate limit. Try again in ${Math.ceil(delay / 1000)} seconds.`); return; }
           throw new Error(data?.error || 'Failed to fetch more transactions');
         }
         const newTransactions = data.transactions || [];
@@ -464,6 +501,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         } else if (newTransactions.length === 0) {
           serverHasMore = false;
         }
+        if (data.paginationMode === 'single-page') break;
       }
 
       // PRECISE TRIMMING LOGIC
@@ -517,15 +555,19 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         console.log(`Loaded ${txsToAdd.length} raw txs to find ${matchedCount} matching filters in ${attempts} attempts`);
       }
     } catch (err) {
+      if (run !== monitorRun.current) return;
       console.error('Error loading more:', err);
       setError(err instanceof Error ? err.message : 'Failed to load more transactions');
     } finally {
-      setIsLoadingMore(false);
+      if (run === monitorRun.current) setIsLoadingMore(false);
     }
   };
 
   const stopMonitoring = () => {
     monitorRun.current++;
+    paginationRetryAt.current = 0;
+    setIsLoading(false);
+    setIsLoadingMore(false);
     pollRef.current?.abort();
     pollRef.current = null;
     if (wsRef.current) {
@@ -564,7 +606,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           return;
         }
         if (response.status === 429) {
-          delay = Math.max(delay, Math.min(300_000, (page.rateLimit?.retryAfter ?? 60) * 1000));
+          delay = Math.max(delay, monitorRetryDelay(response, page));
           setError(`Helius rate limit. Retrying in ${Math.ceil(delay / 1000)} seconds.`);
         } else if (page.needsApiKey || [400, 401, 403].includes(response.status)) {
           stopMonitoring();
@@ -589,7 +631,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (abort.signal.aborted) return;
         setError('Helius history unavailable. Retrying in 10 seconds.');
       }
-      if (!abort.signal.aborted) reconnectTimeoutRef.current = setTimeout(poll, delay);
+      if (!abort.signal.aborted && delay <= 2_147_483_647) reconnectTimeoutRef.current = setTimeout(poll, delay);
     };
     void poll();
   };
@@ -1107,7 +1149,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                   <button
                     type="button"
                     onClick={clearHeliusApiKey}
-                    disabled={isMonitoring || !hasStoredHeliusKey}
+                    disabled={isMonitoring || isLoading || !hasStoredHeliusKey}
                     className="terminal-button-secondary px-3 py-2 text-xs whitespace-nowrap flex items-center gap-2"
                     title="Clear stored API key"
                   >
@@ -1128,7 +1170,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
 
               {accessError && (
                 <div role="alert" className="text-terminal-danger text-sm bg-terminal-danger/5 border border-terminal-danger/20 rounded-md p-3">
-                  {accessError === 'MONITOR_SIGN_IN_REQUIRED' ? <>Sign in to use the shared Helius key. <Link href="/account" className="underline">Sign in</Link>.</> : accessError === 'MONITOR_PAID_PLAN_REQUIRED' ? <>An active Standard or Premium plan is required to use the shared Helius key. <Link href="/pricing" className="underline">View plans</Link>.</> : <>Monitor access is temporarily unavailable. Please try again later.</>}
+                  {accessError === 'MONITOR_QUOTA_UNAVAILABLE' ? <>Shared monitor quota is temporarily unavailable. Please try again later.</> : accessError === 'MONITOR_QUOTA_EXCEEDED_ACCOUNT' ? <>Your shared monitor quota is exhausted. Please try again after the quota resets.</> : accessError === 'MONITOR_QUOTA_EXCEEDED_SHARED' ? <>The shared monitor quota is exhausted. Please try again after the quota resets.</> : accessError === 'MONITOR_SIGN_IN_REQUIRED' ? <>Sign in to use the shared Helius key. <Link href="/account" className="underline">Sign in</Link>.</> : accessError === 'MONITOR_PAID_PLAN_REQUIRED' ? <>An active Standard or Premium plan is required to use the shared Helius key. <Link href="/pricing" className="underline">View plans</Link>.</> : <>Monitor access is temporarily unavailable. Please try again later.</>}
                   {' '}You can also use your own Helius API key on any plan.
                 </div>
               )}
@@ -1197,7 +1239,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
             )}
             {connectionStatus === 'polling' && (
               <p role="status" className="terminal-panel p-3 text-sm text-terminal-warning">
-                Subscription unavailable. Checking the latest 100 Helius transactions every 10 seconds.
+                Checking the latest 100 Helius history transactions. Checks normally occur every 10 seconds and pause longer during rate limits. Activity may be missed if more than 100 transactions occur between checks or during an interruption.
                 Busy periods may have gaps. Restart monitoring to retry the subscription.
               </p>
             )}
