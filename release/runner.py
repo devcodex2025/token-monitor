@@ -455,9 +455,16 @@ class Runner:
                     item.update(status="BLOCKED", reason="A prerequisite is blocked")
                 elif all(status == "VERIFIED" for status in dependencies):
                     candidates.append(task)
-            self.persist()
             if not candidates:
+                for task in self.tasks.values():
+                    item = self.state["tasks"][task["id"]]
+                    if item["status"] == "READY":
+                        blocked = [name for name in task["dependencies"]
+                                   if self.state["tasks"][name]["status"] != "VERIFIED"]
+                        item.update(status="BLOCKED", reason="Unverified prerequisites: " + ", ".join(blocked))
+                self.persist()
                 break
+            self.persist()
             self.attempt(min(candidates, key=lambda task: (task["priority"], task["id"])))
         self.report()
 
