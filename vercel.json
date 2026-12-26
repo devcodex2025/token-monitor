@@ -3,5 +3,8 @@
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "regions": ["fra1"]
+  "regions": [
+    "fra1"
+  ],
+  "ignoreCommand": "node -e \"process.exit(process.env.VERCEL_ENV === 'preview' && process.env.TOKEN_MONITOR_PREVIEW_ISOLATED === '1' ? 1 : 0)\""
 }
