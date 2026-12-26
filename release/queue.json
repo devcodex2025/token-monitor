@@ -972,10 +972,9 @@
         "Independent read-only review"
       ],
       "status": "BLOCKED",
-      "blocker": "Browser gate blocked by cross-drive node_modules junction: Next dev cannot resolve its client module; final same-volume worktree move failed with Improper link. Retry budget exhausted. UI draft remains uncommitted in its isolated worktree.",
+      "blocker": "Completed externally: authoritative state records VERIFIED and commits 2b2fd16/7b612a1. Do not rerun coding automatically.",
       "evidence": [
-        "Policy: server key Standard/Premium incl grants; existing own-key path retained for Free. No production deployment authorization.",
-        "TypeScript and diff check passed after final edits, but browser assertions did not execute successfully. No UI commit or integration."
+        "40 browser scenarios, TypeScript, production build, 109 routes and standalone checks pass; independent read-only Terra review approved. Source and output logs are in external state."
       ]
     },
     {
@@ -1002,6 +1001,29 @@
       "blocker": "Confirmed provider streaming entitlement and a measured shared budget are not available. Initial membership gate does not establish quota or stream-lifetime protection.",
       "evidence": [
         "No quota threshold or new paid infrastructure has been introduced."
+      ]
+    },
+    {
+      "id": "PREVIEW-003",
+      "priority": 4,
+      "title": "Verify paid Helius monitor changes in the existing protected isolated preview",
+      "source": "Previously authorized protected preview; release quality gate after MONITOR-ACCESS/UI changes",
+      "files": [],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MONITOR-UI-001",
+        "PREVIEW-002"
+      ],
+      "acceptance": [
+        "Preserve preview-auth isolation guard and preview-only credentials, disabled checkout and deployment protection",
+        "READY hosted build uses exact reviewed monitor source",
+        "Anonymous stream/history denials and pricing policy verified on hosted preview without provider calls",
+        "Production deployment remains unchanged; record source and deployment IDs"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Connector-orchestrated preview verification in progress; unattended runner has no hosted mutation authority.",
+      "evidence": [
+        "Uses existing Vercel Hobby project and existing isolated test database, no additional services."
       ]
     }
   ]

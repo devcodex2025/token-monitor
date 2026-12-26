@@ -4,15 +4,15 @@ Recorded on 2026-12-26 UTC for `release/production-ready`. The application build
 
 ## Release status
 
-| Priority | Verified | Blocked |
-|---|---:|---:|
-| P0 | 7 | 0 |
-| P1 | 5 | 1 |
-| P2 | 3 | 2 |
-| P3 | 1 | 1 |
-| P4 | 2 | 1 |
-| P5 | 0 | 1 |
-| Total | 18 | 6 |
+| Priority | Verified | Blocked | In progress |
+|---|---:|---:|---:|
+| P0 | 7 | 0 | 0 |
+| P1 | 5 | 1 | 0 |
+| P2 | 3 | 2 | 0 |
+| P3 | 2 | 0 | 0 |
+| P4 | 2 | 1 | 1 |
+| P5 | 0 | 1 | 0 |
+| Total | 19 | 5 | 1 |
 
 The pilot is tracked separately. **Release decision: HOLD.**
 
@@ -40,6 +40,8 @@ The pilot is tracked separately. **Release decision: HOLD.**
 | `OPS-001` | Read-only production HTTP | The existing `verify_deployed_app.mjs` passed Google callback origin, wallet provider, PostgreSQL coverage query, anonymous portfolio/watchlist denial and six page responses. TypeScript and clean-worktree checks passed. All three recorded commands exited 0. |
 | `MONITOR-ACCESS-001` | Local provider/session/membership fixtures | Both monitor routes require Standard/Premium or a grant before using the shared server key. Existing own-key access is retained. Anonymous, Free, expiry, downgrade, grants, lookup errors, validation and zero upstream calls on denial are covered by 11 passing TAP tests. History regression and TypeScript pass. Independently reviewed commit `2fd0866`. |
 
+| `MONITOR-UI-001` | Local Chrome fixtures, fresh production build | Reproduced the missing access message against baseline UI (expected exit 1). All 40 scenarios pass at 390/1365px in both themes: initial denials, revoked polling/pagination, own-key UI flow and pricing. TypeScript, 109-route inventory and standalone exclusion/sharp checks exit 0. Independent Terra review approved. Task commit `2b2fd16`, integrated as `7b612a1`. |
+
 The offline runner tests passed on Windows and Ubuntu WSL. The systemd user manager restarted a simulated failed worker and recovered its checkpoint. The suite also verified the process lock, quota pauses with and without a reset time, and Windows child-process cleanup.
 
 The live billing endpoint returned HTTP 200 with checkout enabled and the expected 7/12 USDC prices for 30 days and 70/120 USDC for 365 days. Payment settlement was tested with fixtures. The clean build reported Browserslist data age and a transitive WalletConnect dependency warning.
@@ -52,7 +54,7 @@ The live billing endpoint returned HTTP 200 with checkout enabled and the expect
 | `SIGNAL-002` | Continuous seven-day collection with an approved provider and a continuously running worker. |
 | `PREVIEW-001` | Conversion evidence, monitoring alert delivery and rollback rehearsal. Preview runtime-log retrieval works, but the observed production window had no logged errors and does not establish alert delivery. |
 | `DEPENDENCIES-001` | Validated issuance cohorts, holder data, licensed benchmarks, external delivery and AI dependencies. |
-| `MONITOR-UI-001` | Draft denial/retry handling and pricing copy are preserved in the isolated `monitor-ui` worktree. Final TypeScript passes, but browser validation is blocked by Next dev's cross-drive dependency resolution and a failed cross-volume worktree move. Retry budget reached. UI is uncommitted and not integrated. |
+
 | `MONITOR-QUOTA-001` | Confirm shared provider budget and streaming entitlement, then enforce per-account usage/concurrency limits and bounded stream lifetime across instances. The initial membership gate does not establish these controls. |
 
 The [queue](queue.json) defines the acceptance criteria. The external release state directory contains `report.md`, `state.json`, `auth-003-verification.json`, `preview-auth.json` and command logs with exit codes. The preview account and portfolio checks used the isolated test database. The previous preview OAuth secret was disabled in Google after replacement.
@@ -62,3 +64,9 @@ The [queue](queue.json) defines the acceptance criteria. The external release st
 On 2026-12-26 at approximately 06:15 UTC, the protected preview stream returned a `needsApiKey` error event and closed when Helius was unconfigured. HTTP 200 is the SSE transport status and does not mean live data was available. The Smart Money directory returned 20 entries marked `public-label-identity-unverified`; this verifies directory availability, not identity or investment results. The Vercel preview runtime logs recorded two informational lines for that directory request, including Node's DEP0169 dependency warning. The production error query for the preceding hour returned no clusters. These bounded observations do not close `MARKET-001` or the monitoring gate.
 
 See [operational evidence](OPERATIONS.md) for the commands, limits and remaining rollback procedure. No cloud model call, real payment, deployment or production configuration change was made for `OPS-001`.
+
+## Monitor UI recovery and fresh preview
+
+The original D-drive draft and its failures are preserved. A new C-drive worktree resolved cross-volume dependency resolution. The browser fixture was corrected for `/monitor`, React hydration and the separate Next route announcer. External logs retain each failed setup run, the expected reproduction failure and passing checks. The fresh local build includes the monitor gate and UI; dependencies use a local junction, so it is not a portable prebuilt deployment artifact.
+
+`PREVIEW-003` is in progress: protected preview source `574eab7`, deployment `dpl_S351ynawYHFjTcXTNE1qTAqZCo8w`. The existing `preview-auth` isolation guard and branch-scoped credentials are preserved. Production remains at `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`. Preview build and hosted assertions must pass before this new gate is verified.

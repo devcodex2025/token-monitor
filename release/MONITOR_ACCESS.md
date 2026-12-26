@@ -1,4 +1,4 @@
-# Live Monitor verification and proposed paid access
+# Live Monitor verification and selected paid access
 
 ## Observed provider behavior
 
@@ -10,7 +10,7 @@ The UI falls back to the latest 100 Helius history transactions every 10 seconds
 
 ## Existing access and cost exposure
 
-The accepted comparison specification currently includes Live Monitor on Free, Standard and Premium. `app/api/stream/route.ts` and `app/api/transactions/route.ts` use the shared server key without a membership check. Every stream request creates a separate upstream connection. Restricting a page or hiding a button would leave those API routes accessible.
+The earlier deployed comparison specification includes Live Monitor on Free, Standard and Premium. In the production baseline, `app/api/stream/route.ts` and `app/api/transactions/route.ts` use the shared server key without a membership check; the local release branch now checks membership. Every stream request creates a separate upstream connection. Restricting a page or hiding a button would leave those API routes accessible.
 
 Helius documents connection and streamed-data credit metering. Background polling also consumes provider requests. A paid subscription by itself does not cap per-account usage or protect the shared provider budget.
 
@@ -18,7 +18,7 @@ Helius documents connection and streamed-data credit metering. Background pollin
 
 Include monitoring funded by the server key in Standard and Premium. Free users keep the public monitor description and an upgrade path. Preserve the existing prices pending actual provider cost measurements. Do not promise working WebSocket streaming until provider acceptance and actual transaction delivery pass.
 
-Free users retain the existing own-key cookie path. That path consumes their own provider quota. The local server access gate now enforces the distinction for stream and history requests. The UI and remaining usage controls require their own verification. Production still uses the previously deployed policy.
+Free users retain the existing own-key cookie path. That path consumes their own provider quota. The local server access gate now enforces the distinction for stream and history requests. The UI is now independently reviewed and fixture-verified in commit `2b2fd16` (integrated as `7b612a1`); remaining usage controls require their own verification. Production still uses the previously deployed policy.
 
 Implement the selected policy as one scoped task, with these acceptance checks:
 
@@ -32,3 +32,5 @@ Implement the selected policy as one scoped task, with these acceptance checks:
 - Update the pricing comparison and feature specification together with the enforced behavior. Do not change production access until a verified preview is reviewed and production deployment is authorized.
 
 Commit `2fd0866` adds the locally verified server-key membership gate. Prices and production configuration remain unchanged. Per-account/shared quotas, bounded stream lifetime and revalidation remain open controls. Passing this focused access gate does not establish those protections.
+
+UI verification covers 40 Chrome scenarios at 390px and 1365px in both themes, including initial denial, revoked polling/pagination access, own-key persistence order and pricing. The own-key browser fixture simulates server acceptance; resolver authorization is covered separately by the backend fixture suite. A protected isolated preview of these changes is building at source `574eab7`. Production policy has not changed.
