@@ -2,8 +2,15 @@ import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest } from 'next/server';
 import { TransactionParser } from '@/lib/transactionParser';
 import { WebSocketTransformer } from '@/lib/websocketTransformer';
+import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import { resolveMonitorHeliusKey } from '@/lib/monitorHeliusAccess';
 import { validateSolanaAddress } from '@/lib/utils';
+
+function terminalStreamError(req: NextRequest, details: { message: string; code?: string; needsApiKey?: boolean }) {
+  return new Response(req.signal.aborted ? null : `data: ${JSON.stringify({ type: 'error', ...details })}\n\n`, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'private, no-store' },
+  });
+}
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
@@ -14,6 +21,15 @@ export async function GET(req: NextRequest) {
 
   const apiKey = await resolveMonitorHeliusKey(req);
   if (apiKey instanceof Response) return apiKey;
+  if (!apiKey) {
+    return terminalStreamError(req, { message: 'Helius API key not configured', needsApiKey: true });
+  }
+  if (process.env.HELIUS_MONITOR_TRANSPORT !== 'enhanced' && !getHeliusApiKeyFromRequest(req)) {
+    return terminalStreamError(req, {
+      code: 'MONITOR_POLLING_ONLY',
+      message: 'The shared Helius key uses transaction history polling.',
+    });
+  }
 
   // Set up Server-Sent Events with Helius WebSocket
   const encoder = new TextEncoder();
@@ -96,12 +112,6 @@ export async function GET(req: NextRequest) {
 
       // Create WebSocket connection for this client
       const connectHeliusWebSocket = () => {
-        if (!apiKey) {
-          sendEvent({ type: 'error', message: 'Helius API key not configured', needsApiKey: true });
-          cleanup();
-          return;
-        }
-
         const wsUrl = `wss://mainnet.helius-rpc.com/?api-key=${apiKey}`;
         
         console.log(`🔌 Connecting to Helius WebSocket for ${tokenAddress.slice(0, 8)}...`);
