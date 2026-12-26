@@ -33,7 +33,8 @@ const groups: { title: string; rows: Row[] }[] = [
     rows: [
       { label: 'Token Discovery and Early Radar' },
       { label: 'Token analytics and comparisons' },
-      { label: 'Live Monitor and Wallet Radar' },
+      { label: 'Live Monitor', value: (plan) => plan === 'free' ? 'Own Helius key' : 'Shared or own Helius key', note: 'Your own Helius API key is accepted on every plan; provider access and limits apply. The shared key requires active Standard or Premium access.' },
+      { label: 'Wallet Radar' },
       {
         label: 'Smart Money directory and wallet follows',
         note: 'Browse the public directory as a guest. Sign in to save wallet follows.',

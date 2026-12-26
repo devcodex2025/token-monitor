@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { HeliusService } from '@/lib/helius';
 import { TransactionParser } from '@/lib/transactionParser';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
+import { resolveMonitorHeliusKey } from '@/lib/monitorHeliusAccess';
 import { extractRateLimit } from '@/lib/heliusRateLimit';
 import { validateSolanaAddress } from '@/lib/utils';
 import bs58 from 'bs58';
@@ -23,7 +24,8 @@ export async function POST(request: NextRequest) {
       try { if (typeof before !== 'string' || bs58.decode(before).length !== 64) throw new Error('Invalid cursor'); }
       catch { return NextResponse.json({ error: 'Invalid transaction cursor' }, { status: 400 }); }
     }
-    const apiKey = getHeliusApiKeyFromRequest(request) || process.env.HELIUS_API_KEY;
+    const apiKey = await resolveMonitorHeliusKey(request);
+    if (apiKey instanceof Response) return apiKey;
     if (!apiKey) {
       return NextResponse.json({ error: 'Helius API key not configured', needsApiKey: true }, { status: 503 });
     }

@@ -40,6 +40,14 @@ interface TokenInfo {
   fetchedAt?: number | null;
 }
 
+type MonitorAccessError = 'MONITOR_SIGN_IN_REQUIRED' | 'MONITOR_PAID_PLAN_REQUIRED' | 'MONITOR_ACCESS_UNAVAILABLE';
+
+function monitorAccessError(data: unknown): MonitorAccessError | null {
+  if (!data || typeof data !== 'object' || !('code' in data)) return null;
+  const code = data.code;
+  return code === 'MONITOR_SIGN_IN_REQUIRED' || code === 'MONITOR_PAID_PLAN_REQUIRED' || code === 'MONITOR_ACCESS_UNAVAILABLE' ? code : null;
+}
+
 type ApplicationTab = 'live' | 'early-radar' | 'wallet-radar' | 'analytics';
 
 interface TokenMonitorAppProps {
@@ -155,6 +163,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   const [lastScannedSignature, setLastScannedSignature] = useState<string | null>(null);
   const [scannedCount, setScannedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [accessError, setAccessError] = useState<MonitorAccessError | null>(null);
   const [stats, setStats] = useState({
     total: 0,
     buys: 0,
@@ -252,6 +261,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     setHasMore(true);
     setScannedCount(0);
     setError(null);
+    setAccessError(null);
     setTransactions([]);
     setLastUpdatedAt(null);
     setTokenInfo(null);
@@ -308,6 +318,8 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (run !== monitorRun.current) return;
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!response.ok) {
+          const access = monitorAccessError(data);
+          if (access) { setAccessError(access); setConnectionStatus('disconnected'); return; }
           throw new Error(data?.error || 'Failed to fetch transactions');
         }
         const txs = data.transactions || [];
@@ -331,6 +343,22 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         setConnectionStatus('disconnected');
         setIsMonitoring(true);
       } else {
+        // EventSource hides HTTP status and response bodies, so check access first.
+        const response = await fetch('/api/transactions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tokenAddress: config.tokenAddress, latestOnly: true }),
+        });
+        const data = await response.json();
+        if (run !== monitorRun.current) return;
+        if (!response.ok) {
+          const access = monitorAccessError(data);
+          if (access) { setAccessError(access); setConnectionStatus('disconnected'); return; }
+          throw new Error(data?.error || 'Helius history unavailable');
+        }
+        if (Array.isArray(data.transactions)) setTransactions(data.transactions);
+        if (typeof data.fetchedAt === 'number') setLastUpdatedAt(data.fetchedAt);
+        if (data.lastSignature) setLastScannedSignature(data.lastSignature);
+        if (typeof data.rawCount === 'number') setScannedCount(data.rawCount);
         setIsMonitoring(true);
         connectWebSocket();
       }
@@ -405,6 +433,8 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         if (typeof data?.fetchedAt === 'number') setLastUpdatedAt(data.fetchedAt);
         if (data?.rateLimit) setRateLimit(data.rateLimit);
         if (!apiResponse.ok) {
+          const access = monitorAccessError(data);
+          if (access) { stopMonitoring(); setAccessError(access); return; }
           throw new Error(data?.error || 'Failed to fetch more transactions');
         }
         const newTransactions = data.transactions || [];
@@ -527,6 +557,12 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         const page = await response.json();
         if (abort.signal.aborted) return;
         setRateLimit(page.rateLimit ?? null);
+        const access = monitorAccessError(page);
+        if (access) {
+          stopMonitoring();
+          setAccessError(access);
+          return;
+        }
         if (response.status === 429) {
           delay = Math.max(delay, Math.min(300_000, (page.rateLimit?.retryAfter ?? 60) * 1000));
           setError(`Helius rate limit. Retrying in ${Math.ceil(delay / 1000)} seconds.`);
@@ -1090,6 +1126,12 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                 disabled={isMonitoring || isLoading}
               />
 
+              {accessError && (
+                <div role="alert" className="text-terminal-danger text-sm bg-terminal-danger/5 border border-terminal-danger/20 rounded-md p-3">
+                  {accessError === 'MONITOR_SIGN_IN_REQUIRED' ? <>Sign in to use the shared Helius key. <Link href="/account" className="underline">Sign in</Link>.</> : accessError === 'MONITOR_PAID_PLAN_REQUIRED' ? <>An active Standard or Premium plan is required to use the shared Helius key. <Link href="/pricing" className="underline">View plans</Link>.</> : <>Monitor access is temporarily unavailable. Please try again later.</>}
+                  {' '}You can also use your own Helius API key on any plan.
+                </div>
+              )}
               {error && (
                 <div className="flex items-start gap-2 text-terminal-danger text-sm bg-terminal-danger/5 border border-terminal-danger/20 rounded-md p-3">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">

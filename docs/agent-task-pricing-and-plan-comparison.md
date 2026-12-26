@@ -51,7 +51,9 @@
 | Batch JSON import into demo portfolios* | Ні | Ні | До 50 активів за імпорт |
 | Token Discovery and Early Radar | Так | Так | Так |
 | Token analytics and comparisons | Так | Так | Так |
-| Live Monitor and Wallet Radar | Так | Так | Так |
+| Live Monitor with the shared server Helius key | Ні | Так | Так |
+| Live Monitor with your own Helius key | Так | Так | Так |
+| Wallet Radar | Так | Так |
 | Smart Money directory and wallet follows** | Так | Так | Так |
 | Tokenized stock research | Так | Так | Так |
 | Solana Portfolio Tracker | Так | Так | Так |
