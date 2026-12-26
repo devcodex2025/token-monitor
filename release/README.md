@@ -4,7 +4,7 @@ The release checkout starts from GitHub `main` at `6b422f0`. The original checko
 
 ## Queue and evidence
 
-[queue.json](queue.json) holds requirements, paths, dependencies, acceptance tests and initial statuses. The external state directory contains `state.json`, `report.md`, per-command logs and default task worktrees. Keep that directory when restarting the host or updating the runner. The report distinguishes local fixture results from provider-backed or hosted verification.
+[queue.json](queue.json) holds requirements, paths, dependencies, acceptance tests and initial statuses. The [release verification snapshot](VERIFICATION.md) records completed checks and open gates. The external state directory contains `state.json`, `report.md`, per-command logs and default task worktrees. Keep that directory when restarting the host or updating the runner. The report distinguishes local fixture results from provider-backed or hosted verification.
 
 The price specification calls for a one-time TMR transfer for 30 or 365 days of prepaid access. Standard is indexed to 7/70 USDC and Premium to 12/120 USDC. The billing suite uses isolated test orders and mocked chain responses. The route inventory confirms registered handlers. Separate fixture suites exercise session isolation, payments, and account entitlements.
 

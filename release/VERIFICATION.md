@@ -1,0 +1,54 @@
+# Release verification snapshot
+
+Recorded on 2026-12-26 UTC for `release/production-ready`. The application build used source from `6b422f0`. The protected Vercel preview used `preview-auth` at `4d494c0`, which adds a build guard for the isolated preview environment. The live production deployment still reported source commit `6b422f0` after the preview checks.
+
+## Release status
+
+| Priority | Verified | Blocked |
+|---|---:|---:|
+| P0 | 6 | 0 |
+| P1 | 5 | 1 |
+| P2 | 3 | 1 |
+| P3 | 1 | 0 |
+| P4 | 1 | 1 |
+| P5 | 0 | 1 |
+| Total | 16 | 4 |
+
+The pilot is tracked separately. **Release decision: HOLD.**
+
+## Completed checks
+
+| Task | Environment | Evidence |
+|---|---|---|
+| `PILOT-001` | Local | Reproduced the missing 4h observation window. The corrected documentation, TypeScript and exact-diff review passed. Pilot commit `6de3aa7`. |
+| `AUTH-001` | Local | Google provider configuration accepts the configured origin and requires credentials. `verify_google_config.ts` |
+| `AUTH-002` | Disposable PostgreSQL | Google callback persistence, wallet authentication, favorites and personal ownership passed. `verify_google_callbacks.ts`, `verify_wallet_auth_and_favorites.ts`, `verify_personal_ownership.ts` |
+| `AUTH-003` | Protected preview | Real Google sign-in reached the workspace. The session and a new demo portfolio survived reload. A read-only query in the isolated preview database verified Google ownership, $1,000 in virtual cash and zero trades. The same portfolio returned HTTP 401 without an app session. |
+| `AUTH-004` | Local HTTP and disposable PostgreSQL | Two test wallets signed real challenges and exercised account-scoped follows, favorites and portfolios. Concurrent resets returned 200 or 409. `verify_local_http_sessions.mjs`, commit `753f924`. |
+| `BILL-001` | Disposable PostgreSQL and mocks | Exact 30-day and 365-day prices, mock quote and payment matching, expiry and plan limits passed. `verify_plans.ts` |
+| `ENT-001` | Disposable PostgreSQL | Premium import limits, ownership and downgrade behavior passed. `verify_portfolio_import.ts` |
+| `RADAR-001` | Local provider fixtures | HTTP 429 cooldown, stale cache, backoff, coalescing and batching passed. `verify_radar_limits.ts` |
+| `RADAR-002` | Local HTTP, disposable PostgreSQL and Chrome | Radar scoring, report snapshots, CSV, sharing, embeds, Smart Money overlap and unavailable states passed at 390px and 1365px in standard and orange themes. `verify_radar_http.mjs`, commit `ce70cda`. |
+| `WALLET-001` | Local provider fixtures | Wallet profile cursors, precision, section-specific failures and rate limiting passed. `verify_wallet_profile_provider.ts` |
+| `SMART-001` | Local provider fixtures | Address validation, source attribution and missing metrics passed. `verify_smart_money.ts` |
+| `MONITOR-001` | Local provider fixtures | Token metadata fallback and bounded wallet audit pagination passed. `verify_token_info_providers.ts`, `verify_wallet_audit_pagination.ts` |
+| `PERSONAL-001` | Disposable PostgreSQL | Portfolio order transitions, alert cooldown and owner boundaries passed. `verify_portfolio_orders.ts`, `verify_price_alerts.ts` |
+| `SIGNAL-001` | Disposable PostgreSQL | Append-only history, observation windows and unavailable pools passed. `verify_observations_and_registry.ts` |
+| `TRACKER-001` | Local provider fixtures | Partial and unavailable quotes, unpriced holdings and quote freshness passed. `verify_portfolio_tracker.ts`, `verify_quote_freshness.ts` |
+| `UI-001` | Clean local build, disposable PostgreSQL and Chrome | Build, TypeScript, 109 routes and standalone packaging passed. Mocked billing HTTP checks covered stale prices, legacy settlement, replay, expiry and access. All 16 pricing scenarios passed across two widths, two themes and four account states. `verify_route_inventory.mjs`, `verify_standalone.mjs`, `verify_billing_http.mjs` |
+| `PREVIEW-002` | Protected preview | Deployment reached `READY`, anonymous platform requests redirected to Vercel authentication, and authorized requests confirmed the reports API was readable and checkout was disabled. The Google callback used the preview origin. |
+
+The offline runner tests passed on Windows and Ubuntu WSL. The systemd user manager restarted a simulated failed worker and recovered its checkpoint. The suite also verified the process lock, quota pauses with and without a reset time, and Windows child-process cleanup.
+
+The live billing endpoint returned HTTP 200 with checkout enabled and the expected 7/12 USDC prices for 30 days and 70/120 USDC for 365 days. Payment settlement was tested with fixtures. The clean build reported Browserslist data age and a transitive WalletConnect dependency warning.
+
+## Open gates
+
+| Task | Remaining evidence |
+|---|---|
+| `MARKET-001` | Live Helius and CoinGecko coverage for the monitor and Smart Money using approved provider access. |
+| `SIGNAL-002` | Continuous seven-day collection with an approved provider and a continuously running worker. |
+| `PREVIEW-001` | Conversion evidence, production monitoring validation and rollback rehearsal. |
+| `DEPENDENCIES-001` | Validated issuance cohorts, holder data, licensed benchmarks, external delivery and AI dependencies. |
+
+The [queue](queue.json) defines the acceptance criteria. The external release state directory contains `report.md`, `state.json`, `auth-003-verification.json`, `preview-auth.json` and command logs with exit codes. The preview account and portfolio checks used the isolated test database. The previous preview OAuth secret was disabled in Google after replacement.
