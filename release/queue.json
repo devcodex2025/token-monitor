@@ -1026,6 +1026,33 @@
         "Preview source 574eab7, READY deployment dpl_S351ynawYHFjTcXTNE1qTAqZCo8w; anonymous protection 302; app stream 401 MONITOR_SIGN_IN_REQUIRED; checkout disabled; pricing rows updated; production unchanged.",
         "External preview-monitor-verification.json preserves sanitized receipts. No provider or billing mutation was performed."
       ]
+    },
+    {
+      "id": "STREAM-CLEANUP-001",
+      "priority": 2,
+      "title": "Close Helius upstream when SSE readers disconnect or requests abort",
+      "role": "implementation",
+      "source": "Original P2 worker reliability and MONITOR-QUOTA-001 cleanup acceptance; user continuation",
+      "files": [
+        "app/api/stream/route.ts",
+        "tests/verify_stream_cleanup.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Provider fixture reproduces reader-cancellation upstream leak before fix",
+        "Reader cancellation and request abort close upstream and clear timers/listeners",
+        "Already-aborted requests create no upstream connection; late callbacks are harmless",
+        "Targeted lifecycle and existing access tests plus TypeScript pass; independent read-only review",
+        "No provider requests, real funds, pricing, quota thresholds or production changes"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state records VERIFIED at 32efc8e/ba56e2c. Do not rerun coding automatically.",
+      "evidence": [
+        "Focused lifecycle task is independent of unconfirmed provider plan and budget. It does not complete shared quota enforcement.",
+        "Six fixture tests failed before the fix and pass after it; 11 monitor access tests, TypeScript and diff checks pass. Independent read-only Sol review approved before commit."
+      ]
     }
   ]
 }

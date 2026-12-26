@@ -33,4 +33,6 @@ Implement the selected policy as one scoped task, with these acceptance checks:
 
 Commit `2fd0866` adds the locally verified server-key membership gate. Prices and production configuration remain unchanged. Per-account/shared quotas, bounded stream lifetime and revalidation remain open controls. Passing this focused access gate does not establish those protections.
 
+Task `STREAM-CLEANUP-001` now closes the upstream WebSocket and releases heartbeat/listener resources when an SSE body or reader is cancelled, including request abort races and late provider callbacks. Its six provider-fixture tests and existing access regression pass; independent Sol review approved task commit `32efc8e` (integrated as `ba56e2c`). This local cleanup is not deployed and does not impose shared usage limits or a stream lifetime.
+
 UI verification covers 40 Chrome scenarios at 390px and 1365px in both themes, including initial denial, revoked polling/pagination access, own-key persistence order and pricing. The own-key browser fixture simulates server acceptance; resolver authorization is covered separately by the backend fixture suite. A protected isolated preview of these changes is READY at source `574eab7`; anonymous stream denial, disabled checkout and pricing pass hosted GET checks. Updated hosted POST and signed-in checks remain open. Production policy has not changed.

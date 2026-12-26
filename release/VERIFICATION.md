@@ -8,13 +8,17 @@ Recorded on 2026-12-26 UTC for `release/production-ready`. The initial applicati
 |---|---:|---:|---:|
 | P0 | 7 | 0 | 0 |
 | P1 | 5 | 1 | 0 |
-| P2 | 3 | 2 | 0 |
+| P2 | 4 | 2 | 0 |
 | P3 | 2 | 0 | 0 |
 | P4 | 2 | 2 | 0 |
 | P5 | 0 | 1 | 0 |
-| Total | 19 | 6 | 0 |
+| Total | 20 | 6 | 0 |
 
 The pilot is tracked separately. **Release decision: HOLD.**
+
+Latest local addition: `STREAM-CLEANUP-001`, task commit `32efc8e`, integrated as `ba56e2c`. Six lifecycle fixture tests reproduce failures before the fix (exit 1) and pass afterward (exit 0). Existing monitor access tests (11), TypeScript and diff checks exit 0. Independent read-only Sol review approved before commit. Reader/body cancellation, request abort, constructor-time abort and late callbacks release or avoid upstream resources. This does not verify live transport behavior or complete provider usage quotas. External `STREAM-CLEANUP-001-*` logs and review preserve evidence.
+
+The browser tool was retried during this continuation and still fails before initialization with the kernel-assets path error (os error 3). A read-only Vercel recheck confirms preview `dpl_S351ynawYHFjTcXTNE1qTAqZCo8w` is READY at `574eab7`, while production remains `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat` at `6b422f0`. The new stream cleanup has not been deployed; hosted checks do not cover it. Sanitized recheck evidence is in external `preview-monitor-recheck.json`.
 
 ## Completed checks
 
