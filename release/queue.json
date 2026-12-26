@@ -593,9 +593,10 @@
       ],
       "status": "BLOCKED",
       "evidence": [
-        "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence."
+        "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence.",
+        "[Protected Preview provider response and rotation checkpoint](<D:/Projects/TokenMonitor-release-state/preview-auth.json>)"
       ],
-      "blocker": "Protected Preview and an isolated test database are ready. Install the dedicated Google OAuth credentials and complete consent with the approved test account."
+      "blocker": "The protected preview advertises the exact Google callback. Interactive consent and the resulting test account session remain pending."
     },
     {
       "id": "SIGNAL-002",
