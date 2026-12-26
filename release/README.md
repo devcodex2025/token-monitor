@@ -4,6 +4,8 @@ The release checkout starts from GitHub `main` at `6b422f0`. The original checko
 
 ## Queue and evidence
 
+The current application uses Next16 and Node22.x. Future queue checks generate Next types before TypeScript and retain the existing Webpack build explicitly. The verified physical dependency installation and lock hash are recorded in external `dependency-installation.json`; do not reuse the incomplete old shared dependency tree. The service is disabled and stopped at a documented release HOLD; conditional deployment authorization is retained. Restore `systemctl --user enable --now token-monitor-release.service` after resolving blockers and deliberately clearing the checkpoint pause.
+
 [queue.json](queue.json) holds requirements, paths, dependencies, acceptance tests and initial statuses. The [release verification snapshot](VERIFICATION.md) records completed checks and open gates. The external state directory contains `state.json`, `report.md`, per-command logs and default task worktrees. Keep that directory when restarting the host or updating the runner. The report distinguishes local fixture results from provider-backed or hosted verification.
 
 The price specification calls for a one-time TMR transfer for 30 or 365 days of prepaid access. Standard is indexed to 7/70 USDC and Premium to 12/120 USDC. The billing suite uses isolated test orders and mocked chain responses. The route inventory confirms registered handlers. Separate fixture suites exercise session isolation, payments, and account entitlements.

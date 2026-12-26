@@ -45,6 +45,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -89,6 +97,14 @@
             "--test",
             "tests/verify_google_config.ts"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -159,6 +175,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -199,6 +223,14 @@
             "node_modules/tsx/dist/cli.mjs",
             "tests/verify_plans.ts"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -250,6 +282,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -285,6 +325,14 @@
             "node_modules/tsx/dist/cli.mjs",
             "tests/verify_radar_limits.ts"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -328,6 +376,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -363,7 +419,7 @@
         "2026-12-26 production token-info returned HTTP 200 with source coingecko-pro and complete metadata. A bounded production SSE GET returned a Helius subscription rejection, with no connected event. Evidence files market-live-metadata.json and market-live-stream.json are in the external state directory.",
         "2026-12-26 production browser probe passed history fallback at 390/1365px in standard/orange themes. First scenario confirmed a second successful poll and no further polling for 11 seconds after Stop. External monitor-live-browser.json and verify-monitor-live.cjs preserve evidence. Initial probe exit 1 used an obsolete text selector; corrected selector probe exited 0. WebSocket subscription remains rejected. Proposed paid-access policy is in release/MONITOR_ACCESS.md."
       ],
-      "blocker": "Production Helius rejected transactionSubscribe on 2026-12-26. Confirm eligible access for the existing provider plan/key. CoinGecko production metadata succeeded, but full live/UI acceptance remains open."
+      "blocker": "Helius Free does not provide transactionSubscribe; reviewed code now selects history fallback. Historical production history/browser evidence exists, but current candidate full real-provider acceptance remains unverified. No plan upgrade authorized or required for history."
     },
     {
       "id": "PERSONAL-001",
@@ -412,6 +468,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -450,6 +514,14 @@
             "node_modules/tsx/dist/cli.mjs",
             "tests/verify_observations_and_registry.ts"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -495,7 +567,8 @@
           "argv": [
             "node",
             "node_modules/next/dist/bin/next",
-            "build"
+            "build",
+            "--webpack"
           ],
           "timeout": 540
         },
@@ -521,6 +594,14 @@
             "tests/verify_billing_http.mjs"
           ],
           "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -652,6 +733,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -696,6 +785,14 @@
             "node_modules/tsx/dist/cli.mjs",
             "tests/verify_wallet_audit_pagination.ts"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -748,6 +845,14 @@
         {
           "argv": [
             "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
             "node_modules/typescript/bin/tsc",
             "--noEmit",
             "--incremental",
@@ -784,7 +889,8 @@
           "argv": [
             "node",
             "node_modules/next/dist/bin/next",
-            "build"
+            "build",
+            "--webpack"
           ],
           "timeout": 540
         },
@@ -797,6 +903,14 @@
             "node_modules/tsx/dist/cli.mjs",
             "tests/verify_local_http_sessions.mjs"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -837,7 +951,8 @@
           "argv": [
             "node",
             "node_modules/next/dist/bin/next",
-            "build"
+            "build",
+            "--webpack"
           ],
           "timeout": 540
         },
@@ -851,6 +966,14 @@
             "tests/verify_radar_http.mjs"
           ],
           "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -909,6 +1032,14 @@
             "node",
             "tests/verify_deployed_app.mjs"
           ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
         },
         {
           "argv": [
@@ -998,9 +1129,9 @@
         "Use existing approved infrastructure and disposable local DB for fixtures"
       ],
       "status": "BLOCKED",
-      "blocker": "Budget900000 and Free history policy confirmed; server/UI children verified. Final source build/preview and critical dependency remediation remain release gates; production still uses prior code.",
+      "blocker": "Free history policy and 900000/3000 limits are implemented and locally verified. Parent still depends on complete provider acceptance MARKET-001 and hosted quota exercise PREVIEW-004. Enhanced shared WebSocket transport remains outside the verified Free policy.",
       "evidence": [
-        "No quota threshold or new paid infrastructure has been introduced."
+        "User confirmed Free and 900000 credits/month. Conservative rolling31day ledger covers shared Monitor only; no purchased credits. Child implementations and current local gate VERIFIED."
       ]
     },
     {
@@ -1132,7 +1263,7 @@
       "priority": 2,
       "role": "implementation",
       "title": "Reserve shared Helius history credits atomically across server instances",
-      "source": "MONITOR-QUOTA-001 and user confirmed Free provider plan; monthly allocation choice pending",
+      "source": "Original P2 quotas; user confirmed Helius Free and approved 900000 credits/month for shared Monitor",
       "files": [
         "lib/monitorHistoryQuota.ts",
         "lib/monitorHeliusAccess.ts",
@@ -1201,9 +1332,10 @@
         "Record actual exits and preserve failures; no production release on incomplete gate"
       ],
       "status": "BLOCKED",
-      "blocker": "20 logic checks and TypeScript pass. Build exits1: local shared Next dependency tree is incomplete (Cannot find module ./impl). Security pause prevents unsafe retries.",
+      "blocker": "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence.",
       "evidence": [
-        "External final-gate-quota.json at source0cd1bfc contains actual command receipts; post-build checks were not run."
+        "External final-gate-quota.json at source0cd1bfc contains actual command receipts; post-build checks were not run.",
+        "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence."
       ]
     },
     {
@@ -1224,10 +1356,11 @@
         "Hosted session/access/quota checks and production baseline recorded"
       ],
       "status": "BLOCKED",
-      "blocker": "Preview migration and configuration prepared; new source was not published because final build and critical dependency gate failed.",
+      "blocker": "Reviewed source 69cf443 is READY with disabled checkout. Hosted wallet/session/access checks pass and fixtures are removed. Hosted quota exhaustion/admission is not exercised: the isolated preview intentionally has no Helius key. Local disposable-DB quota tests and preview RLS/configuration are verified separately.",
       "evidence": [
         "preview-quota-migration.json: applied only to isolated projectpyqvwryeucvjcbfmczyd; runtime read/insert permitted, direct update/client read denied,2RLS tables.",
-        "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7."
+        "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7.",
+        "hosted-security-monitor-probe-resume.json: anonymous/Free/Standard/Premium/grant/expired/downgraded/removed; security-preview-resume-receipt.json: cleanup counts zero, temporary access revoked, production unchanged."
       ]
     },
     {
@@ -1237,10 +1370,52 @@
       "title": "Remediate critical production dependency advisories with compatible patched versions",
       "source": "Production readiness goal; actual npm audit --omit=dev --json; user Phase6 stop on critical safety issues",
       "files": [
-        "package.json",
-        "package-lock.json",
+        "app/account/page.tsx",
+        "app/api/cg/pools/[address]/ohlcv/route.ts",
+        "app/api/cg/token-intelligence/[mint]/route.ts",
+        "app/api/cg/tokens/multi/[addresses]/route.ts",
+        "app/api/demo-portfolios/[id]/analytics/route.ts",
+        "app/api/demo-portfolios/[id]/events/route.ts",
+        "app/api/demo-portfolios/[id]/export/route.ts",
+        "app/api/demo-portfolios/[id]/history/route.ts",
+        "app/api/demo-portfolios/[id]/import/route.ts",
+        "app/api/demo-portfolios/[id]/orders/[orderId]/cancel/route.ts",
+        "app/api/demo-portfolios/[id]/orders/route.ts",
+        "app/api/demo-portfolios/[id]/positions/route.ts",
+        "app/api/demo-portfolios/[id]/quote/route.ts",
+        "app/api/demo-portfolios/[id]/reset/route.ts",
+        "app/api/demo-portfolios/[id]/route.ts",
+        "app/api/demo-portfolios/[id]/trades/route.ts",
+        "app/api/reports/[id]/card/route.tsx",
+        "app/api/smart-money/wallets/[address]/activity/route.ts",
+        "app/api/smart-money/wallets/[address]/metrics/route.ts",
+        "app/api/stocks/[mint]/route.ts",
+        "app/api/stocks/[mint]/smart-money/route.ts",
+        "app/api/stocks/logo/[ticker]/route.ts",
+        "app/api/stocks/route.ts",
+        "app/api/v1/tokens/[mint]/coverage/route.ts",
+        "app/api/v1/tokens/[mint]/export/route.ts",
+        "app/api/v1/tokens/[mint]/route.ts",
+        "app/embed/token/[mint]/TokenWidget.tsx",
+        "app/embed/token/[mint]/page.tsx",
+        "app/guides/[slug]/page.tsx",
+        "app/markets/[coin]/page.tsx",
+        "app/portfolios/[type]/analytics/page.tsx",
+        "app/portfolios/[type]/history/page.tsx",
+        "app/reports/[id]/page.tsx",
+        "app/share/token/[mint]/opengraph-image.tsx",
+        "app/share/token/[mint]/page.tsx",
+        "app/stocks/[mintAddress]/page.tsx",
+        "app/stocks/issuers/[slug]/page.tsx",
+        "app/tokens/[mint]/page.tsx",
         "next.config.mjs",
-        "lib/auth.ts"
+        "package-lock.json",
+        "package.json",
+        "tests/nextRequestContext.ts",
+        "tests/verify_coverage_api.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_monitor_history_quota.ts",
+        "tsconfig.json"
       ],
       "dependencies": [],
       "acceptance": [
@@ -1249,9 +1424,71 @@
         "Use fresh isolated physical dependencies and rerun auth/ownership/billing/provider/UI/build gates before deployment"
       ],
       "status": "BLOCKED",
-      "blocker": "Audit reports3critical package entries and41high, including Next14.2.35,next-auth4.24.11 and protobufjs. Suggested Next fix16.5.3 is a major upgrade. Safety stop, no automatic upgrade or production push.",
+      "blocker": "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding.",
       "evidence": [
-        "dependency-audit-verification.json and logs/DEPENDENCY-AUDIT-001.out/.err/.exit preserve actual exit1 and advisory references; no fix/install was attempted."
+        "dependency-audit-verification.json and logs/DEPENDENCY-AUDIT-001.out/.err/.exit preserve actual exit1 and advisory references; no fix/install was attempted.",
+        "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding."
+      ]
+    },
+    {
+      "id": "SECURITY-HIGH-001",
+      "priority": 0,
+      "role": "implementation",
+      "title": "Resolve residual high dependency findings without breaking billing or wallet support",
+      "source": "Actual final production audit: zero critical and 31 high package entries",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "components/SolanaWalletProvider.tsx",
+        "lib/billing.ts",
+        "lib/trackedPortfolio.ts"
+      ],
+      "dependencies": [
+        "SECURITY-DEPS-001"
+      ],
+      "acceptance": [
+        "Record dependency paths and actual application usage; distinguish package findings from reachable flaws",
+        "Apply compatible fixes in focused tasks and rerun affected billing/auth/wallet tests plus TypeScript",
+        "Require reviewed compatibility evidence for unpatched bigint-buffer replacement; do not downgrade SPL Token to 0.1.8 automatically",
+        "Preserve remaining audit findings and exact exit codes; do not suppress or claim hardware compatibility without evidence"
+      ],
+      "status": "BLOCKED",
+      "blocker": "The bigint-buffer advisory has no patched published version in this audit; npm proposes incompatible SPL Token 0.1.8. A compatible upstream replacement/migration and wallet/billing compatibility evidence are required. Other high transitive patches remain deferred, not resolved.",
+      "evidence": [
+        "security-remaining-high.json and logs/SECURITY-DEPS-001-final-production-audit.out preserve all 31 high package entries. Phantom/Solflare are the only explicit app adapters; SPL Token is used by billing and portfolio code."
+      ]
+    },
+    {
+      "id": "SECURITY-CHECKPOINT-001",
+      "priority": 4,
+      "role": "triage",
+      "title": "Persist the reviewed dependency/preview checkpoint and Next16 runner checks",
+      "source": "Original persistent queue, actual exit evidence and independent review requirements",
+      "files": [
+        "release/queue.json",
+        "release/runner.py",
+        "release/README.md",
+        "release/OPERATIONS.md",
+        "release/MONITOR_ACCESS.md",
+        "release/VERIFICATION.md",
+        "release/SECURITY_DEPENDENCIES.md"
+      ],
+      "dependencies": [
+        "SECURITY-DEPS-001",
+        "RELEASE-GATE-002"
+      ],
+      "acceptance": [
+        "Record zero-critical candidate, exact source and remaining gates without claiming production readiness",
+        "Generate Next16 types before future TypeScript checks and preserve Webpack builds",
+        "Run offline runner/PostgreSQL lifetime regressions; retain real logs/exits",
+        "Independent read-only review before commit; preserve conditional production permission and original checkout"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally after offline checks and independent Sol read-only review. Authoritative state VERIFIED after checkpoint commit; do not duplicate coding.",
+      "evidence": [
+        "Candidate critical fixes and local gate already verified; hosted quota and production rollout remain open.",
+        "11 offline tests pass; queue schema/dependencies and diff checks pass. Review approved rollback correction and exact source/protection evidence; no production deployment.",
+        "WSL enabled service entered activating on distro startup during checkpoint locks; no cloud worker ran. Disabled and stopped the owned user service for release HOLD, then verified inactive. Resume requires re-enable after blocker resolution; paused state retained."
       ]
     }
   ]

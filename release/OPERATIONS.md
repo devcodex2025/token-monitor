@@ -1,5 +1,17 @@
 # Operational verification and remaining release gates
 
+## Current checkpoint, 2026-12-26 18:32 UTC
+
+Reviewed application493fb94 resolves the critical dependency findings: audit0critical/31high, actual exit1 retained. All30 final gate commands and148 Monitor browser cases pass on Next16/Node22. The dependency source is a physical installation at `C:/Users/karbi/AppData/Local/TokenMonitor-release-build/security-deps/node_modules`; systemd service.env now points there. The service remains stopped. State/checkpoints/logs are persisted; no cloud retries are running. Do not remove that worktree while the service references it.
+
+Protected preview69cf443 is READY at `dpl_2JpHQ1EwwabwswcDksNbHLoLkHAE`; only preview-auth was pushed. Actual wallet sessions cover all paid-access states, checkout is disabled, and fixture users/orders/grants/nonces have zero remaining rows. Temporary access was revoked. Missing Helius key means hosted quota admission and live market delivery are not certified. Google interaction was not repeated on Next16. Production was rechecked unchanged at `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source6b422f0.
+
+The earlier incomplete-build and critical-dependency stop below is historical and superseded. The current HOLD covers residual high dependency compatibility, hosted quota/provider acceptance and remaining operational/external gates. Conditional production authorization is retained; no repeat permission is needed after completion. [Current verification](VERIFICATION.md) and external state/report are authoritative.
+
+Use the start/stop/pause/resume/status commands in [runner instructions](README.md#linux-supervision). During final checkpoint checks, WSL restarted the enabled service into activating while the state lock was held. No cloud worker ran. The owned user service is now disabled and stopped for this release HOLD. After resolving blockers and deliberately clearing the pause, restore supervision with `systemctl --user enable --now token-monitor-release.service`. Keep the common Git/state locks and saved ChatGPT login. Do not clear a safety pause solely to deploy an incomplete checklist. Windows must start WSL before the Linux user service can resume after host restart. Supervisor crash/restart and quota-pause simulations are already recorded; current offline checks still pass.
+
+## Historical operational evidence
+
 ## Verified read-only smoke
 
 `OPS-001` ran in its own worktree on 2026-12-26. The runner persisted actual exit codes and logs outside the repository.
@@ -61,7 +73,7 @@ Only `preview-auth` was advanced, to `574eab7`; its hosted build is READY (`dpl_
 
 The latest production baseline was re-read before and after the preview: `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`; it was unchanged. This supersedes the earlier production deployment ID recorded above. Re-read it again before any authorized rollout. Preview receipt evidence is in external `preview-monitor-verification.json`; hosted POST/signed-in checks are blocked by local CUA initialization, so PREVIEW-003 remains BLOCKED.
 
-## Latest verified continuation
+## Earlier checkpoint, superseded above
 
 Final checkpoint: production remains unchanged and deployment is blocked. The shared quota code/UI are committed and verified, but source `0cd1bfc` has no successful fresh production build. The local Next dependency tree is incomplete (`Cannot find module './impl'`). A separate `npm audit --omit=dev --json` exited 1 with 3 critical package entries and 41 high findings. Per the user's Phase 6 safety-stop rule, state is paused with `kind=safety` and the release service is stopped. Do not clear the safety pause or release until remediation and the exact-source gate pass. Authorization to deploy after completion is retained; no repeat permission is needed.
 

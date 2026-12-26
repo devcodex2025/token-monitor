@@ -516,13 +516,19 @@ class Runner:
                                                      task["priority"], task["id"]), default=None)
         lines += ["", "## Release decision", "",
                   ("**HOLD.** Release checklist has unresolved gates." if open_tasks else
-                   "**Checklist verified.** Release still requires deployment authorization."), ""]
+                   "**Checklist verified.** Check the recorded deployment authorization before rollout."), ""]
         if next_task:
             lines += [f"Next task **{next_task['id']}**. {next_task['title']}", ""]
-        lines += ["A production rollout requires separate authorization. Record the prior Vercel "
+        authorization_path = self.directory / "production-authorization.json"
+        authorization = read(authorization_path) if authorization_path.is_file() else {}
+        rollout = ("Production push/deployment is already conditionally authorized after the release gates pass. "
+                   "No repeat approval is needed. " if authorization.get("status") == "AUTHORIZED_CONDITIONALLY"
+                   else "A production rollout requires separate authorization. ")
+        lines += [rollout + "Record the prior Vercel "
                   "deployment and the billing configuration before rollout. If verification fails, "
-                  "promote the prior deployment and pause new checkout by removing TMR_RECIPIENT "
-                  "from the rollback configuration if necessary. Keep RPC access, existing orders, "
+                  "restore the prior known-good deployment and verify checkout on the served build. "
+                  "If checkout must pause, use a verified checkout-disabled deployment; an environment "
+                  "edit alone does not change an existing build. Keep RPC access, existing orders, "
                   "and paid entitlements available for reconciliation. Review migration compatibility "
                   "before any database rollback or replay.", ""]
         path = self.directory / "report.md"
