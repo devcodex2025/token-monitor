@@ -554,7 +554,7 @@
       "evidence": [
         "Route inventory previously ran against the checkout's existing manifest; a clean build still needs proof."
       ],
-      "blocker": "Preview and any new monitoring or analytics service require authorization."
+      "blocker": "Protected Preview smoke tests passed. Interactive sign-in, signed-in monitoring, conversion evidence and rollback rehearsal remain open."
     },
     {
       "id": "DEPENDENCIES-001",
@@ -595,7 +595,7 @@
       "evidence": [
         "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence."
       ],
-      "blocker": "Requires authorization for preview and interactive Google login with a test account."
+      "blocker": "Protected Preview and an isolated test database are ready. Install the dedicated Google OAuth credentials and complete consent with the approved test account."
     },
     {
       "id": "SIGNAL-002",
@@ -751,6 +751,129 @@
           ]
         }
       ]
+    },
+    {
+      "id": "AUTH-004",
+      "priority": 0,
+      "title": "Verify wallet sign-in and owner isolation through the built HTTP routes",
+      "source": "FEATURE_MATRIX.md REQ-18/19; docs/ROUTES.md",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_http_sessions.ts"
+      ],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Two fixture wallets authenticate through signed challenges; favorites, follows and portfolios stay account-scoped",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Reuses the existing HTTP fixture and the recorded application build."
+      ],
+      "node": true,
+      "build": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_local_http_sessions.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RADAR-002",
+      "priority": 1,
+      "title": "Verify Radar and Smart Money fallback interfaces in both themes",
+      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6–8",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_radar_http.mjs",
+        "tests/verify_radar_browser.mjs"
+      ],
+      "dependencies": [
+        "RADAR-001"
+      ],
+      "acceptance": [
+        "Verify strict/expanded signals, reporting, embed, overlap and unavailable states at 390px and 1365px in both themes",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Reuses the existing HTTP fixture and the recorded application build."
+      ],
+      "node": true,
+      "build": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_radar_http.mjs"
+          ],
+          "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PREVIEW-002",
+      "priority": 4,
+      "title": "Verify protected Vercel Preview with isolated PostgreSQL",
+      "source": "Release quality gate and preview authorization",
+      "files": [
+        "vercel.json"
+      ],
+      "dependencies": [],
+      "status": "BLOCKED",
+      "acceptance": [
+        "Observe READY Preview, deployment protection, disabled checkout, anonymous account denial and a readable reports endpoint on the isolated test database"
+      ],
+      "blocker": "Requires authenticated Vercel preview evidence.",
+      "evidence": []
     }
   ]
 }
