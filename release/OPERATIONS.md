@@ -26,11 +26,13 @@ Authenticated Vercel connector GET requests checked the existing production bill
 
 ## Rollback procedure awaiting rehearsal
 
-Production changes still require separate authorization. The recorded production baseline is deployment `dpl_34anh24zYqNfFgseV9zgP6JPeHuM`, source `6b422f01a7ee2a9ab795e2094c79a03e42fe9a6c`. Re-read the active production deployment immediately before any future rollout and save that baseline again.
+Update: production push/deployment is now conditionally authorized after completed work and tests; it has not run. The isolated preview alias and API rehearsal below has since passed. Interactive Google sign-in during the alias switch, conversion receipt and alert delivery remain separate gates.
+
+Production changes are now conditionally authorized after completed work and tests. The earlier baseline `dpl_34anh24zYqNfFgseV9zgP6JPeHuM` is historical; the latest recorded baseline below is `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`. Re-read the active production deployment immediately before a future rollout and save that baseline again.
 
 1. Record the exact team, project, production deployment, source commit, configuration variable names and applied migration versions. Keep secret values in the existing secret manager.
 2. Before release, establish that the previous build supports the resulting schema. Prefer forward-compatible migrations. Do not drop or replay payment or entitlement data to roll back application code.
-3. In the isolated preview, rehearse switching to a known-good preview build with the same isolated database and current preview credentials, then verify Google sign-in, ownership and disabled checkout. Do not restore a build containing the disabled OAuth secret. Record before/after deployment IDs and response evidence. This rehearsal has not run.
+3. In the isolated preview, rehearse switching to a known-good preview build with the same isolated database and current credentials. The platform/API switch and disabled-checkout checks now pass, with IDs recorded below. Interactive Google sign-in during that switch was not repeated. Do not restore a build containing the disabled OAuth secret.
 4. With production authorization, restore the recorded known-good production deployment through the platform rollback workflow, then rerun the read-only smoke and billing configuration check.
 5. If checkout needs pausing, an environment edit alone does not change an already built deployment. Use a separately verified deployment containing the intended checkout configuration, preserving existing orders and reconciliation access. Do not assume rollback disables checkout.
 6. Verify alert delivery, reconcile affected orders and paid entitlements, and confirm how production auto-assignment will resume before the next release.
@@ -58,3 +60,13 @@ The fresh monitor UI commit `2b2fd16` is integrated as `7b612a1`. The local prod
 Only `preview-auth` was advanced, to `574eab7`; its hosted build is READY (`dpl_S351ynawYHFjTcXTNE1qTAqZCo8w`). The previous READY preview is `dpl_CWL1yTJeLinnYZENYbPNzKwuLb5S`, using the same isolated environment and replacement OAuth credentials. The preview isolation guard is unchanged. No rollback rehearsal was performed.
 
 The latest production baseline was re-read before and after the preview: `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`; it was unchanged. This supersedes the earlier production deployment ID recorded above. Re-read it again before any authorized rollout. Preview receipt evidence is in external `preview-monitor-verification.json`; hosted POST/signed-in checks are blocked by local CUA initialization, so PREVIEW-003 remains BLOCKED.
+
+## Latest verified continuation
+
+Final checkpoint: production remains unchanged and deployment is blocked. The shared quota code/UI are committed and verified, but source `0cd1bfc` has no successful fresh production build. The local Next dependency tree is incomplete (`Cannot find module './impl'`). A separate `npm audit --omit=dev --json` exited 1 with 3 critical package entries and 41 high findings. Per the user's Phase 6 safety-stop rule, state is paused with `kind=safety` and the release service is stopped. Do not clear the safety pause or release until remediation and the exact-source gate pass. Authorization to deploy after completion is retained; no repeat permission is needed.
+
+Hosted POST and actual wallet-session checks now complete PREVIEW-003 for source `574eab7`; external `hosted-monitor-probe.json` records all access states. Isolated fixtures were fully removed (users/orders/grants/nonces counts zero); checkout remained disabled. A temporary share credential was revoked after the session.
+
+Preview alias `token-monitor-2-git-preview-auth-starforce-digital.vercel.app` was switched from `dpl_S351ynawYHFjTcXTNE1qTAqZCo8w` to the safe previous `dpl_CWL1yTJeLinnYZENYbPNzKwuLb5S`, checked with checkout disabled, and restored to S351. The restored monitor denies anonymous access and exposes Google/wallet providers. Production remains `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`. External `preview-rollback-rehearsal.json` records the platform/API evidence; interactive Google sign-in during this switch was not repeated.
+
+The user approved 900,000 monthly shared Monitor credits on confirmed Helius Free, replacing 500,000. The planned PostgreSQL limiter reserves against rolling 31 days, with separate account/rate limits. This is a Monitor allocation, not a measurement of all existing usage on the provider account. No extra credits, provider plan or service was purchased.

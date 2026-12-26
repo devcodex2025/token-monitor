@@ -998,7 +998,7 @@
         "Use existing approved infrastructure and disposable local DB for fixtures"
       ],
       "status": "BLOCKED",
-      "blocker": "Confirmed provider streaming entitlement and a measured shared budget are not available. Initial membership gate does not establish quota or stream-lifetime protection.",
+      "blocker": "Budget900000 and Free history policy confirmed; server/UI children verified. Final source build/preview and critical dependency remediation remain release gates; production still uses prior code.",
       "evidence": [
         "No quota threshold or new paid infrastructure has been introduced."
       ]
@@ -1021,7 +1021,7 @@
         "Production deployment remains unchanged; record source and deployment IDs"
       ],
       "status": "BLOCKED",
-      "blocker": "Protected preview is READY and partial GET checks pass. Hosted POST history and signed-in states remain unverified because CUA initialization fails (kernel assets, os error 3).",
+      "blocker": "Completed externally for preview574eab7; state VERIFIED includes hosted POST and real wallet session/state checks. New product source still requires updated preview.",
       "evidence": [
         "Preview source 574eab7, READY deployment dpl_S351ynawYHFjTcXTNE1qTAqZCo8w; anonymous protection 302; app stream 401 MONITOR_SIGN_IN_REQUIRED; checkout disabled; pricing rows updated; production unchanged.",
         "External preview-monitor-verification.json preserves sanitized receipts. No provider or billing mutation was performed."
@@ -1052,6 +1052,206 @@
       "evidence": [
         "Focused lifecycle task is independent of unconfirmed provider plan and budget. It does not complete shared quota enforcement.",
         "Six fixture tests failed before the fix and pass after it; 11 monitor access tests, TypeScript and diff checks pass. Independent read-only Sol review approved before commit."
+      ]
+    },
+    {
+      "id": "POSTGRES-WSL-001",
+      "priority": 2,
+      "role": "implementation",
+      "title": "Keep disposable PostgreSQL alive throughout Windows HTTP/browser tests",
+      "source": "Repeated final-gate Docker shutdown and original P2 worker reliability",
+      "files": [
+        "release/local_postgres.py",
+        "release/test_local_postgres.py"
+      ],
+      "dependencies": [
+        "OPS-001"
+      ],
+      "acceptance": [
+        "Reproduce missing WSL lifetime guard with offline tests",
+        "Guard covers fixture startup, test and teardown; non-Windows unchanged",
+        "Independent review, offline suite and actual long HTTP/browser fixture pass"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally; authoritative state has reviewed commit and verification evidence.",
+      "evidence": [
+        "Windows WSL lifetime fix reviewed by Luna; actual billing, session and Radar HTTP tests pass after fix."
+      ]
+    },
+    {
+      "id": "RELEASE-GATE-001",
+      "priority": 4,
+      "title": "Verify candidate application snapshot with existing tests and fresh build",
+      "source": "User production push/deployment instruction conditional on completed work and tests",
+      "files": [],
+      "dependencies": [
+        "MONITOR-UI-001",
+        "STREAM-CLEANUP-001",
+        "POSTGRES-WSL-001"
+      ],
+      "acceptance": [
+        "Record exact source and actual exits for existing logic, TypeScript, build, route, packaging and local HTTP/browser checks",
+        "Preserve failures and stop at retry budget",
+        "Do not equate this snapshot with resolution of remaining provider or release dependencies"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally for application source afc747c with reviewed runner fix f3eaa82; future product changes require a fresh gate.",
+      "evidence": [
+        "28 unique existing test/build commands pass; two initial billing interruptions retained; final retry passes after WSL lifetime fix."
+      ]
+    },
+    {
+      "id": "HELIUS-FREE-001",
+      "priority": 1,
+      "role": "implementation",
+      "title": "Use history transport for the confirmed Free shared Helius key",
+      "source": "User confirms Helius Free; official Helius transactionSubscribe requires Developer+; no paid upgrades allowed",
+      "files": [
+        "app/api/stream/route.ts",
+        "tests/verify_monitor_access.ts",
+        ".env.example",
+        ".env.local.example"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "STREAM-CLEANUP-001"
+      ],
+      "acceptance": [
+        "Default shared key to history fallback without upstream socket or heartbeat",
+        "Keep access denial, missing-key and own-key behavior; enhanced shared transport requires explicit opt-in",
+        "Reproduce before fix; targeted, lifecycle, history and TypeScript checks plus independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at0010d67/14514f8; authoritative state VERIFIED. No automatic duplicate coding.",
+      "evidence": [
+        "User plan confirmation removes uncertainty about the rejected enhanced subscription; quota protection remains separate."
+      ]
+    },
+    {
+      "id": "MONITOR-HISTORY-QUOTA-001",
+      "priority": 2,
+      "role": "implementation",
+      "title": "Reserve shared Helius history credits atomically across server instances",
+      "source": "MONITOR-QUOTA-001 and user confirmed Free provider plan; monthly allocation choice pending",
+      "files": [
+        "lib/monitorHistoryQuota.ts",
+        "lib/monitorHeliusAccess.ts",
+        "lib/helius.ts",
+        "app/api/transactions/route.ts",
+        "supabase/migrations/20261226000000_monitor_history_quota.sql",
+        "tests/verify_monitor_history_quota.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_helius_history.ts",
+        ".env.example",
+        ".env.local.example"
+      ],
+      "dependencies": [
+        "HELIUS-FREE-001",
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Reserve100credits per actual legacy history call in existing PostgreSQL, no cache/coalescing charge",
+        "Distributed rolling31day shared budget, rolling24h account cap and bounded upstream concurrency/rate",
+        "Fail closed absent budget/storage, explicit quota and transientrate responses, own-key behavior preserved",
+        "Provider fixtures and disposable local PostgreSQL concurrency tests, TS and independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state VERIFIED atdd2fbc6/bc77477 after independent review. No automatic duplicate coding.",
+      "evidence": [
+        "User confirmed providerFree,1M monthly allocation; no credit purchases."
+      ]
+    },
+    {
+      "id": "MONITOR-QUOTA-UI-001",
+      "priority": 3,
+      "role": "ui",
+      "title": "Present shared monitor quota decisions and respect rate cooldowns",
+      "source": "Original P2 quotas and P3 error states; server quota contract",
+      "files": [
+        "components/TokenMonitorApp.tsx",
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "MONITOR-UI-001",
+        "MONITOR-HISTORY-QUOTA-001"
+      ],
+      "acceptance": [
+        "Exhausted/unavailable quota stops initial, pagination and polling requests with distinct messages",
+        "Transient shared rate limit respects retryAfterSeconds and Stop",
+        "390/1365px both themes, baseline reproduction, browser fixtures, TS and independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at0c14876/0cd1bfc with148logged browser scenarios and independent final review. Do not duplicate coding.",
+      "evidence": [
+        "Measured16logicalCPU26%load7071MiB free permits second disjoint coding worker; one Nextdev fixture server, no concurrent production builds."
+      ]
+    },
+    {
+      "id": "RELEASE-GATE-002",
+      "priority": 4,
+      "title": "Verify final shared quota candidate before release",
+      "source": "User condition: completed work and tests before production push/deployment",
+      "files": [],
+      "dependencies": [
+        "MONITOR-HISTORY-QUOTA-001",
+        "MONITOR-QUOTA-UI-001"
+      ],
+      "acceptance": [
+        "Fresh unit, disposable DB, TypeScript, production build, packaging and HTTP/browser checks on exact final source",
+        "Record actual exits and preserve failures; no production release on incomplete gate"
+      ],
+      "status": "BLOCKED",
+      "blocker": "20 logic checks and TypeScript pass. Build exits1: local shared Next dependency tree is incomplete (Cannot find module ./impl). Security pause prevents unsafe retries.",
+      "evidence": [
+        "External final-gate-quota.json at source0cd1bfc contains actual command receipts; post-build checks were not run."
+      ]
+    },
+    {
+      "id": "PREVIEW-004",
+      "priority": 4,
+      "title": "Verify final quota source in the protected isolated preview",
+      "source": "Original protected preview authorization and final release quality gate",
+      "files": [
+        "supabase/migrations/20261226000000_monitor_history_quota.sql"
+      ],
+      "dependencies": [
+        "RELEASE-GATE-002",
+        "MONITOR-QUOTA-UI-001"
+      ],
+      "acceptance": [
+        "Exact reviewed source reaches READY with preview isolation guard and disabled checkout",
+        "Approved900000rolling31day budget and3000account/day, history transport apply only to preview; RLS/runtime role checked",
+        "Hosted session/access/quota checks and production baseline recorded"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Preview migration and configuration prepared; new source was not published because final build and critical dependency gate failed.",
+      "evidence": [
+        "preview-quota-migration.json: applied only to isolated projectpyqvwryeucvjcbfmczyd; runtime read/insert permitted, direct update/client read denied,2RLS tables.",
+        "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7."
+      ]
+    },
+    {
+      "id": "SECURITY-DEPS-001",
+      "priority": 0,
+      "role": "implementation",
+      "title": "Remediate critical production dependency advisories with compatible patched versions",
+      "source": "Production readiness goal; actual npm audit --omit=dev --json; user Phase6 stop on critical safety issues",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "next.config.mjs",
+        "lib/auth.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Triage actual application exposure and select compatible supported patches; never use blind audit fix --force",
+        "Resolve critical production advisories; document remaining high findings with evidence",
+        "Use fresh isolated physical dependencies and rerun auth/ownership/billing/provider/UI/build gates before deployment"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Audit reports3critical package entries and41high, including Next14.2.35,next-auth4.24.11 and protobufjs. Suggested Next fix16.5.3 is a major upgrade. Safety stop, no automatic upgrade or production push.",
+      "evidence": [
+        "dependency-audit-verification.json and logs/DEPENDENCY-AUDIT-001.out/.err/.exit preserve actual exit1 and advisory references; no fix/install was attempted."
       ]
     }
   ]
