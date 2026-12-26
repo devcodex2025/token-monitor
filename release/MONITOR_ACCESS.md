@@ -14,11 +14,11 @@ The accepted comparison specification currently includes Live Monitor on Free, S
 
 Helius documents connection and streamed-data credit metering. Background polling also consumes provider requests. A paid subscription by itself does not cap per-account usage or protect the shared provider budget.
 
-## Proposed policy awaiting a product decision
+## Selected policy for local implementation
 
 Include monitoring funded by the server key in Standard and Premium. Free users keep the public monitor description and an upgrade path. Preserve the existing prices pending actual provider cost measurements. Do not promise working WebSocket streaming until provider acceptance and actual transaction delivery pass.
 
-Before implementing that policy, decide whether Free users may monitor using their own Helius key. The current app accepts a user key through a cookie. That option needs an explicit policy and its own abuse controls rather than an implicit paid-access bypass.
+Free users retain the existing own-key cookie path. That path consumes their own provider quota. The local server access gate now enforces the distinction for stream and history requests. The UI and remaining usage controls require their own verification. Production still uses the previously deployed policy.
 
 Implement the selected policy as one scoped task, with these acceptance checks:
 
@@ -31,4 +31,4 @@ Implement the selected policy as one scoped task, with these acceptance checks:
 - Verify both themes at 390px and 1365px. Test ownership and membership with disposable local PostgreSQL and provider fixtures. Use isolated mocked billing only.
 - Update the pricing comparison and feature specification together with the enforced behavior. Do not change production access until a verified preview is reviewed and production deployment is authorized.
 
-No pricing, entitlement or production configuration change has been made by this investigation.
+Commit `2fd0866` adds the locally verified server-key membership gate. Prices and production configuration remain unchanged. Per-account/shared quotas, bounded stream lifetime and revalidation remain open controls. Passing this focused access gate does not establish those protections.

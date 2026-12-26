@@ -12,6 +12,10 @@ Verification-only tasks run the existing tests and TypeScript. They create no pr
 
 The runner queries `model/list` through the installed Codex CLI. It uses a saved ChatGPT login and does not pass through API keys or provider secrets. The configured models are Luna for triage, Terra for UI, Sol for implementation, and Astra for explicitly approved escalation. Unavailable exact IDs block tasks assigned to them. `approve-astra TASK-ID` records explicit approval for a task configured with the escalation role.
 
+The 2026-12-26 refreshed CLI discovery included all four configured IDs: `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.2-sol` and `gpt-6.3-astra`. This supersedes the earlier discovery where Sol and Astra were unavailable. Discover again on each authorized run. Do not substitute models based on a stale list.
+
+During the interactive monitor-access task, the chat agent supervisor assigned Sol to one backend worktree, Terra to UI review, and Luna to a read-only runner audit. This interactive delegation is separate from the unattended CLI runner. The systemd service stayed inactive during agent edits to prevent duplicate coding workers. External `agent-session.json` records those assignments. Agent tool responses did not expose token usage, so no token count or remaining subscription quota is inferred. Astra was not invoked. Restart unattended work only after the interactive changes and verification evidence are integrated and the task checks are executable.
+
 ## Linux supervision
 
 Python 3.11+, Git and Node dependencies are required. The PostgreSQL fixture uses a cached `postgres:16-alpine` Docker image, a random password and a loopback-only port. It removes the exact test container when the suite finishes. After an interruption, its next run replaces only the container with the same worktree label. Its tests create and migrate private disposable databases.

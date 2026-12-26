@@ -920,6 +920,89 @@
           ]
         }
       ]
+    },
+    {
+      "id": "MONITOR-ACCESS-001",
+      "title": "Enforce paid membership before using the shared Helius monitor key",
+      "priority": 0,
+      "role": "implementation",
+      "source": "User continuation and approved agent work following release/MONITOR_ACCESS.md proposal",
+      "files": [
+        "lib/monitorHeliusAccess.ts",
+        "app/api/stream/route.ts",
+        "app/api/transactions/route.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "AUTH-003",
+        "ENT-001"
+      ],
+      "acceptance": [
+        "Reproduce anonymous/free upstream access using fixtures",
+        "Standard/Premium/grants accepted, expired/free denied, own-key behavior preserved",
+        "Deny before upstream I/O and fail closed on lookup errors",
+        "Targeted tests and TypeScript pass, independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Assigned to a local agent; automatic execution waits for reviewed implementation and executable checks.",
+      "evidence": [
+        "Policy: server key Standard/Premium incl grants; existing own-key path retained for Free. No production deployment authorization."
+      ]
+    },
+    {
+      "id": "MONITOR-UI-001",
+      "title": "Present monitor access decisions and stop unauthorized polling",
+      "priority": 3,
+      "role": "ui",
+      "source": "User continuation and approved agent work following release/MONITOR_ACCESS.md proposal",
+      "files": [
+        "components/TokenMonitorApp.tsx",
+        "components/PlanComparison.tsx",
+        "tests/verify_pricing_browser.mjs",
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Handle access errors without recurring provider retries",
+        "Pricing copy agrees with server-key policy and preserves Wallet Radar access",
+        "390/1365px both themes, targeted fixture and TypeScript pass",
+        "Independent read-only review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Browser gate blocked by cross-drive node_modules junction: Next dev cannot resolve its client module; final same-volume worktree move failed with Improper link. Retry budget exhausted. UI draft remains uncommitted in its isolated worktree.",
+      "evidence": [
+        "Policy: server key Standard/Premium incl grants; existing own-key path retained for Free. No production deployment authorization.",
+        "TypeScript and diff check passed after final edits, but browser assertions did not execute successfully. No UI commit or integration."
+      ]
+    },
+    {
+      "id": "MONITOR-QUOTA-001",
+      "title": "Bound shared Helius usage and active stream entitlement lifetime",
+      "priority": 2,
+      "source": "Original P2 quotas and release/MONITOR_ACCESS.md cost controls",
+      "files": [
+        "lib/monitorHeliusAccess.ts",
+        "app/api/stream/route.ts",
+        "app/api/transactions/route.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MARKET-001"
+      ],
+      "acceptance": [
+        "Agree provider budget and enforce shared per-account request/concurrency limits across instances",
+        "Bound stream lifetime and revalidate expiry or downgrade",
+        "Prove zero upstream calls after quota denial, cleanup on interruption, and no real funds",
+        "Use existing approved infrastructure and disposable local DB for fixtures"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Confirmed provider streaming entitlement and a measured shared budget are not available. Initial membership gate does not establish quota or stream-lifetime protection.",
+      "evidence": [
+        "No quota threshold or new paid infrastructure has been introduced."
+      ]
     }
   ]
 }

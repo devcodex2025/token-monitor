@@ -6,13 +6,13 @@ Recorded on 2026-12-26 UTC for `release/production-ready`. The application build
 
 | Priority | Verified | Blocked |
 |---|---:|---:|
-| P0 | 6 | 0 |
+| P0 | 7 | 0 |
 | P1 | 5 | 1 |
-| P2 | 3 | 1 |
-| P3 | 1 | 0 |
+| P2 | 3 | 2 |
+| P3 | 1 | 1 |
 | P4 | 2 | 1 |
 | P5 | 0 | 1 |
-| Total | 17 | 4 |
+| Total | 18 | 6 |
 
 The pilot is tracked separately. **Release decision: HOLD.**
 
@@ -38,6 +38,7 @@ The pilot is tracked separately. **Release decision: HOLD.**
 | `UI-001` | Clean local build, disposable PostgreSQL and Chrome | Build, TypeScript, 109 routes and standalone packaging passed. Mocked billing HTTP checks covered stale prices, legacy settlement, replay, expiry and access. All 16 pricing scenarios passed across two widths, two themes and four account states. `verify_route_inventory.mjs`, `verify_standalone.mjs`, `verify_billing_http.mjs` |
 | `PREVIEW-002` | Protected preview | Deployment reached `READY`, anonymous platform requests redirected to Vercel authentication, and authorized requests confirmed the reports API was readable and checkout was disabled. The Google callback used the preview origin. |
 | `OPS-001` | Read-only production HTTP | The existing `verify_deployed_app.mjs` passed Google callback origin, wallet provider, PostgreSQL coverage query, anonymous portfolio/watchlist denial and six page responses. TypeScript and clean-worktree checks passed. All three recorded commands exited 0. |
+| `MONITOR-ACCESS-001` | Local provider/session/membership fixtures | Both monitor routes require Standard/Premium or a grant before using the shared server key. Existing own-key access is retained. Anonymous, Free, expiry, downgrade, grants, lookup errors, validation and zero upstream calls on denial are covered by 11 passing TAP tests. History regression and TypeScript pass. Independently reviewed commit `2fd0866`. |
 
 The offline runner tests passed on Windows and Ubuntu WSL. The systemd user manager restarted a simulated failed worker and recovered its checkpoint. The suite also verified the process lock, quota pauses with and without a reset time, and Windows child-process cleanup.
 
@@ -51,6 +52,8 @@ The live billing endpoint returned HTTP 200 with checkout enabled and the expect
 | `SIGNAL-002` | Continuous seven-day collection with an approved provider and a continuously running worker. |
 | `PREVIEW-001` | Conversion evidence, monitoring alert delivery and rollback rehearsal. Preview runtime-log retrieval works, but the observed production window had no logged errors and does not establish alert delivery. |
 | `DEPENDENCIES-001` | Validated issuance cohorts, holder data, licensed benchmarks, external delivery and AI dependencies. |
+| `MONITOR-UI-001` | Draft denial/retry handling and pricing copy are preserved in the isolated `monitor-ui` worktree. Final TypeScript passes, but browser validation is blocked by Next dev's cross-drive dependency resolution and a failed cross-volume worktree move. Retry budget reached. UI is uncommitted and not integrated. |
+| `MONITOR-QUOTA-001` | Confirm shared provider budget and streaming entitlement, then enforce per-account usage/concurrency limits and bounded stream lifetime across instances. The initial membership gate does not establish these controls. |
 
 The [queue](queue.json) defines the acceptance criteria. The external release state directory contains `report.md`, `state.json`, `auth-003-verification.json`, `preview-auth.json` and command logs with exit codes. The preview account and portfolio checks used the isolated test database. The previous preview OAuth secret was disabled in Google after replacement.
 
