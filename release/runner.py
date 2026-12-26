@@ -465,6 +465,9 @@ class Runner:
         lines = ["# Token Monitor release status", "", f"Updated {utc()}", ""]
         if self.state["pause"]:
             lines += ["Pipeline paused. " + self.state["pause"]["reason"], ""]
+        supervisor = self.directory / "supervisor-checks.json"
+        if supervisor.is_file():
+            lines += [f"[Supervisor verification exit codes and logs](<{supervisor.as_posix()}>)", ""]
         pilot = self.state["tasks"][self.queue["pilot"]]
         lines += [f"Pilot **{pilot['status']}**", "", "| Priority | Verified | Ready | Running | Blocked |",
                   "|---|---:|---:|---:|---:|"]
