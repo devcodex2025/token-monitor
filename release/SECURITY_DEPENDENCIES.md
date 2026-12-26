@@ -1,6 +1,20 @@
 # Critical dependency remediation — 2026-12-26
 
-The reviewed application source is `493fb94` (task `1e47582`). Production has not been updated.
+The current reviewed application is **ab2f1c6**. Production has not been updated. The critical remediation at493fb94/1e47582 below is retained as historical evidence.
+
+## High dependency remediation
+
+The current clean installed production graph has **0 critical / 0 high / 20 moderate / 0 low** findings. Actual audit exit1 is retained because moderate findings remain. The baseline for this task was31high; removing the unused umbrella wallet-adapter package reduced it to6high. Compatible Browserslist/picomatch/source-map-js updates and replacement of the unpatched native bigint-buffer dependency reduced the final count to0high. No vulnerability was suppressed or accepted merely to change the audit output.
+
+The app still explicitly offers the same Phantom0.9.30 and Solflare0.6.34 adapters, now imported directly. SPL Token0.4.14 and web3.js1.99.0 are retained; no breaking downgrade was applied. Only the requested transitive update families, their Browserslist data dependencies, and package removals/deduplication changed.
+
+There is no published patch for upstream bigint-buffer. It is replaced with the independently maintained local `@token-monitor/bigint-buffer` package in `vendor/bigint-buffer`, declared as a direct file dependency with a `$bigint-buffer` override so all consumers resolve to it. It has no native binding or installation script. Four unsigned byte-conversion exports preserve the Solana layouts used by billing. Negative/overflow encoding now fails closed instead of truncating; this intentional boundary change is covered by tests. Node Buffer identity and browser bundling without a global Buffer are verified. This is a replacement implementation, not an upstream patched release. See [its maintenance notes](../vendor/bigint-buffer/README.md).
+
+Fresh physical npm ci passes. All30 existing release-gate commands, all148 Monitor browser scenarios, six conversion/layout/payment-instruction tests, the NextWebpack browser conversion check and standalone billing-route identity check pass. The standalone billing handler contains the byte-identical conversion implementation exercised by billing tests, with no external local-package link required at runtime. Dockerfile now copies vendor sources before npm ci; a Docker image build was not run. Independent read-only Sol review approved subject to browser results, which passed before commit.
+
+Evidence: external `high-deps-verification.json`, `high-final-gate.json`, `SECURITY-HIGH-001-*` logs and `high-preview-deployment.json`. Production configuration and payment data are unchanged. The remaining20moderate findings are retained for separate compatible remediation.
+
+## Earlier critical remediation
 
 | Package | Before | Verified replacement |
 |---|---|---|

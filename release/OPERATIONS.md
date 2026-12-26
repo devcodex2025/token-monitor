@@ -1,12 +1,16 @@
 # Operational verification and remaining release gates
 
-## Current checkpoint, 2026-12-26 18:32 UTC
+## Current checkpoint, 2026-12-26 19:05 UTC
+
+Current applicationab2f1c6 has0critical/0high/20moderate after fresh installation, all30 gate commands and148 Monitor browser cases. Standalone billing includes the tested conversion replacement. Service dependency source now points to physical `C:/Users/karbi/AppData/Local/TokenMonitor-release-build/high-deps/node_modules`; its npm local-package link is expected and is bundled into the standalone handler. The service remains disabled/stopped; conditional production permission is retained. Preview11308ad is READY atdpl_8uJxTyAnR4MdkXu5USXkriSUowHJ; the same product source installed and built on Vercel. Production remains unchanged. [Current verification](VERIFICATION.md) records hosted checks and remaining gates.
+
+## Previous dependency checkpoint (historical)
 
 Reviewed application493fb94 resolves the critical dependency findings: audit0critical/31high, actual exit1 retained. All30 final gate commands and148 Monitor browser cases pass on Next16/Node22. The dependency source is a physical installation at `C:/Users/karbi/AppData/Local/TokenMonitor-release-build/security-deps/node_modules`; systemd service.env now points there. The service remains stopped. State/checkpoints/logs are persisted; no cloud retries are running. Do not remove that worktree while the service references it.
 
 Protected preview69cf443 is READY at `dpl_2JpHQ1EwwabwswcDksNbHLoLkHAE`; only preview-auth was pushed. Actual wallet sessions cover all paid-access states, checkout is disabled, and fixture users/orders/grants/nonces have zero remaining rows. Temporary access was revoked. Missing Helius key means hosted quota admission and live market delivery are not certified. Google interaction was not repeated on Next16. Production was rechecked unchanged at `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source6b422f0.
 
-The earlier incomplete-build and critical-dependency stop below is historical and superseded. The current HOLD covers residual high dependency compatibility, hosted quota/provider acceptance and remaining operational/external gates. Conditional production authorization is retained; no repeat permission is needed after completion. [Current verification](VERIFICATION.md) and external state/report are authoritative.
+The earlier incomplete-build and critical-dependency stop below is historical and superseded. The current HOLD covers hosted quota/provider acceptance and remaining operational/external gates. High findings are resolved in the candidate;20moderate findings remain recorded separately. Conditional production authorization is retained; no repeat permission is needed after completion. [Current verification](VERIFICATION.md) and external state/report are authoritative.
 
 Use the start/stop/pause/resume/status commands in [runner instructions](README.md#linux-supervision). During final checkpoint checks, WSL restarted the enabled service into activating while the state lock was held. No cloud worker ran. The owned user service is now disabled and stopped for this release HOLD. After resolving blockers and deliberately clearing the pause, restore supervision with `systemctl --user enable --now token-monitor-release.service`. Keep the common Git/state locks and saved ChatGPT login. Do not clear a safety pause solely to deploy an incomplete checklist. Windows must start WSL before the Linux user service can resume after host restart. Supervisor crash/restart and quota-pause simulations are already recorded; current offline checks still pass.
 

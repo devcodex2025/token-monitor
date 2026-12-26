@@ -67,7 +67,9 @@
           "release/pilot_check.py",
           "--review"
         ]
-      }
+      },
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "6de3aa7ecdde883b280f4f5f800e990b253a93ab"
     },
     {
       "id": "AUTH-001",
@@ -115,7 +117,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "AUTH-002",
@@ -189,7 +193,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "BILL-001",
@@ -241,7 +247,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "ENT-001",
@@ -296,7 +304,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "RADAR-001",
@@ -343,7 +353,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "WALLET-001",
@@ -390,7 +402,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "MARKET-001",
@@ -419,7 +433,9 @@
         "2026-12-26 production token-info returned HTTP 200 with source coingecko-pro and complete metadata. A bounded production SSE GET returned a Helius subscription rejection, with no connected event. Evidence files market-live-metadata.json and market-live-stream.json are in the external state directory.",
         "2026-12-26 production browser probe passed history fallback at 390/1365px in standard/orange themes. First scenario confirmed a second successful poll and no further polling for 11 seconds after Stop. External monitor-live-browser.json and verify-monitor-live.cjs preserve evidence. Initial probe exit 1 used an obsolete text selector; corrected selector probe exited 0. WebSocket subscription remains rejected. Proposed paid-access policy is in release/MONITOR_ACCESS.md."
       ],
-      "blocker": "Helius Free does not provide transactionSubscribe; reviewed code now selects history fallback. Historical production history/browser evidence exists, but current candidate full real-provider acceptance remains unverified. No plan upgrade authorized or required for history."
+      "blocker": "Helius Free does not provide transactionSubscribe; reviewed code now selects history fallback. Historical production history/browser evidence exists, but current candidate full real-provider acceptance remains unverified. No plan upgrade authorized or required for history.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
     },
     {
       "id": "PERSONAL-001",
@@ -482,7 +498,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "SIGNAL-001",
@@ -532,7 +550,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "UI-001",
@@ -612,7 +632,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "PREVIEW-001",
@@ -638,7 +660,9 @@
       "evidence": [
         "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26."
       ],
-      "blocker": "Protected Preview, interactive OAuth and read-only production smoke are verified. Conversion event receipt, monitoring alert delivery and rollback rehearsal remain open."
+      "blocker": "Protected Preview, interactive OAuth and read-only production smoke are verified. Conversion event receipt, monitoring alert delivery and rollback rehearsal remain open.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
     },
     {
       "id": "DEPENDENCIES-001",
@@ -658,7 +682,9 @@
       "evidence": [
         "Dedicated partial/unavailable screens exist for several deferred features."
       ],
-      "blocker": "Verified issuance cohorts, holder data, licensed benchmarks, external alert delivery and AI dependencies remain unavailable or unapproved."
+      "blocker": "Verified issuance cohorts, holder data, licensed benchmarks, external alert delivery and AI dependencies remain unavailable or unapproved.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
     },
     {
       "id": "AUTH-003",
@@ -680,7 +706,9 @@
         "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence.",
         "[Protected Preview provider response and rotation checkpoint](<D:/Projects/TokenMonitor-release-state/preview-auth.json>)"
       ],
-      "blocker": "The protected preview advertises the exact Google callback. Interactive consent and the resulting test account session remain pending."
+      "blocker": "The protected preview advertises the exact Google callback. Interactive consent and the resulting test account session remain pending.",
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "SIGNAL-002",
@@ -700,7 +728,9 @@
       "evidence": [
         "The legacy implementation status explicitly leaves uninterrupted seven-day collection unverified."
       ],
-      "blocker": "Requires a continuously running approved preview and an eligible data provider."
+      "blocker": "Requires a continuously running approved preview and an eligible data provider.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
     },
     {
       "id": "SMART-001",
@@ -747,7 +777,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "MONITOR-001",
@@ -803,7 +835,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "TRACKER-001",
@@ -859,7 +893,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "AUTH-004",
@@ -921,7 +957,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "753f924c2b23089a94614b0732525acbb040e010"
     },
     {
       "id": "RADAR-002",
@@ -984,7 +1022,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ce70cda2bb3ffcbe5dea486de88b6b091d42560a"
     },
     {
       "id": "PREVIEW-002",
@@ -1000,7 +1040,9 @@
         "Observe READY Preview, deployment protection, disabled checkout, anonymous account denial and a readable reports endpoint on the isolated test database"
       ],
       "blocker": "Requires authenticated Vercel preview evidence.",
-      "evidence": []
+      "evidence": [],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "4d494c045a038626488677ec9d2f9a72a46c396e"
     },
     {
       "id": "OPS-001",
@@ -1050,7 +1092,9 @@
             "false"
           ]
         }
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "MONITOR-ACCESS-001",
@@ -1079,7 +1123,9 @@
       "blocker": "Assigned to a local agent; automatic execution waits for reviewed implementation and executable checks.",
       "evidence": [
         "Policy: server key Standard/Premium incl grants; existing own-key path retained for Free. No production deployment authorization."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "2fd08669820c5715eeb3455e70f26515a8cd017a"
     },
     {
       "id": "MONITOR-UI-001",
@@ -1106,7 +1152,9 @@
       "blocker": "Completed externally: authoritative state records VERIFIED and commits 2b2fd16/7b612a1. Do not rerun coding automatically.",
       "evidence": [
         "40 browser scenarios, TypeScript, production build, 109 routes and standalone checks pass; independent read-only Terra review approved. Source and output logs are in external state."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "2b2fd16584e8356e9ab460e91bba512d1edbecc3"
     },
     {
       "id": "MONITOR-QUOTA-001",
@@ -1132,7 +1180,9 @@
       "blocker": "Free history policy and 900000/3000 limits are implemented and locally verified. Parent still depends on complete provider acceptance MARKET-001 and hosted quota exercise PREVIEW-004. Enhanced shared WebSocket transport remains outside the verified Free policy.",
       "evidence": [
         "User confirmed Free and 900000 credits/month. Conservative rolling31day ledger covers shared Monitor only; no purchased credits. Child implementations and current local gate VERIFIED."
-      ]
+      ],
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
     },
     {
       "id": "PREVIEW-003",
@@ -1156,7 +1206,9 @@
       "evidence": [
         "Preview source 574eab7, READY deployment dpl_S351ynawYHFjTcXTNE1qTAqZCo8w; anonymous protection 302; app stream 401 MONITOR_SIGN_IN_REQUIRED; checkout disabled; pricing rows updated; production unchanged.",
         "External preview-monitor-verification.json preserves sanitized receipts. No provider or billing mutation was performed."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "574eab74648766f926286c6b6195756880a71d53"
     },
     {
       "id": "STREAM-CLEANUP-001",
@@ -1183,7 +1235,9 @@
       "evidence": [
         "Focused lifecycle task is independent of unconfirmed provider plan and budget. It does not complete shared quota enforcement.",
         "Six fixture tests failed before the fix and pass after it; 11 monitor access tests, TypeScript and diff checks pass. Independent read-only Sol review approved before commit."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "32efc8e75fd95da83c1387b0066ee7e4f0545842"
     },
     {
       "id": "POSTGRES-WSL-001",
@@ -1207,7 +1261,9 @@
       "blocker": "Completed externally; authoritative state has reviewed commit and verification evidence.",
       "evidence": [
         "Windows WSL lifetime fix reviewed by Luna; actual billing, session and Radar HTTP tests pass after fix."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "87a03915523dd6ebfaa749af8aec5eb9df0d5ff4"
     },
     {
       "id": "RELEASE-GATE-001",
@@ -1229,7 +1285,9 @@
       "blocker": "Completed externally for application source afc747c with reviewed runner fix f3eaa82; future product changes require a fresh gate.",
       "evidence": [
         "28 unique existing test/build commands pass; two initial billing interruptions retained; final retry passes after WSL lifetime fix."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
     },
     {
       "id": "HELIUS-FREE-001",
@@ -1256,7 +1314,9 @@
       "blocker": "Completed externally at0010d67/14514f8; authoritative state VERIFIED. No automatic duplicate coding.",
       "evidence": [
         "User plan confirmation removes uncertainty about the rejected enhanced subscription; quota protection remains separate."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "0010d67b675fc9b40dd83201286ef72933fff674"
     },
     {
       "id": "MONITOR-HISTORY-QUOTA-001",
@@ -1290,7 +1350,9 @@
       "blocker": "Completed externally: authoritative state VERIFIED atdd2fbc6/bc77477 after independent review. No automatic duplicate coding.",
       "evidence": [
         "User confirmed providerFree,1M monthly allocation; no credit purchases."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "dd2fbc6a9e5e7bb378055724e0c686df451bd15d"
     },
     {
       "id": "MONITOR-QUOTA-UI-001",
@@ -1315,7 +1377,9 @@
       "blocker": "Completed externally at0c14876/0cd1bfc with148logged browser scenarios and independent final review. Do not duplicate coding.",
       "evidence": [
         "Measured16logicalCPU26%load7071MiB free permits second disjoint coding worker; one Nextdev fixture server, no concurrent production builds."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "0c14876901c3e86e799e3699fc34b4d22038cc77"
     },
     {
       "id": "RELEASE-GATE-002",
@@ -1336,7 +1400,9 @@
       "evidence": [
         "External final-gate-quota.json at source0cd1bfc contains actual command receipts; post-build checks were not run.",
         "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ab2f1c65a999ee14dcaf497bab2efdd37d2d3c09"
     },
     {
       "id": "PREVIEW-004",
@@ -1356,12 +1422,15 @@
         "Hosted session/access/quota checks and production baseline recorded"
       ],
       "status": "BLOCKED",
-      "blocker": "Reviewed source 69cf443 is READY with disabled checkout. Hosted wallet/session/access checks pass and fixtures are removed. Hosted quota exhaustion/admission is not exercised: the isolated preview intentionally has no Helius key. Local disposable-DB quota tests and preview RLS/configuration are verified separately.",
+      "blocker": "Updated high-remediation source11308ad isREADY in isolatedpreview. Checkoutdisabled and actual hostedwallet/access states verified. Missingproviderkey precedes quota admission; hosted quota exhaustion/admission and realprovideracceptance remain open. Local quota/RLS tests pass separately.",
       "evidence": [
         "preview-quota-migration.json: applied only to isolated projectpyqvwryeucvjcbfmczyd; runtime read/insert permitted, direct update/client read denied,2RLS tables.",
         "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7.",
-        "hosted-security-monitor-probe-resume.json: anonymous/Free/Standard/Premium/grant/expired/downgraded/removed; security-preview-resume-receipt.json: cleanup counts zero, temporary access revoked, production unchanged."
-      ]
+        "hosted-security-monitor-probe-resume.json: anonymous/Free/Standard/Premium/grant/expired/downgraded/removed; security-preview-resume-receipt.json: cleanup counts zero, temporary access revoked, production unchanged.",
+        "high-preview-deployment.json and hosted-high-monitor-probe.json preserve current source/protection/checkout/session checks; temporary fixture cleanup counts zero."
+      ],
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
     },
     {
       "id": "SECURITY-DEPS-001",
@@ -1428,35 +1497,100 @@
       "evidence": [
         "dependency-audit-verification.json and logs/DEPENDENCY-AUDIT-001.out/.err/.exit preserve actual exit1 and advisory references; no fix/install was attempted.",
         "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "493fb945f82202ae8b04bbfb4aa956c65450932e"
     },
     {
       "id": "SECURITY-HIGH-001",
       "priority": 0,
       "role": "implementation",
-      "title": "Resolve residual high dependency findings without breaking billing or wallet support",
+      "title": "Remove high findings from the installed production dependency graph",
       "source": "Actual final production audit: zero critical and 31 high package entries",
       "files": [
-        "package.json",
-        "package-lock.json",
+        "Dockerfile",
         "components/SolanaWalletProvider.tsx",
-        "lib/billing.ts",
-        "lib/trackedPortfolio.ts"
+        "package-lock.json",
+        "package.json",
+        "tests/verify_bigint_browser.cjs",
+        "tests/verify_bigint_buffer.mjs",
+        "tests/verify_dependency_artifact.mjs",
+        "vendor/bigint-buffer/LICENSE",
+        "vendor/bigint-buffer/README.md",
+        "vendor/bigint-buffer/index.cjs",
+        "vendor/bigint-buffer/index.d.cts",
+        "vendor/bigint-buffer/package.json",
+        "release/queue.json",
+        "release/SECURITY_DEPENDENCIES.md",
+        "release/VERIFICATION.md",
+        "release/OPERATIONS.md",
+        "release/MONITOR_ACCESS.md",
+        "release/README.md"
       ],
       "dependencies": [
         "SECURITY-DEPS-001"
       ],
       "acceptance": [
-        "Record dependency paths and actual application usage; distinguish package findings from reachable flaws",
-        "Apply compatible fixes in focused tasks and rerun affected billing/auth/wallet tests plus TypeScript",
-        "Require reviewed compatibility evidence for unpatched bigint-buffer replacement; do not downgrade SPL Token to 0.1.8 automatically",
-        "Preserve remaining audit findings and exact exit codes; do not suppress or claim hardware compatibility without evidence"
+        "Actual fresh installed audit has0critical/0high, moderate findings retained without suppressions",
+        "Keep current SPLToken/web3/Phantom/Solflare versions and payment semantics; no breaking downgrade",
+        "PureJS replacement handles unsigned byte order,offsets,large integers,invalid inputs,CJS/ESM/browser and standalonebilling packaging",
+        "Existing targeted/fullgate/TypeScript/browser checks pass and independent read-only review approves before commit"
       ],
       "status": "BLOCKED",
-      "blocker": "The bigint-buffer advisory has no patched published version in this audit; npm proposes incompatible SPL Token 0.1.8. A compatible upstream replacement/migration and wallet/billing compatibility evidence are required. Other high transitive patches remain deferred, not resolved.",
+      "blocker": "Completed externally atab2f1c6. Authoritative stateVERIFIED,0critical/0high/20moderate; no automatic duplicate coding.",
       "evidence": [
-        "security-remaining-high.json and logs/SECURITY-DEPS-001-final-production-audit.out preserve all 31 high package entries. Phantom/Solflare are the only explicit app adapters; SPL Token is used by billing and portfolio code."
-      ]
+        "security-remaining-high.json and logs/SECURITY-DEPS-001-final-production-audit.out preserve all 31 high package entries. Phantom/Solflare are the only explicit app adapters; SPL Token is used by billing and portfolio code.",
+        "Baseline31high, reduced6high after umbrella removal, finalinstalled0high. Six conversion tests, browser conversion,standalonebilling artifact,30commandgate and148Monitor browser scenarios pass.",
+        "Preview11308ad atdpl_8uJxTyAnR4MdkXu5USXkriSUowHJ reachesREADY; productpaths match localab2f1c6; checkoutdisabled."
+      ],
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--test",
+            "tests/verify_bigint_buffer.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_bigint_browser.cjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_dependency_artifact.mjs"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ab2f1c65a999ee14dcaf497bab2efdd37d2d3c09"
     },
     {
       "id": "SECURITY-CHECKPOINT-001",
@@ -1489,7 +1623,15 @@
         "Candidate critical fixes and local gate already verified; hosted quota and production rollout remain open.",
         "11 offline tests pass; queue schema/dependencies and diff checks pass. Review approved rollback correction and exact source/protection evidence; no production deployment.",
         "WSL enabled service entered activating on distro startup during checkpoint locks; no cloud worker ran. Disabled and stopped the owned user service for release HOLD, then verified inactive. Resume requires re-enable after blocker resolution; paused state retained."
-      ]
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "95363fa464313a25b111d702ff3129ec59a19301"
     }
-  ]
+  ],
+  "status_semantics": {
+    "status": "Initial execution fallback only, including guards against duplicate external coding. External state.json is authoritative.",
+    "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
+    "checkpoint_commit": "Reviewed task commit from external state, if any."
+  },
+  "checkpoint_at": "2026-12-26T19:15:16.881511+00:00"
 }
