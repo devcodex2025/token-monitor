@@ -359,9 +359,10 @@
       "status": "BLOCKED",
       "evidence": [
         "Historical Helius subscribe rejection is documented. Existing fallback behavior is not fresh live coverage.",
-        "2026-12-26 protected preview returned an explicit Helius needsApiKey SSE event and a 20-entry Smart Money directory with unverified identity labels. This does not verify live transaction coverage or source metrics."
+        "2026-12-26 protected preview returned an explicit Helius needsApiKey SSE event and a 20-entry Smart Money directory with unverified identity labels. This does not verify live transaction coverage or source metrics.",
+        "2026-12-26 production token-info returned HTTP 200 with source coingecko-pro and complete metadata. A bounded production SSE GET returned a Helius subscription rejection, with no connected event. Evidence files market-live-metadata.json and market-live-stream.json are in the external state directory."
       ],
-      "blocker": "Preview is authorized. Live Helius transaction coverage and CoinGecko provider coverage still require confirmed eligible access; preview Helius remains unconfigured."
+      "blocker": "Production Helius rejected transactionSubscribe on 2026-12-26. Confirm eligible access for the existing provider plan/key. CoinGecko production metadata succeeded, but full live/UI acceptance remains open."
     },
     {
       "id": "PERSONAL-001",

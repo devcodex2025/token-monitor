@@ -47,7 +47,7 @@ The live billing endpoint returned HTTP 200 with checkout enabled and the expect
 
 | Task | Remaining evidence |
 |---|---|
-| `MARKET-001` | Live Helius and CoinGecko coverage for the monitor and Smart Money using approved provider access. |
+| `MARKET-001` | Production CoinGecko token metadata succeeded. Helius rejected the transaction subscription on 2026-12-26. Eligible subscription access and the remaining live/UI checks are required. |
 | `SIGNAL-002` | Continuous seven-day collection with an approved provider and a continuously running worker. |
 | `PREVIEW-001` | Conversion evidence, monitoring alert delivery and rollback rehearsal. Preview runtime-log retrieval works, but the observed production window had no logged errors and does not establish alert delivery. |
 | `DEPENDENCIES-001` | Validated issuance cohorts, holder data, licensed benchmarks, external delivery and AI dependencies. |

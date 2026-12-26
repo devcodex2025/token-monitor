@@ -36,3 +36,11 @@ Production changes still require separate authorization. The recorded production
 6. Verify alert delivery, reconcile affected orders and paid entitlements, and confirm how production auto-assignment will resume before the next release.
 
 Conversion event receipt, monitoring alert delivery, live provider coverage and a seven-day continuous signal run remain unverified. No extra service, subscription, API credit or paid model was purchased.
+
+## Live Monitor provider probe
+
+On 2026-12-26 at approximately 07:06 UTC, one production token-info GET for the wrapped SOL mint returned HTTP 200 with complete name, symbol, image and decimals, source `coingecko-pro` and a fetch timestamp. This confirms that deployed metadata path for one mint, without proving other CoinGecko endpoints or plan entitlements.
+
+One production SSE request, bounded to 12 seconds and canceled after its terminal event, returned a connecting event followed by `Helius rejected the transaction subscription. Check the provider plan and key.` No connected event was observed. The probe exited 0 after saving the result, which means evidence collection succeeded; the subscription itself failed. The actual configured Helius access must be confirmed before the monitor gate can pass. No replacement key, plan upgrade or credit purchase was attempted.
+
+External evidence is saved as `market-live-metadata.json` and `market-live-stream.json`. Assertions against both files passed with exit 0. `MARKET-001` remains BLOCKED, and release totals remain 17 VERIFIED and 4 BLOCKED.
