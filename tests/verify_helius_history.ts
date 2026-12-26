@@ -1,6 +1,10 @@
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import axios, { AxiosError, AxiosHeaders } from 'axios';
+import type { AxiosStatic } from 'axios';
 import { NextRequest } from 'next/server';
+const require = createRequire(import.meta.url);
+const axios: AxiosStatic = require('axios');
+const { AxiosError, AxiosHeaders } = axios;
 const originalGet = axios.get;
 const originalError = console.error;
 const logged: unknown[] = [];
@@ -12,8 +16,8 @@ axios.get = (async (_url: string, config: { params: { 'api-key': string } }) => 
     { data: {}, status: 429, statusText: 'Too Many Requests', headers: new AxiosHeaders({ 'retry-after': '30' }), config: { headers: new AxiosHeaders() } });
   return { data: [{ signature: 'test-signature', timestamp: 1 }], status: 200, headers: {} };
 }) as typeof axios.get;
-const { HeliusService } = await import('../lib/helius');
-const { POST } = await import('../app/api/transactions/route');
+const { HeliusService } = require('../lib/helius.ts') as typeof import('../lib/helius');
+const { POST } = require('../app/api/transactions/route.ts') as typeof import('../app/api/transactions/route');
 try {
   const a = new HeliusService('key-a-secret');
   const b = new HeliusService('key-b-secret');

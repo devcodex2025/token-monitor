@@ -2,7 +2,7 @@ import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest } from 'next/server';
 import { TransactionParser } from '@/lib/transactionParser';
 import { WebSocketTransformer } from '@/lib/websocketTransformer';
-import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
+import { resolveMonitorHeliusKey } from '@/lib/monitorHeliusAccess';
 import { validateSolanaAddress } from '@/lib/utils';
 
 export async function GET(req: NextRequest) {
@@ -11,6 +11,9 @@ export async function GET(req: NextRequest) {
   if (!tokenAddress || !validateSolanaAddress(tokenAddress)) {
     return new Response('Valid Solana token address required', { status: 400 });
   }
+
+  const apiKey = await resolveMonitorHeliusKey(req);
+  if (apiKey instanceof Response) return apiKey;
 
   // Set up Server-Sent Events with Helius WebSocket
   const encoder = new TextEncoder();
@@ -88,10 +91,6 @@ export async function GET(req: NextRequest) {
 
       // Create WebSocket connection for this client
       const connectHeliusWebSocket = () => {
-        const userKey = getHeliusApiKeyFromRequest(req);
-        const serverKey = process.env.HELIUS_API_KEY;
-        const apiKey = userKey || serverKey;
-        
         if (!apiKey) {
           sendEvent({ type: 'error', message: 'Helius API key not configured', needsApiKey: true });
           cleanup();
