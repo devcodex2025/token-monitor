@@ -98,7 +98,7 @@ export default async function AccountPage() {
                         <span className="text-sm text-terminal-secondary">Virtual cash</span>
                         <span className="font-mono font-semibold text-white">{cash.format(Number(portfolio.cashBalanceCents) / 100)}</span>
                       </div>
-                      <PortfolioSummary cashBalanceCents={portfolio.cashBalanceCents} positions={detail?.positions ?? []} snapshots={detail?.snapshots ?? []} />
+                      <PortfolioSummary portfolioType={type} cashBalanceCents={portfolio.cashBalanceCents} positions={detail?.positions ?? []} snapshots={detail?.snapshots ?? []} />
                     </>
                   )}
                   <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-terminal-link">

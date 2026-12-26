@@ -6,6 +6,7 @@ import Link from 'next/link';
 import SignInModal from '@/components/SignInModal';
 import { PreloaderPanel } from '@/components/Preloader';
 import PortfolioJsonImport from '@/components/PortfolioJsonImport';
+import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
 
 type PortfolioType = 'stocks' | 'crypto';
 
@@ -28,6 +29,7 @@ interface AssetOption {
   symbol: string;
   issuer?: string | null;
   source: string;
+  imageUrl?: string | null;
 }
 
 function cents(value: string | number | null | undefined): string {
@@ -52,7 +54,7 @@ function formatQuantity(value: string): string {
     const fraction = (units % scale).toString().padStart(8, '0').replace(/0+$/, '');
     return fraction ? `${whole}.${fraction}` : whole.toString();
   } catch {
-    return '0';
+    return 'N/A';
   }
 }
 
@@ -61,7 +63,9 @@ export default function DemoPortfolioModule({
 }: {
   type: PortfolioType;
 }) {
-  const { status } = useSession();
+  const { status, data: session } = useSession();
+  const userId = session?.user?.id;
+  const [loadedUser, setLoadedUser] = useState<string | undefined>();
   const [signInOpen, setSignInOpen] = useState(false);
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [premium, setPremium] = useState(false);
@@ -85,6 +89,8 @@ export default function DemoPortfolioModule({
   const [submitting, setSubmitting] = useState(false);
   const [startingCapital, setStartingCapital] = useState('100000');
 
+  const images = usePortfolioImages(type, positions.map(position => String(position.assetMint || '')));
+
   const [revision, setRevision] = useState(0);
   const [needsCreation, setNeedsCreation] = useState(false);
 
@@ -107,11 +113,13 @@ export default function DemoPortfolioModule({
   }
 
   useEffect(() => {
+    setPortfolio(null); setPositions([]); setAnalytics(null); setTrades([]); setOrders([]); setEvents([]); setAssets([]); setQuote(null); setSelectedMint(''); setLoadedUser(undefined);
+    const controller = new AbortController();
     if (status === 'unauthenticated') {
       setLoading(false);
-      return;
+      return () => controller.abort();
     }
-    if (status !== 'authenticated') return;
+    if (status !== 'authenticated' || !userId) return () => controller.abort();
 
     const load = async () => {
       setLoading(true);
@@ -119,7 +127,7 @@ export default function DemoPortfolioModule({
       setError(null);
       try {
         const listResponse = await fetch('/api/demo-portfolios', {
-          cache: 'no-store',
+          cache: 'no-store', signal: controller.signal,
         });
         if (listResponse.status === 401) {
           setPortfolio(null);
@@ -128,6 +136,7 @@ export default function DemoPortfolioModule({
         }
         const listPayload = await listResponse.json();
         if (!listResponse.ok) throw new Error(listPayload.error || 'Unable to load portfolios');
+        if (controller.signal.aborted) return;
         setPremium(listPayload.plan === 'premium');
         const nextPortfolio = (listPayload.portfolios || []).find(
           (item: Portfolio) => item.portfolioType === type
@@ -142,18 +151,18 @@ export default function DemoPortfolioModule({
         const [positionsResponse, analyticsResponse, tradesResponse, eventsResponse, ordersResponse] =
           await Promise.all([
             fetch(`/api/demo-portfolios/${nextPortfolio.id}/positions`, {
-              cache: 'no-store',
+              cache: 'no-store', signal: controller.signal,
             }),
             fetch(`/api/demo-portfolios/${nextPortfolio.id}/analytics`, {
-              cache: 'no-store',
+              cache: 'no-store', signal: controller.signal,
             }),
             fetch(`/api/demo-portfolios/${nextPortfolio.id}/trades?limit=25`, {
-              cache: 'no-store',
+              cache: 'no-store', signal: controller.signal,
             }),
             fetch(`/api/demo-portfolios/${nextPortfolio.id}/events?limit=25`, {
-              cache: 'no-store',
+              cache: 'no-store', signal: controller.signal,
             }),
-            fetch(`/api/demo-portfolios/${nextPortfolio.id}/orders?status=pending`, { cache: 'no-store' }),
+            fetch(`/api/demo-portfolios/${nextPortfolio.id}/orders?status=pending`, { cache: 'no-store', signal: controller.signal }),
           ]);
         const [positionsPayload, analyticsPayload, tradesPayload, eventsPayload, ordersPayload] =
           await Promise.all([
@@ -163,6 +172,7 @@ export default function DemoPortfolioModule({
             eventsResponse.json(),
             ordersResponse.json(),
           ]);
+        if (controller.signal.aborted) return;
         if (positionsResponse.ok) setPositions(positionsPayload.positions || []);
         if (analyticsResponse.ok) setAnalytics(analyticsPayload);
         if (tradesResponse.ok) setTrades(tradesPayload.trades || []);
@@ -175,9 +185,10 @@ export default function DemoPortfolioModule({
         if (type === 'crypto') {
           const assetResponse = await fetch(
             '/api/analytics/discovery?minLiquidity=5000',
-            { cache: 'no-store' }
+            { cache: 'no-store', signal: controller.signal }
           );
           const assetPayload = await assetResponse.json();
+          if (controller.signal.aborted) return;
           if (!assetResponse.ok) {
             setError(assetPayload.error || 'Discovery unavailable. Enter a token mint manually.');
           } else {
@@ -188,40 +199,43 @@ export default function DemoPortfolioModule({
                   tokenAddress: string;
                   tokenName: string;
                   tokenSymbol: string;
+                  tokenImage?: string | null;
                 }) => ({
                   mintAddress: asset.tokenAddress,
                   name: asset.tokenName,
                   symbol: asset.tokenSymbol,
                   issuer: null,
+                  imageUrl: asset.tokenImage,
                   source: 'CoinGecko / GeckoTerminal discovery',
                 }))
             );
           }
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unable to load demo portfolio');
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Unable to load demo portfolio');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) { setLoadedUser(userId); setLoading(false); }
       }
     };
     void load();
-  }, [status, type, revision]);
+    return () => controller.abort();
+  }, [status, userId, type, revision]);
 
   useEffect(() => {
-    if (status !== 'authenticated' || type !== 'stocks' || !portfolio) return;
+    if (status !== 'authenticated' || loadedUser !== userId || type !== 'stocks' || !portfolio) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/stocks?limit=100&q=${encodeURIComponent(assetSearch)}`, { cache: 'no-store', signal: controller.signal })
         .then(async (response) => { const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Unable to search stocks');
-          setAssets((payload.data || []).map((asset: { mintAddress: string; companyName: string; tokenTicker: string; issuer?: { name?: string } }) => ({ mintAddress: asset.mintAddress, name: asset.companyName, symbol: asset.tokenTicker, issuer: asset.issuer?.name || null, source: 'Verified Tokenized Stocks' })));
+          setAssets((payload.data || []).map((asset: { mintAddress: string; companyName: string; tokenTicker: string; issuer?: { name?: string }; logoUrl?: string | null }) => ({ mintAddress: asset.mintAddress, name: asset.companyName, symbol: asset.tokenTicker, issuer: asset.issuer?.name || null, imageUrl: asset.logoUrl, source: 'Verified Tokenized Stocks' })));
         }).catch((cause) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Unable to search stocks'); });
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [assetSearch, status, type, portfolio]);
+  }, [assetSearch, status, loadedUser, userId, type, portfolio]);
 
   useEffect(() => {
     setQuote(null); setQuoteError(null); setQuoteLoading(false);
-    if (!portfolio || !selectedMint) return;
+    if (status !== 'authenticated' || loadedUser !== userId || !portfolio || !selectedMint) return;
     const controller = new AbortController();
     setQuoteLoading(true);
     fetch(`/api/demo-portfolios/${portfolio.id}/quote`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetMint: selectedMint }), signal: controller.signal })
@@ -229,7 +243,7 @@ export default function DemoPortfolioModule({
       .catch((cause) => { if (!controller.signal.aborted) setQuoteError(cause instanceof Error ? cause.message : 'Quote unavailable'); })
       .finally(() => { if (!controller.signal.aborted) setQuoteLoading(false); });
     return () => controller.abort();
-  }, [portfolio, selectedMint]);
+  }, [portfolio, selectedMint, status, loadedUser, userId]);
 
   const cancelOrder = async (id: string) => {
     if (!portfolio) return;
@@ -323,7 +337,11 @@ export default function DemoPortfolioModule({
     }
   };
 
-  if (status === 'loading' || (loading && !portfolio)) {
+  if (status === 'authenticated' && !userId) {
+    return <main className="min-h-screen p-4 md:p-6"><p role="alert" className="rounded-md border border-terminal-border bg-terminal-panel p-4 text-sm text-terminal-secondary">Your session is missing an account ID. Sign out and sign in again to access your demo portfolio.</p></main>;
+  }
+
+  if (status === 'loading' || (status === 'authenticated' && (loadedUser !== userId || (loading && !portfolio)))) {
     return (
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px]">
@@ -452,27 +470,25 @@ export default function DemoPortfolioModule({
           </div>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="Portfolio metrics" className="grid grid-cols-2 gap-x-5 border-y border-terminal-border py-3 sm:grid-cols-4">
           {[
             ['Portfolio value', String(analytics?.portfolioValueCents ? cents(String(analytics.portfolioValueCents)) : 'N/A')],
             ['Initial investment', initialCapital],
             ['Virtual cash', cashBalance],
-            ['Realized PnL', String(analytics?.realizedPnlCents ? cents(String(analytics.realizedPnlCents)) : '$0.00')],
+            ['Realized PnL', String(analytics?.realizedPnlCents != null ? cents(String(analytics.realizedPnlCents)) : 'N/A')],
             ['Unrealized PnL', String(analytics?.unrealizedPnlCents ? cents(String(analytics.unrealizedPnlCents)) : 'N/A')],
             ['Total return', String(analytics?.totalReturnPct !== null && analytics?.totalReturnPct !== undefined ? `${Number(analytics.totalReturnPct).toFixed(2)}%` : 'N/A')],
             ['Active positions', String(analytics?.activePositionCount ?? positions.length)],
-            ['Completed trades', String(analytics?.completedTradeCount ?? 0)],
+            ['Completed trades', String(analytics?.completedTradeCount ?? 'N/A')],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
+            <div key={label} className="min-w-0 py-3">
               <div className="text-[10px] uppercase text-terminal-muted">{label}</div>
-              <div className="mt-2 font-mono text-lg font-bold text-white">{value}</div>
+              <div className="mt-1 text-base font-semibold tabular-nums text-white">{value}</div>
             </div>
           ))}
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-5">
-            <section id="demo-portfolio-holdings" className="scroll-mt-24 overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
+        <section id="demo-portfolio-holdings" className="scroll-mt-24 overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
               <div className="border-b border-terminal-border px-4 py-3 text-sm font-semibold text-white">
                 Holdings
               </div>
@@ -481,8 +497,10 @@ export default function DemoPortfolioModule({
                   No positions in this demo portfolio.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[900px] text-left text-xs">
+                <><p className="px-4 pt-3 text-xs text-terminal-muted sm:hidden">Scroll horizontally to see all holdings columns.</p>
+                <div className="overflow-x-auto" role="region" aria-label="Holdings table; scroll horizontally for all columns" tabIndex={0}>
+                  <table className="w-full min-w-[900px] text-left text-xs tabular-nums">
+                    <caption className="sr-only">Demo portfolio holdings</caption>
                     <thead className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
                       <tr>
                         <th className="p-3">Asset</th>
@@ -498,8 +516,7 @@ export default function DemoPortfolioModule({
                       {positions.map((position) => (
                         <tr key={String(position.id)} className="border-b border-terminal-border/60">
                           <td className="p-3">
-                            <div className="font-semibold text-white">{String(position.assetName)}</div>
-                            <div className="mt-1 text-terminal-muted">{String(position.assetSymbol)}</div>
+                            <div className="flex items-center gap-2"><PortfolioAssetLogo type={type} mint={String(position.assetMint || '')} symbol={String(position.assetSymbol || '?')} src={assets.find(asset => asset.mintAddress === position.assetMint)?.imageUrl} images={images} /><div><div className="font-semibold text-white">{String(position.assetName)}</div><div className="mt-1 text-terminal-muted">{String(position.assetSymbol)}</div></div></div>
                           </td>
                           <td className="p-3 text-right font-mono text-terminal-secondary">{formatQuantity(String(position.quantityUnits))}</td>
                           <td className="p-3 text-right text-terminal-secondary">{typeof position.averageEntryPriceUsd === 'string' ? `$${position.averageEntryPriceUsd}` : cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
@@ -511,10 +528,12 @@ export default function DemoPortfolioModule({
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div></>
               )}
             </section>
 
+        <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-5">
             <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
               <div className="border-b border-terminal-border px-4 py-3 text-sm font-semibold text-white">Pending paper orders</div>
               {!orders.length ? <p className="p-5 text-sm text-terminal-secondary">No pending orders.</p> : <ul className="divide-y divide-terminal-border">{orders.map((order) => <li key={String(order.id)} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs text-terminal-secondary"><span>{String(order.assetSymbol)} · {String(order.side)} · {String(order.orderType).replace('_', ' ')} · {formatQuantity(String(order.quantityUnits))} · {typeof order.limitPriceUsd === 'string' ? `$${order.limitPriceUsd}` : typeof order.stopPriceUsd === 'string' ? `$${order.stopPriceUsd}` : 'N/A'}</span><button type="button" disabled={submitting} onClick={() => void cancelOrder(String(order.id))} className="text-[#e47575]">Cancel order</button></li>)}</ul>}
@@ -539,11 +558,6 @@ export default function DemoPortfolioModule({
           </div>
 
           <aside className="space-y-5">
-            {portfolio && (
-              <PortfolioJsonImport key={portfolio.sessionId} type={type} portfolioId={portfolio.id}
-                sessionId={portfolio.sessionId} premium={premium} onImported={() => setRevision(value => value + 1)}
-              />
-            )}
             <section className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
               <h2 className="font-semibold text-white">Simulated trade</h2>
               <div className="mt-4 flex rounded-md bg-terminal-side p-1">
@@ -586,6 +600,7 @@ export default function DemoPortfolioModule({
                   </option>
                 ))}
               </select>
+              {selectedMint && assets.find(asset => asset.mintAddress === selectedMint) && <div className="mt-2 flex items-center gap-2 text-xs text-terminal-secondary"><PortfolioAssetLogo type={type} mint={selectedMint} symbol={assets.find(asset => asset.mintAddress === selectedMint)?.symbol || '?'} src={assets.find(asset => asset.mintAddress === selectedMint)?.imageUrl} images={images} size={20} /><span>{assets.find(asset => asset.mintAddress === selectedMint)?.name}</span></div>}
               {type === 'crypto' && <label className="mt-3 block text-[11px] uppercase text-terminal-muted">Or enter Solana mint<input value={selectedMint} onChange={(event) => setSelectedMint(event.target.value.trim())} className="mt-1 h-10 w-full rounded-md border border-terminal-line bg-terminal-side px-3 text-xs text-white" /></label>}
               <label className="mt-3 block text-[11px] uppercase text-terminal-muted" htmlFor="paper-quantity">Fractional quantity</label>
               <input
@@ -609,6 +624,12 @@ export default function DemoPortfolioModule({
                   : orderType === 'market' ? `${side === 'buy' ? 'Simulate Buy' : 'Simulate Sell'}` : 'Create paper order'}
               </button>
             </section>
+
+            {portfolio && (
+              <PortfolioJsonImport key={portfolio.sessionId} type={type} portfolioId={portfolio.id}
+                sessionId={portfolio.sessionId} premium={premium} onImported={() => setRevision(value => value + 1)}
+              />
+            )}
 
             <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-4">
               <h2 className="text-sm font-semibold text-[#e1bf67]">Reset portfolio</h2>

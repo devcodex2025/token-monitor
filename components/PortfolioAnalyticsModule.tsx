@@ -22,23 +22,27 @@ export default function PortfolioAnalyticsModule({
 }: {
   type: 'stocks' | 'crypto';
 }) {
-  const { status } = useSession();
+  const { status, data: session } = useSession();
+  const userId = session?.user?.id;
+  const [loadedUser, setLoadedUser] = useState<string | undefined>();
   const [analytics, setAnalytics] = useState<Record<string, unknown> | null>(null);
   const [snapshots, setSnapshots] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status !== 'authenticated') {
+    setAnalytics(null); setSnapshots([]); setLoadedUser(undefined);
+    const controller = new AbortController();
+    if (status !== 'authenticated' || !userId) {
       setLoading(status === 'loading');
-      return;
+      return () => controller.abort();
     }
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
         const portfolioResponse = await fetch('/api/demo-portfolios', {
-          cache: 'no-store',
+          cache: 'no-store', signal: controller.signal,
         });
         const portfolioPayload = await portfolioResponse.json();
         if (!portfolioResponse.ok) throw new Error(portfolioPayload.error || 'Unable to load portfolio');
@@ -47,23 +51,29 @@ export default function PortfolioAnalyticsModule({
             item.portfolioType === type
         ) as { id: string } | undefined;
         if (!portfolio) throw new Error('Initialize the demo portfolio before viewing analytics');
-        const analyticsResponse = await fetch(`/api/demo-portfolios/${portfolio.id}/analytics`, { cache: 'no-store' });
+        const analyticsResponse = await fetch(`/api/demo-portfolios/${portfolio.id}/analytics`, { cache: 'no-store', signal: controller.signal });
         const analyticsPayload = await analyticsResponse.json();
         if (!analyticsResponse.ok) throw new Error(analyticsPayload.error || 'Unable to load analytics');
         // The analytics request saves the latest complete valuation.
-        const historyResponse = await fetch(`/api/demo-portfolios/${portfolio.id}/history?limit=200`, { cache: 'no-store' });
+        const historyResponse = await fetch(`/api/demo-portfolios/${portfolio.id}/history?limit=200`, { cache: 'no-store', signal: controller.signal });
         const historyPayload = await historyResponse.json();
         if (!historyResponse.ok) throw new Error(historyPayload.error || 'Unable to load history');
+        if (controller.signal.aborted) return;
         setAnalytics(analyticsPayload);
         setSnapshots((historyPayload.snapshots || []).reverse());
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unable to load analytics');
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Unable to load analytics');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) { setLoadedUser(userId); setLoading(false); }
       }
     };
     void load();
-  }, [status, type]);
+    return () => controller.abort();
+  }, [status, userId, type]);
+
+  if (status === 'authenticated' && !userId) {
+    return <main className="min-h-screen p-4 md:p-6"><p role="alert" className="rounded-md border border-terminal-border bg-terminal-panel p-4 text-sm text-terminal-secondary">Your session is missing an account ID. Sign out and sign in again to access your demo portfolio.</p></main>;
+  }
 
   if (status === 'unauthenticated') {
     return (
@@ -76,9 +86,9 @@ export default function PortfolioAnalyticsModule({
   }
 
   const metric = (label: string, value: unknown) => (
-    <div className="rounded-lg border border-terminal-border bg-terminal-panel p-4">
+    <div className="min-w-0 border-b border-terminal-border py-3">
       <div className="text-[10px] uppercase text-terminal-muted">{label}</div>
-      <div className="mt-2 font-mono text-lg font-bold text-white">{value === null || value === undefined ? 'N/A' : String(value)}</div>
+      <div className="mt-1 text-base font-semibold tabular-nums text-white">{value === null || value === undefined ? 'N/A' : String(value)}</div>
     </div>
   );
 
@@ -125,7 +135,7 @@ export default function PortfolioAnalyticsModule({
           </Link>
         </header>
         {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
-        {loading ? (
+        {loading || (status === 'authenticated' && loadedUser !== userId) ? (
           <PreloaderPanel
             state="solving"
             title="Loading portfolio analytics"
@@ -135,7 +145,7 @@ export default function PortfolioAnalyticsModule({
           />
         ) : analytics ? (
           <>
-            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <section aria-label="Portfolio analytics" className="grid grid-cols-2 gap-x-5 sm:grid-cols-3 xl:grid-cols-4">
               {metric('Portfolio value', cents(analytics.portfolioValueCents))}
               {metric('Initial capital', cents(analytics.initialCapitalCents))}
               {metric('Cash', cents(analytics.cashBalanceCents))}
@@ -143,21 +153,21 @@ export default function PortfolioAnalyticsModule({
               {metric('Unrealized PnL', cents(analytics.unrealizedPnlCents))}
               {metric(
                 'Total return',
-                analytics.totalReturnPct === null
+                analytics.totalReturnPct == null
                   ? 'N/A'
                   : `${Number(analytics.totalReturnPct).toFixed(2)}%`
               )}
-              {metric('Win rate', analytics.winRate === null ? 'N/A' : `${Number(analytics.winRate).toFixed(2)}%`)}
+              {metric('Win rate', analytics.winRate == null ? 'N/A' : `${Number(analytics.winRate).toFixed(2)}%`)}
               {metric('Total fees', cents(analytics.totalFeesCents))}
-              {metric('Active positions', String(analytics.activePositionCount))}
-              {metric('Closed trades', String(analytics.completedTradeCount))}
+              {metric('Active positions', analytics.activePositionCount)}
+              {metric('Closed trades', analytics.completedTradeCount)}
               {metric('Best realized trade', cents(analytics.bestTradeCents))}
               {metric('Worst realized trade', cents(analytics.worstTradeCents))}
               {metric('Profit factor', analytics.profitFactor == null ? 'N/A' : Number(analytics.profitFactor).toFixed(2))}
               {metric('Average hold per sale', analytics.averageHoldingPeriodMinutes == null ? 'N/A' : Number(analytics.averageHoldingPeriodMinutes).toFixed(2) + ' min')}
               {metric('24h change', analytics.dailyPortfolioChangePct == null ? 'N/A' : Number(analytics.dailyPortfolioChangePct).toFixed(2) + '%')}
-              {metric('Sampled drawdown · 24h', analytics.maximumDrawdownPct === null ? 'N/A' : `${Number(analytics.maximumDrawdownPct).toFixed(2)}%`)}
-              {metric('Daily volatility · 7d', analytics.volatilityPct === null ? 'N/A' : `${Number(analytics.volatilityPct).toFixed(2)}%`)}
+              {metric('Sampled drawdown · 24h', analytics.maximumDrawdownPct == null ? 'N/A' : `${Number(analytics.maximumDrawdownPct).toFixed(2)}%`)}
+              {metric('Daily volatility · 7d', analytics.volatilityPct == null ? 'N/A' : `${Number(analytics.volatilityPct).toFixed(2)}%`)}
             </section>
             <div className="space-y-2 text-sm text-terminal-secondary">
               <p>{String(analytics.dataSource)} · Checked {new Date(Number(analytics.observedAt)).toLocaleString()}
