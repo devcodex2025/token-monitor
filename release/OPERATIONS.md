@@ -50,3 +50,11 @@ External evidence is saved as `market-live-metadata.json` and `market-live-strea
 The new production deployment `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat` still rejected the WebSocket subscription, but a bounded history request succeeded. Headless Chrome then verified the actual production monitor at 390px and 1365px in standard and orange themes. All four scenarios displayed the subscription-unavailable fallback, received HTTP 200 history data and a visible update timestamp, and had no horizontal overflow. The first scenario confirmed a second polling request, then no further requests during 11 seconds after Stop. Every scenario exercised Stop.
 
 The initial browser probe exited 1 because it expected an obsolete timestamp label. The corrected probe used the current status panel's time element and exited 0. The external `verify-monitor-live.cjs`, `monitor-live-browser.json` and `logs/monitor-live-*.png` preserve the probe and results. These observations validate polling behavior rather than continuous WebSocket delivery. See [the proposed paid-access policy](MONITOR_ACCESS.md) for the server-key cost exposure and acceptance criteria before changing existing Free-plan access.
+
+## Monitor release checkpoint
+
+The fresh monitor UI commit `2b2fd16` is integrated as `7b612a1`. The local production build, 109-route inventory and standalone exclusion/sharp checks pass. The local dependency junction means this output is not a portable prebuilt deployment.
+
+Only `preview-auth` was advanced, to `574eab7`; its hosted build is READY (`dpl_S351ynawYHFjTcXTNE1qTAqZCo8w`). The previous READY preview is `dpl_CWL1yTJeLinnYZENYbPNzKwuLb5S`, using the same isolated environment and replacement OAuth credentials. The preview isolation guard is unchanged. No rollback rehearsal was performed.
+
+The latest production baseline was re-read before and after the preview: `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`; it was unchanged. This supersedes the earlier production deployment ID recorded above. Re-read it again before any authorized rollout. Preview receipt evidence is in external `preview-monitor-verification.json`; hosted POST/signed-in checks are blocked by local CUA initialization, so PREVIEW-003 remains BLOCKED.

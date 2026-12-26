@@ -1,6 +1,6 @@
 # Release verification snapshot
 
-Recorded on 2026-12-26 UTC for `release/production-ready`. The application build used source from `6b422f0`. The protected Vercel preview used `preview-auth` at `4d494c0`, which adds a build guard for the isolated preview environment. The live production deployment still reported source commit `6b422f0` after the preview checks.
+Recorded on 2026-12-26 UTC for `release/production-ready`. The initial application build used source from `6b422f0`; the fresh local monitor verification build now includes the source committed as `2b2fd16`. The protected Vercel preview used `preview-auth` at `4d494c0`, which adds a build guard for the isolated preview environment. The live production deployment still reported source commit `6b422f0` after the preview checks.
 
 ## Release status
 
@@ -10,9 +10,9 @@ Recorded on 2026-12-26 UTC for `release/production-ready`. The application build
 | P1 | 5 | 1 | 0 |
 | P2 | 3 | 2 | 0 |
 | P3 | 2 | 0 | 0 |
-| P4 | 2 | 1 | 1 |
+| P4 | 2 | 2 | 0 |
 | P5 | 0 | 1 | 0 |
-| Total | 19 | 5 | 1 |
+| Total | 19 | 6 | 0 |
 
 The pilot is tracked separately. **Release decision: HOLD.**
 
@@ -55,6 +55,7 @@ The live billing endpoint returned HTTP 200 with checkout enabled and the expect
 | `PREVIEW-001` | Conversion evidence, monitoring alert delivery and rollback rehearsal. Preview runtime-log retrieval works, but the observed production window had no logged errors and does not establish alert delivery. |
 | `DEPENDENCIES-001` | Validated issuance cohorts, holder data, licensed benchmarks, external delivery and AI dependencies. |
 
+| `PREVIEW-003` | New preview is READY and partial GET checks pass. Hosted history POST and signed-in states require restoration of the protected browser tool. |
 | `MONITOR-QUOTA-001` | Confirm shared provider budget and streaming entitlement, then enforce per-account usage/concurrency limits and bounded stream lifetime across instances. The initial membership gate does not establish these controls. |
 
 The [queue](queue.json) defines the acceptance criteria. The external release state directory contains `report.md`, `state.json`, `auth-003-verification.json`, `preview-auth.json` and command logs with exit codes. The preview account and portfolio checks used the isolated test database. The previous preview OAuth secret was disabled in Google after replacement.
@@ -69,4 +70,4 @@ See [operational evidence](OPERATIONS.md) for the commands, limits and remaining
 
 The original D-drive draft and its failures are preserved. A new C-drive worktree resolved cross-volume dependency resolution. The browser fixture was corrected for `/monitor`, React hydration and the separate Next route announcer. External logs retain each failed setup run, the expected reproduction failure and passing checks. The fresh local build includes the monitor gate and UI; dependencies use a local junction, so it is not a portable prebuilt deployment artifact.
 
-`PREVIEW-003` is in progress: protected preview source `574eab7`, deployment `dpl_S351ynawYHFjTcXTNE1qTAqZCo8w`. The existing `preview-auth` isolation guard and branch-scoped credentials are preserved. Production remains at `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`. Preview build and hosted assertions must pass before this new gate is verified.
+`PREVIEW-003` remains BLOCKED after partial verification: protected preview source `574eab7`, deployment `dpl_S351ynawYHFjTcXTNE1qTAqZCo8w` reached READY. The existing `preview-auth` isolation guard and branch-scoped credentials are preserved. Production remains at `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`, source `6b422f0`. Hosted anonymous stream returned 401 `MONITOR_SIGN_IN_REQUIRED` with private/no-store caching; checkout is disabled; pricing rows match the selected policy; anonymous deployment protection returned 302. Hosted POST history and signed-in checks remain unverified because CUA cannot initialize (kernel asset path, os error 3). Evidence is saved in external `preview-monitor-verification.json`.

@@ -1021,9 +1021,10 @@
         "Production deployment remains unchanged; record source and deployment IDs"
       ],
       "status": "BLOCKED",
-      "blocker": "Connector-orchestrated preview verification in progress; unattended runner has no hosted mutation authority.",
+      "blocker": "Protected preview is READY and partial GET checks pass. Hosted POST history and signed-in states remain unverified because CUA initialization fails (kernel assets, os error 3).",
       "evidence": [
-        "Uses existing Vercel Hobby project and existing isolated test database, no additional services."
+        "Preview source 574eab7, READY deployment dpl_S351ynawYHFjTcXTNE1qTAqZCo8w; anonymous protection 302; app stream 401 MONITOR_SIGN_IN_REQUIRED; checkout disabled; pricing rows updated; production unchanged.",
+        "External preview-monitor-verification.json preserves sanitized receipts. No provider or billing mutation was performed."
       ]
     }
   ]
