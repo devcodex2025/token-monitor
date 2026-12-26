@@ -18,6 +18,7 @@ const userId = 'monitor-fixture-user';
 process.env.NEXTAUTH_URL = 'http://localhost';
 process.env.NEXTAUTH_SECRET = sessionSecret;
 process.env.HELIUS_API_KEY = serverKey;
+process.env.MONITOR_SHARED_CREDIT_BUDGET = '1000';
 
 const require = createRequire(import.meta.url);
 const { NextRequest } = require('next/server') as typeof import('next/server');
@@ -83,11 +84,11 @@ test('monitor routes authorize every use of the shared key', async (t) => {
   async function verify({
     status, code, authenticated = false, ownKey = false, expectedKey,
     invalidToken = false, invalidCursor = false, skipStorage = false,
-    enhanced = false, missingKey = false, checkSubscription = false,
+    enhanced = false, missingKey = false, checkSubscription = false, quotaUnavailable = false,
   }: {
     status: number; code?: string; authenticated?: boolean; ownKey?: boolean;
     expectedKey?: string; invalidToken?: boolean; invalidCursor?: boolean; skipStorage?: boolean;
-    enhanced?: boolean; missingKey?: boolean; checkSubscription?: boolean;
+    enhanced?: boolean; missingKey?: boolean; checkSubscription?: boolean; quotaUnavailable?: boolean;
   }) {
     const address = invalidToken ? 'invalid' : token;
     const headers = new Headers({ 'content-type': 'application/json' });
@@ -124,8 +125,8 @@ test('monitor routes authorize every use of the shared key', async (t) => {
           const response = await RequestAsyncStorageWrapper.wrap(requestAsyncStorage, { req: request }, () => handler(request));
           const isStream = endpoint === 1;
           const expectedUpstreamKey = isStream && !ownKey && !enhanced ? undefined : expectedKey;
-          assert.equal(response.status, missingKey && !isStream ? 503 : status, isStream ? 'stream status' : 'history status');
           assert.deepEqual(upstreamKeys.slice(upstreamBefore), expectedUpstreamKey ? [expectedUpstreamKey] : [], 'upstream key use');
+          assert.equal(response.status, (missingKey || quotaUnavailable) && !isStream ? 503 : status, isStream ? 'stream status' : 'history status');
           if (!expectedUpstreamKey && isStream) {
             assert.equal(schedule.mock.callCount(), timersBefore, 'heartbeat registrations');
             assert.equal(addListener.mock.callCount(), 0, 'abort listener registrations');
@@ -138,6 +139,10 @@ test('monitor routes authorize every use of the shared key', async (t) => {
             if (status === 403) assert.equal(body.upgradePath, '/pricing');
           }
           if (missingKey && !isStream) assert.equal((await response.json()).needsApiKey, true);
+          if (quotaUnavailable && !isStream) {
+            assert.equal(response.headers.get('cache-control'), 'private, no-store');
+            assert.equal((await response.json()).code, 'MONITOR_QUOTA_UNAVAILABLE');
+          }
           if (isStream && status === 200 && !expectedUpstreamKey) {
             assert.equal(response.headers.get('content-type'), 'text/event-stream');
             const body = await response.text();
@@ -192,6 +197,14 @@ test('monitor routes authorize every use of the shared key', async (t) => {
   await t.test('Standard', async () => {
     order = { plan: 'standard', until: Date.now() + 60_000 };
     await verify({ status: 200, authenticated: true, expectedKey: serverKey });
+  });
+  await t.test('shared history with no budget configuration never reaches the provider', async () => {
+    delete process.env.MONITOR_SHARED_CREDIT_BUDGET;
+    try {
+      await verify({ status: 200, authenticated: true, quotaUnavailable: true });
+    } finally {
+      process.env.MONITOR_SHARED_CREDIT_BUDGET = '1000';
+    }
   });
   await t.test('Premium', async () => {
     order = { plan: 'premium', until: Date.now() + 60_000 };

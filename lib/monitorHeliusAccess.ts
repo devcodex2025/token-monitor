@@ -5,9 +5,9 @@ import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 
 const privateResponse = { 'Cache-Control': 'private, no-store' };
 
-export async function resolveMonitorHeliusKey(request: NextRequest) {
+export async function resolveMonitorHeliusAccess(request: NextRequest) {
   const userKey = getHeliusApiKeyFromRequest(request);
-  if (userKey) return userKey;
+  if (userKey) return { apiKey: userKey, accountId: null };
 
   try {
     const user = await getAuthenticatedUser();
@@ -30,11 +30,16 @@ export async function resolveMonitorHeliusKey(request: NextRequest) {
       );
     }
 
-    return process.env.HELIUS_API_KEY;
+    return { apiKey: process.env.HELIUS_API_KEY, accountId: user.id };
   } catch {
     return NextResponse.json(
       { error: 'Unable to verify monitor access', code: 'MONITOR_ACCESS_UNAVAILABLE' },
       { status: 503, headers: privateResponse },
     );
   }
+}
+
+export async function resolveMonitorHeliusKey(request: NextRequest) {
+  const access = await resolveMonitorHeliusAccess(request);
+  return access instanceof Response ? access : access.apiKey;
 }

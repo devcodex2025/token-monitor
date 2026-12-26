@@ -36,6 +36,18 @@ try {
   await assert.rejects(() => limited.getTransactionHistoryWithMeta('mint'));
   await assert.rejects(() => limited.getTransactionHistoryWithMeta('another-mint'));
   assert.equal(calls, 5, 'retry cooldown is shared for the provider key');
+  let released = false;
+  const expired = new Error('admission expired');
+  await assert.rejects(() => a.getTransactionHistoryWithMeta('late-dispatch', {}, {
+    coalescingKey: 'fixture',
+    reserve: async () => ({
+      deadline: performance.now() - 1,
+      expired: () => expired,
+      release: async () => { released = true; },
+    }),
+  }), expired);
+  assert.ok(released);
+  assert.equal(calls, 5, 'an expired admission never reaches the provider');
   assert.doesNotMatch(JSON.stringify(logged), /secret/);
   const invalid = await POST(new NextRequest('http://localhost/api/transactions', { method: 'POST', body: JSON.stringify({ tokenAddress: 'not-a-mint' }), headers: { 'content-type': 'application/json' } }));
   assert.equal(invalid.status, 400);
