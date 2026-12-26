@@ -1,0 +1,34 @@
+# Live Monitor verification and proposed paid access
+
+## Observed provider behavior
+
+The current production key supports Helius transaction history. The bounded history probe returned HTTP 200 and 34 parsed transactions. The transaction subscription was rejected. A successful history request does not establish access to every Helius method.
+
+The configured `wss://mainnet.helius-rpc.com` endpoint agrees with the current [Helius WebSocket documentation](https://www.helius.dev/docs/rpc/websocket). Helius documents `transactionSubscribe` as a Developer, Business or Professional feature. The app hides the upstream error details, so a plan restriction is a possible cause rather than a confirmed diagnosis for this key. The current [method documentation](https://www.helius.dev/docs/rpc/websocket/transaction-subscribe) also recommends `maxSupportedTransactionVersion: 1` for v1 coverage. The app currently sends 0, so full version coverage requires a separate parser compatibility check.
+
+The UI falls back to the latest 100 Helius history transactions every 10 seconds, labels the subscription as unavailable, and warns about possible gaps during busy periods. This is useful monitoring with delayed polling, without a verified live WebSocket subscription.
+
+## Existing access and cost exposure
+
+The accepted comparison specification currently includes Live Monitor on Free, Standard and Premium. `app/api/stream/route.ts` and `app/api/transactions/route.ts` use the shared server key without a membership check. Every stream request creates a separate upstream connection. Restricting a page or hiding a button would leave those API routes accessible.
+
+Helius documents connection and streamed-data credit metering. Background polling also consumes provider requests. A paid subscription by itself does not cap per-account usage or protect the shared provider budget.
+
+## Proposed policy awaiting a product decision
+
+Include monitoring funded by the server key in Standard and Premium. Free users keep the public monitor description and an upgrade path. Preserve the existing prices pending actual provider cost measurements. Do not promise working WebSocket streaming until provider acceptance and actual transaction delivery pass.
+
+Before implementing that policy, decide whether Free users may monitor using their own Helius key. The current app accepts a user key through a cookie. That option needs an explicit policy and its own abuse controls rather than an implicit paid-access bypass.
+
+Implement the selected policy as one scoped task, with these acceptance checks:
+
+- Check the existing server-side membership before using the server key in both streaming and history routes. Cover anonymous, Free, Standard, Premium, grant, expired and downgraded accounts.
+- Deny unauthorized requests before any upstream call, including direct API requests. Keep paid grants consistent with the existing entitlement system. Fail closed when membership lookup is unavailable.
+- Establish a measured per-account and shared-provider budget, stream duration, concurrent-connection limit and history pagination bound. Enforce shared limits across server instances. Avoid new paid infrastructure without approval.
+- Revalidate entitlement during bounded streams so expiry and cancellation cannot leave unlimited access open.
+- Prevent the UI from retrying access-denied responses every 10 seconds. Present sign-in, upgrade, quota and provider-unavailable states distinctly.
+- Keep keys out of URLs exposed to the browser, logs, screenshots and analytics. Review the user-key cookie separately if that option remains supported.
+- Verify both themes at 390px and 1365px. Test ownership and membership with disposable local PostgreSQL and provider fixtures. Use isolated mocked billing only.
+- Update the pricing comparison and feature specification together with the enforced behavior. Do not change production access until a verified preview is reviewed and production deployment is authorized.
+
+No pricing, entitlement or production configuration change has been made by this investigation.

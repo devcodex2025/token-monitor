@@ -44,3 +44,9 @@ On 2026-12-26 at approximately 07:06 UTC, one production token-info GET for the 
 One production SSE request, bounded to 12 seconds and canceled after its terminal event, returned a connecting event followed by `Helius rejected the transaction subscription. Check the provider plan and key.` No connected event was observed. The probe exited 0 after saving the result, which means evidence collection succeeded; the subscription itself failed. The actual configured Helius access must be confirmed before the monitor gate can pass. No replacement key, plan upgrade or credit purchase was attempted.
 
 External evidence is saved as `market-live-metadata.json` and `market-live-stream.json`. Assertions against both files passed with exit 0. `MARKET-001` remains BLOCKED, and release totals remain 17 VERIFIED and 4 BLOCKED.
+
+## Browser verification after key replacement
+
+The new production deployment `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat` still rejected the WebSocket subscription, but a bounded history request succeeded. Headless Chrome then verified the actual production monitor at 390px and 1365px in standard and orange themes. All four scenarios displayed the subscription-unavailable fallback, received HTTP 200 history data and a visible update timestamp, and had no horizontal overflow. The first scenario confirmed a second polling request, then no further requests during 11 seconds after Stop. Every scenario exercised Stop.
+
+The initial browser probe exited 1 because it expected an obsolete timestamp label. The corrected probe used the current status panel's time element and exited 0. The external `verify-monitor-live.cjs`, `monitor-live-browser.json` and `logs/monitor-live-*.png` preserve the probe and results. These observations validate polling behavior rather than continuous WebSocket delivery. See [the proposed paid-access policy](MONITOR_ACCESS.md) for the server-key cost exposure and acceptance criteria before changing existing Free-plan access.
