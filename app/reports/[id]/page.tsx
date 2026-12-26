@@ -8,7 +8,7 @@ import { readSignals } from '@/lib/signalHistory';
 import { reportParams, usd, utc } from '@/lib/signalReport';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: { id: string }; searchParams: { at?: string } };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ at?: string }> };
 
 const load = cache(async (id: string, at?: string) => {
   const args = reportParams(id, at);
@@ -20,7 +20,8 @@ const load = cache(async (id: string, at?: string) => {
 });
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const data = await load(params.id, searchParams.at);
+  const [{ id }, { at }] = await Promise.all([params, searchParams]);
+  const data = await load(id, at);
   if (!data) return { title: 'Signal history unavailable' };
   const { row, asOf } = data;
   const title = row.symbol + ' · ' + row.stage + ' signal · Token Monitor';
@@ -31,7 +32,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  const data = await load(params.id, searchParams.at);
+  const [{ id }, { at }] = await Promise.all([params, searchParams]);
+  const data = await load(id, at);
   return <DashboardShell title="Signal report">
     <main className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
       <a className="text-sm text-terminal-link" href="/reports">← Signal history</a>

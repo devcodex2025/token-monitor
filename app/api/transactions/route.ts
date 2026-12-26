@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { HeliusService } from '@/lib/helius';
 import { TransactionParser } from '@/lib/transactionParser';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
-import { resolveMonitorHeliusKey } from '@/lib/monitorHeliusAccess';
+import { resolveMonitorHeliusAccess } from '@/lib/monitorHeliusAccess';
+import { MonitorHistoryQuotaError, sharedHistoryAdmission } from '@/lib/monitorHistoryQuota';
 import { extractRateLimit } from '@/lib/heliusRateLimit';
 import { validateSolanaAddress } from '@/lib/utils';
 import bs58 from 'bs58';
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     const { tokenAddress, before, latestOnly } = await request.json();
 
-    if (typeof tokenAddress !== 'string' || !validateSolanaAddress(tokenAddress)) {
+    if (typeof tokenAddress !== 'string' || tokenAddress.length > 44 || !validateSolanaAddress(tokenAddress)) {
       return NextResponse.json(
         { error: 'A valid Solana token address is required' },
         { status: 400 }
@@ -21,16 +22,18 @@ export async function POST(request: NextRequest) {
     }
 
     if (before !== undefined && before !== null) {
-      try { if (typeof before !== 'string' || bs58.decode(before).length !== 64) throw new Error('Invalid cursor'); }
+      try { if (typeof before !== 'string' || before.length > 88 || bs58.decode(before).length !== 64) throw new Error('Invalid cursor'); }
       catch { return NextResponse.json({ error: 'Invalid transaction cursor' }, { status: 400 }); }
     }
-    const apiKey = await resolveMonitorHeliusKey(request);
-    if (apiKey instanceof Response) return apiKey;
+    const access = await resolveMonitorHeliusAccess(request);
+    if (access instanceof Response) return access;
+    const { apiKey, accountId } = access;
     if (!apiKey) {
       return NextResponse.json({ error: 'Helius API key not configured', needsApiKey: true }, { status: 503 });
     }
 
     const helius = new HeliusService(apiKey);
+    const admitRequest = accountId === null ? undefined : sharedHistoryAdmission(apiKey, accountId);
     
     const validTransactions = [];
     let currentBefore = before;
@@ -40,17 +43,16 @@ export async function POST(request: NextRequest) {
     let rateLimitInfo: ReturnType<typeof extractRateLimit> = null;
     let fetchedAt: number | null = null;
     let usedCache = false;
-    const MAX_ATTEMPTS = latestOnly === true ? 1 : 10; // Optimized: Reduced from 15 to 10 to improve response time while still scanning 1000 txs
+    const MAX_ATTEMPTS = admitRequest || latestOnly === true ? 1 : 10;
     
     // Loop to fetch until we have enough valid transactions or run out of history
     while (validTransactions.length < 100 && attempts < MAX_ATTEMPTS && hasMore) {
         attempts++;
-        console.log(`Fetching batch ${attempts}, before: ${currentBefore || 'latest'}`);
         
         const heliusResponse = await helius.getTransactionHistoryWithMeta(tokenAddress, { 
             before: currentBefore, 
             limit: 100 
-        });
+        }, admitRequest);
         const heliusTxs = heliusResponse.data;
         fetchedAt = fetchedAt === null ? heliusResponse.fetchedAt : Math.min(fetchedAt, heliusResponse.fetchedAt);
         usedCache ||= heliusResponse.cached;
@@ -71,7 +73,7 @@ export async function POST(request: NextRequest) {
             currentBefore = heliusTxs[heliusTxs.length - 1].signature;
             
             // Parse transactions
-            const { parsedTxs, skipReasons: batchSkipReasons } = TransactionParser.parseMultiple(heliusTxs, tokenAddress);
+            const { parsedTxs } = TransactionParser.parseMultiple(heliusTxs, tokenAddress);
             console.log(`Batch ${attempts}: Parsed ${parsedTxs.length} valid transactions`);
             validTransactions.push(...parsedTxs);
         } else {
@@ -107,6 +109,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      ...(admitRequest ? { paginationMode: 'single-page' } : {}),
       transactions: validTransactions,
       count: validTransactions.length,
       rawCount: rawCount,
@@ -116,6 +119,20 @@ export async function POST(request: NextRequest) {
       source: 'helius', fetchedAt, cached: usedCache,
     });
   } catch (error) {
+    if (error instanceof MonitorHistoryQuotaError) {
+      const { failure } = error;
+      const headers = new Headers({ 'Cache-Control': 'private, no-store' });
+      if ('retryAfterSeconds' in failure) headers.set('Retry-After', String(failure.retryAfterSeconds));
+      const message = {
+        MONITOR_QUOTA_UNAVAILABLE: 'Shared Monitor history is temporarily unavailable',
+        MONITOR_QUOTA_EXCEEDED: 'Shared Monitor history credit limit reached',
+        MONITOR_RATE_LIMITED: 'Shared Monitor history is busy. Please try again shortly.',
+      }[failure.code];
+      return NextResponse.json(
+        { error: message, ...failure },
+        { status: failure.code === 'MONITOR_QUOTA_UNAVAILABLE' ? 503 : 429, headers },
+      );
+    }
     console.error('API error:', safeErrorDetails(error));
     if (axios.isAxiosError(error) && error.response) {
       const rateLimit = extractRateLimit(error.response.headers || {});

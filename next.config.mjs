@@ -4,12 +4,9 @@ const nextConfig = {
   async redirects() {
     return [{ source: '/analytics/stocks', destination: '/stocks', permanent: true }];
   },
-  experimental: {
-    instrumentationHook: true,
-    // Runtime state must never become part of a standalone deployment.
-    outputFileTracingExcludes: {
-      '**': ['**/*.sqlite*', './env/**/*'],
-    },
+  // Runtime state must never become part of a standalone deployment.
+  outputFileTracingExcludes: {
+    '**': ['**/*.sqlite*', './env/**/*'],
   },
   reactStrictMode: true,
   images: {

@@ -16,10 +16,11 @@ import {
 
 export const dynamicParams = false;
 export const generateStaticParams = () => slugs.map((slug) => ({ slug }));
-type Props = { params: { slug: Slug } };
-export function generateMetadata({ params }: Props) {
-  if (!slugs.includes(params.slug)) notFound();
-  return pageMetadata(`/guides/${params.slug}`);
+type Props = { params: Promise<{ slug: Slug }> };
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  if (!slugs.includes(slug)) notFound();
+  return pageMetadata(`/guides/${slug}`);
 }
 
 function RadarChecks() {
@@ -53,7 +54,8 @@ function RadarChecks() {
   );
 }
 
-export default function Guide({ params: { slug } }: Props) {
+export default async function Guide({ params }: Props) {
+  const { slug } = await params;
   if (!slugs.includes(slug)) notFound();
   const guide = guides[slug];
   const path = `/guides/${slug}` as const;

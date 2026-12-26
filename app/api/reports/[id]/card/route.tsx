@@ -4,8 +4,9 @@ import { readSignals } from '@/lib/signalHistory';
 import { label, points, reportParams, usd, utc } from '@/lib/signalReport';
 
 export const dynamic = 'force-dynamic';
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  const args = reportParams(params.id, req.nextUrl.searchParams.get('at') ?? undefined);
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const args = reportParams(id, req.nextUrl.searchParams.get('at') ?? undefined);
   if (!args) return new Response('Invalid request', { status: 400 });
   const rows = await readSignals(args.asOf, 'all', args.id).catch(() => null);
   if (!rows) return new Response('Storage unavailable', { status: 503 });

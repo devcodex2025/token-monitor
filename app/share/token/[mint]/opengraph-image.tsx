@@ -10,9 +10,10 @@ export const contentType = 'image/png';
 export default async function OpenGraphImage({
   params,
 }: {
-  params: { mint: string };
+  params: Promise<{ mint: string }>;
 }) {
-  const result = await getTokenShareData(params.mint);
+  const { mint } = await params;
+  const result = await getTokenShareData(mint);
   const token = result.token;
 
   return new ImageResponse(
@@ -37,7 +38,7 @@ export default async function OpenGraphImage({
           <div style={{ color: '#ffffff', fontSize: 54, fontWeight: 700 }}>
             {token ? `${token.symbol} · ${token.name}` : 'Token Research Snapshot'}
           </div>
-          <div style={{ color: '#8290a4', fontSize: 20 }}>{params.mint}</div>
+          <div style={{ color: '#8290a4', fontSize: 20 }}>{mint}</div>
           {result.error && (
             <div style={{ color: '#f09aa6', fontSize: 24 }}>{result.error}</div>
           )}

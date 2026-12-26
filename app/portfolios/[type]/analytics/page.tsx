@@ -1,12 +1,13 @@
 import DashboardShell from '@/components/DashboardShell';
 import PortfolioAnalyticsModule from '@/components/PortfolioAnalyticsModule';
 
-export default function PortfolioAnalyticsPlaceholder({
+export default async function PortfolioAnalyticsPlaceholder({
   params,
 }: {
-  params: { type: 'stocks' | 'crypto' };
+  params: Promise<{ type: string }>;
 }) {
-  const valid = params.type === 'stocks' || params.type === 'crypto';
+  const { type } = await params;
+  const valid = type === 'stocks' || type === 'crypto';
   if (!valid) {
     return (
       <DashboardShell title="Portfolio Analytics">
@@ -16,7 +17,7 @@ export default function PortfolioAnalyticsPlaceholder({
   }
   return (
     <DashboardShell title="Portfolio Analytics">
-      <PortfolioAnalyticsModule type={params.type} />
+      <PortfolioAnalyticsModule type={type} />
     </DashboardShell>
   );
 }

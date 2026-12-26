@@ -2,8 +2,15 @@ import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest } from 'next/server';
 import { TransactionParser } from '@/lib/transactionParser';
 import { WebSocketTransformer } from '@/lib/websocketTransformer';
+import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import { resolveMonitorHeliusKey } from '@/lib/monitorHeliusAccess';
 import { validateSolanaAddress } from '@/lib/utils';
+
+function terminalStreamError(req: NextRequest, details: { message: string; code?: string; needsApiKey?: boolean }) {
+  return new Response(req.signal.aborted ? null : `data: ${JSON.stringify({ type: 'error', ...details })}\n\n`, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'private, no-store' },
+  });
+}
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
@@ -14,11 +21,21 @@ export async function GET(req: NextRequest) {
 
   const apiKey = await resolveMonitorHeliusKey(req);
   if (apiKey instanceof Response) return apiKey;
+  if (!apiKey) {
+    return terminalStreamError(req, { message: 'Helius API key not configured', needsApiKey: true });
+  }
+  if (process.env.HELIUS_MONITOR_TRANSPORT !== 'enhanced' && !getHeliusApiKeyFromRequest(req)) {
+    return terminalStreamError(req, {
+      code: 'MONITOR_POLLING_ONLY',
+      message: 'The shared Helius key uses transaction history polling.',
+    });
+  }
 
   // Set up Server-Sent Events with Helius WebSocket
   const encoder = new TextEncoder();
+  let cancelStream: (() => void) | undefined;
   const stream = new ReadableStream({
-    async start(controller) {
+    start(controller) {
       let isClosed = false;
       let heliusWs: WebSocket | null = null;
       let heartbeat: NodeJS.Timeout | null = null;
@@ -33,24 +50,28 @@ export async function GET(req: NextRequest) {
         }
       };
 
-      const cleanup = () => {
+      const closeSocket = (socket: WebSocket) => {
+        socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+        if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+          socket.close();
+        }
+      };
+
+      const onAbort = () => cleanup();
+      const cleanup = (cancelled = false) => {
         if (isClosed) return;
         isClosed = true;
+        cancelStream = undefined;
+        req.signal.removeEventListener('abort', onAbort);
         
         if (heartbeat) clearInterval(heartbeat);
         
         if (heliusWs) {
-          if (heliusWs.readyState === WebSocket.OPEN || heliusWs.readyState === WebSocket.CONNECTING) {
-            heliusWs.close();
-          }
+          closeSocket(heliusWs);
           heliusWs = null;
         }
         
-        try {
-          controller.close();
-        } catch (e) {
-          // Ignore if already closed
-        }
+        if (!cancelled) controller.close();
       };
 
       // Reusable handler for processing transactions
@@ -91,18 +112,13 @@ export async function GET(req: NextRequest) {
 
       // Create WebSocket connection for this client
       const connectHeliusWebSocket = () => {
-        if (!apiKey) {
-          sendEvent({ type: 'error', message: 'Helius API key not configured', needsApiKey: true });
-          cleanup();
-          return;
-        }
-
         const wsUrl = `wss://mainnet.helius-rpc.com/?api-key=${apiKey}`;
         
         console.log(`🔌 Connecting to Helius WebSocket for ${tokenAddress.slice(0, 8)}...`);
         
+        let socket: WebSocket;
         try {
-          heliusWs = new WebSocket(wsUrl);
+          socket = new WebSocket(wsUrl);
           console.log('✅ WebSocket object created successfully');
         } catch (e) {
           console.error('Failed to create Helius WebSocket');
@@ -111,12 +127,19 @@ export async function GET(req: NextRequest) {
           return;
         }
 
-        heliusWs.onopen = () => {
+        if (isClosed) {
+          closeSocket(socket);
+          return;
+        }
+        heliusWs = socket;
+
+        socket.onopen = () => {
+          if (isClosed) return;
           console.log(`🔌 WebSocket connected for ${tokenAddress.slice(0, 8)}...`);
           
-          if (heliusWs?.readyState === WebSocket.OPEN) {
+          if (socket.readyState === WebSocket.OPEN) {
             // Subscribe to transactions
-            heliusWs.send(JSON.stringify({
+            socket.send(JSON.stringify({
               jsonrpc: '2.0',
               id: 1,
               method: 'transactionSubscribe',
@@ -135,7 +158,8 @@ export async function GET(req: NextRequest) {
           }
         };
 
-        heliusWs.onmessage = async (event) => {
+        socket.onmessage = async (event) => {
+          if (isClosed) return;
           try {
             const dataStr = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data as ArrayBuffer);
             const response = JSON.parse(dataStr);
@@ -160,11 +184,19 @@ export async function GET(req: NextRequest) {
           }
         };
 
-        heliusWs.onerror = heliusWs.onclose = () => {
+        socket.onerror = socket.onclose = () => {
+          if (isClosed) return;
           sendEvent({ type: 'error', message: 'Helius WebSocket unavailable' });
           cleanup();
         };
       };
+
+      if (req.signal.aborted) {
+        controller.close();
+        return;
+      }
+      cancelStream = () => cleanup(true);
+      req.signal.addEventListener('abort', onAbort);
 
       // Send initial connection confirmation
       sendEvent({ 
@@ -180,11 +212,9 @@ export async function GET(req: NextRequest) {
 
       // Start only after the cleanup timer is registered.
       connectHeliusWebSocket();
-
-      // Clean up on disconnect
-      req.signal.addEventListener('abort', () => {
-        cleanup();
-      });
+    },
+    cancel() {
+      cancelStream?.();
     },
   });
 

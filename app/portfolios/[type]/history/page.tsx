@@ -1,12 +1,13 @@
 import DashboardShell from '@/components/DashboardShell';
 import PortfolioHistoryModule from '@/components/PortfolioHistoryModule';
 
-export default function PortfolioHistoryPlaceholder({
+export default async function PortfolioHistoryPlaceholder({
   params,
 }: {
-  params: { type: 'stocks' | 'crypto' };
+  params: Promise<{ type: string }>;
 }) {
-  const valid = params.type === 'stocks' || params.type === 'crypto';
+  const { type } = await params;
+  const valid = type === 'stocks' || type === 'crypto';
   if (!valid) {
     return (
       <DashboardShell title="Portfolio History">
@@ -16,7 +17,7 @@ export default function PortfolioHistoryPlaceholder({
   }
   return (
     <DashboardShell title="Portfolio History">
-      <PortfolioHistoryModule type={params.type} />
+      <PortfolioHistoryModule type={type} />
     </DashboardShell>
   );
 }

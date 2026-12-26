@@ -15,7 +15,7 @@ const ERROR_HEADERS = {
 
 export async function GET(
   request: NextRequest,
-  context: { params: { mint: string } }
+  context: { params: Promise<{ mint: string }> }
 ) {
   const internalResponse = await getTokenIntelligence(request, context);
   const payload = await internalResponse.json();

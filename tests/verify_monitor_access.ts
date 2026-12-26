@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { encode } from 'next-auth/jwt';
 import type { NextRequest as Request } from 'next/server';
-
-Object.assign(globalThis, { AsyncLocalStorage });
-const { requestAsyncStorage } = await import('next/dist/client/components/request-async-storage.external.js');
-const { RequestAsyncStorageWrapper } = await import('next/dist/server/async-storage/request-async-storage-wrapper.js');
+import { withNextRequestContext } from './nextRequestContext';
 
 const sessionSecret = 'monitor-session-fixture';
 const serverKey = 'server-key-fixture';
@@ -18,6 +14,7 @@ const userId = 'monitor-fixture-user';
 process.env.NEXTAUTH_URL = 'http://localhost';
 process.env.NEXTAUTH_SECRET = sessionSecret;
 process.env.HELIUS_API_KEY = serverKey;
+process.env.MONITOR_SHARED_CREDIT_BUDGET = '1000';
 
 const require = createRequire(import.meta.url);
 const { NextRequest } = require('next/server') as typeof import('next/server');
@@ -55,12 +52,27 @@ test('monitor routes authorize every use of the shared key', async (t) => {
     static OPEN = 1;
     static CONNECTING = 0;
     readyState = FixtureWebSocket.CONNECTING;
+    onopen: (() => void) | null = null;
+    onmessage: ((event: { data: string }) => Promise<void>) | null = null;
+    onerror: (() => void) | null = null;
+    onclose: (() => void) | null = null;
+    sent: string[] = [];
+    closeCount = 0;
     constructor(url: string) {
       upstreamKeys.push(new URL(url).searchParams.get('api-key') ?? '');
+      sockets.push(this);
     }
-    close() {}
+    send(message: string) {
+      this.sent.push(message);
+    }
+    close() {
+      this.closeCount++;
+      this.readyState = 3;
+    }
   }
 
+  const sockets: FixtureWebSocket[] = [];
+  const schedule = t.mock.method(globalThis, 'setInterval');
   const previousWebSocket = globalThis.WebSocket;
   globalThis.WebSocket = FixtureWebSocket as unknown as typeof WebSocket;
   t.after(() => { globalThis.WebSocket = previousWebSocket; });
@@ -68,9 +80,11 @@ test('monitor routes authorize every use of the shared key', async (t) => {
   async function verify({
     status, code, authenticated = false, ownKey = false, expectedKey,
     invalidToken = false, invalidCursor = false, skipStorage = false,
+    enhanced = false, missingKey = false, checkSubscription = false, quotaUnavailable = false,
   }: {
     status: number; code?: string; authenticated?: boolean; ownKey?: boolean;
     expectedKey?: string; invalidToken?: boolean; invalidCursor?: boolean; skipStorage?: boolean;
+    enhanced?: boolean; missingKey?: boolean; checkSubscription?: boolean; quotaUnavailable?: boolean;
   }) {
     const address = invalidToken ? 'invalid' : token;
     const headers = new Headers({ 'content-type': 'application/json' });
@@ -102,15 +116,56 @@ test('monitor routes authorize every use of the shared key', async (t) => {
         try {
           const storageBefore = storageCalls;
           const upstreamBefore = upstreamKeys.length;
-          const response = await RequestAsyncStorageWrapper.wrap(requestAsyncStorage, { req: request }, () => handler(request));
-          assert.equal(response.status, status, endpoint === 0 ? 'history status' : 'stream status');
-          assert.deepEqual(upstreamKeys.slice(upstreamBefore), expectedKey ? [expectedKey] : [], 'upstream key use');
+          const timersBefore = schedule.mock.callCount();
+          const addListener = t.mock.method(request.signal, 'addEventListener');
+          const response = await withNextRequestContext(request, () => handler(request));
+          const isStream = endpoint === 1;
+          const expectedUpstreamKey = isStream && !ownKey && !enhanced ? undefined : expectedKey;
+          assert.deepEqual(upstreamKeys.slice(upstreamBefore), expectedUpstreamKey ? [expectedUpstreamKey] : [], 'upstream key use');
+          assert.equal(response.status, (missingKey || quotaUnavailable) && !isStream ? 503 : status, isStream ? 'stream status' : 'history status');
+          if (!expectedUpstreamKey && isStream) {
+            assert.equal(schedule.mock.callCount(), timersBefore, 'heartbeat registrations');
+            assert.equal(addListener.mock.callCount(), 0, 'abort listener registrations');
+          }
           if (skipStorage) assert.equal(storageCalls, storageBefore);
           if (code) {
             assert.equal(response.headers.get('cache-control'), 'private, no-store');
             const body = await response.json();
             assert.equal(body.code, code);
             if (status === 403) assert.equal(body.upgradePath, '/pricing');
+          }
+          if (missingKey && !isStream) assert.equal((await response.json()).needsApiKey, true);
+          if (quotaUnavailable && !isStream) {
+            assert.equal(response.headers.get('cache-control'), 'private, no-store');
+            assert.equal((await response.json()).code, 'MONITOR_QUOTA_UNAVAILABLE');
+          }
+          if (isStream && status === 200 && !expectedUpstreamKey) {
+            assert.equal(response.headers.get('content-type'), 'text/event-stream');
+            const body = await response.text();
+            assert.match(body, /^data: \{[^\n]+\}\n\n$/);
+            const event = JSON.parse(body.slice(6));
+            assert.equal(event.type, 'error');
+            assert.ok(event.message);
+            if (missingKey) {
+              assert.equal(event.needsApiKey, true);
+            } else {
+              assert.equal(event.code, 'MONITOR_POLLING_ONLY');
+              assert.equal(event.needsApiKey, undefined);
+              assert.ok(!body.includes(serverKey));
+            }
+          }
+          if (isStream && checkSubscription) {
+            const socket = sockets.at(-1)!;
+            socket.readyState = FixtureWebSocket.OPEN;
+            socket.onopen!();
+            assert.equal(JSON.parse(socket.sent[0]).method, 'transactionSubscribe');
+            await socket.onmessage!({ data: JSON.stringify({ id: 1, result: 42 }) });
+            await socket.onmessage!({ data: JSON.stringify({ id: 1, error: { message: 'fixture rejection' } }) });
+            const body = await response.text();
+            assert.match(body, /"type":"connected"/);
+            assert.match(body, /Helius rejected the transaction subscription/);
+            assert.equal(socket.closeCount, 1);
+            assert.equal(socket.onclose, null);
           }
         } catch (error) {
           failures.push(error);
@@ -122,6 +177,13 @@ test('monitor routes authorize every use of the shared key', async (t) => {
     if (failures.length) assert.fail(failures.map(String).join('\n'));
   }
 
+  const previousTransport = process.env.HELIUS_MONITOR_TRANSPORT;
+  delete process.env.HELIUS_MONITOR_TRANSPORT;
+  t.after(() => {
+    if (previousTransport === undefined) delete process.env.HELIUS_MONITOR_TRANSPORT;
+    else process.env.HELIUS_MONITOR_TRANSPORT = previousTransport;
+  });
+
   await t.test('anonymous', () => verify({ status: 401, code: 'MONITOR_SIGN_IN_REQUIRED', skipStorage: true }));
   await t.test('Free', () => verify({ status: 403, code: 'MONITOR_PAID_PLAN_REQUIRED', authenticated: true }));
   await t.test('expired payment', async () => {
@@ -132,9 +194,36 @@ test('monitor routes authorize every use of the shared key', async (t) => {
     order = { plan: 'standard', until: Date.now() + 60_000 };
     await verify({ status: 200, authenticated: true, expectedKey: serverKey });
   });
+  await t.test('shared history with no budget configuration never reaches the provider', async () => {
+    delete process.env.MONITOR_SHARED_CREDIT_BUDGET;
+    try {
+      await verify({ status: 200, authenticated: true, quotaUnavailable: true });
+    } finally {
+      process.env.MONITOR_SHARED_CREDIT_BUDGET = '1000';
+    }
+  });
   await t.test('Premium', async () => {
     order = { plan: 'premium', until: Date.now() + 60_000 };
     await verify({ status: 200, authenticated: true, expectedKey: serverKey });
+  });
+  await t.test('shared enhanced stream requires explicit opt-in', async () => {
+    process.env.HELIUS_MONITOR_TRANSPORT = 'enhanced';
+    try {
+      await verify({ status: 401, code: 'MONITOR_SIGN_IN_REQUIRED', skipStorage: true });
+      await verify({ status: 200, authenticated: true, expectedKey: serverKey, enhanced: true, checkSubscription: true });
+    } finally {
+      delete process.env.HELIUS_MONITOR_TRANSPORT;
+    }
+  });
+  await t.test('authorized users receive the missing-key event even with enhanced mode enabled', async () => {
+    delete process.env.HELIUS_API_KEY;
+    process.env.HELIUS_MONITOR_TRANSPORT = 'enhanced';
+    try {
+      await verify({ status: 200, authenticated: true, missingKey: true });
+    } finally {
+      process.env.HELIUS_API_KEY = serverKey;
+      delete process.env.HELIUS_MONITOR_TRANSPORT;
+    }
   });
   await t.test('downgrade with the same session', async () => {
     order = undefined;
@@ -158,7 +247,7 @@ test('monitor routes authorize every use of the shared key', async (t) => {
     }
   });
   await t.test('personal keys take precedence for guests and Free users', async () => {
-    await verify({ status: 200, ownKey: true, expectedKey: userKey, skipStorage: true });
+    await verify({ status: 200, ownKey: true, expectedKey: userKey, skipStorage: true, checkSubscription: true });
     await verify({ status: 200, authenticated: true, ownKey: true, expectedKey: userKey, skipStorage: true });
   });
   await t.test('request validation occurs before checking access', async () => {
