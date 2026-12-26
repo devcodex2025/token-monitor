@@ -462,6 +462,7 @@
     {
       "id": "UI-001",
       "priority": 3,
+      "build": true,
       "title": "Verify mocked billing HTTP and pricing in both themes and viewport sizes",
       "source": "docs/UI_UX_SPECIFICATION.md sections 2–4, 12–14; pricing acceptance criteria",
       "files": [],
@@ -608,6 +609,141 @@
         "The legacy implementation status explicitly leaves uninterrupted seven-day collection unverified."
       ],
       "blocker": "Requires a continuously running approved preview and an eligible data provider."
+    },
+    {
+      "id": "SMART-001",
+      "priority": 1,
+      "title": "Verify Smart Money source parsing and missing metrics",
+      "source": "FEATURE_MATRIX.md REQ-13; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "inspection_files": [
+        "lib/smartMoney.ts",
+        "tests/verify_smart_money.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reject invalid addresses, verify attribution matches, and preserve unavailable source metrics",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_smart_money.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MONITOR-001",
+      "priority": 1,
+      "title": "Verify token metadata source fallback and wallet pagination",
+      "source": "FEATURE_MATRIX.md REQ-10/12; docs/UI_UX_SPECIFICATION.md sections 5 and 7",
+      "files": [],
+      "inspection_files": [
+        "app/api/token-info/route.ts",
+        "lib/walletAudit.ts",
+        "tests/verify_token_info_providers.ts",
+        "tests/verify_wallet_audit_pagination.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Verify fallback when metadata is missing and bounded wallet audit pagination",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_token_info_providers.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_audit_pagination.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TRACKER-001",
+      "priority": 2,
+      "title": "Verify portfolio tracker availability and quote freshness",
+      "source": "FEATURE_MATRIX.md REQ-14; docs/UI_UX_SPECIFICATION.md section 10",
+      "files": [],
+      "inspection_files": [
+        "app/api/portfolios/tracker/route.ts",
+        "tests/verify_portfolio_tracker.ts",
+        "tests/verify_quote_freshness.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Report unpriced assets and source timestamps accurately under unavailable, stale and partially failed provider responses",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "--test",
+            "tests/verify_portfolio_tracker.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_quote_freshness.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     }
   ]
 }

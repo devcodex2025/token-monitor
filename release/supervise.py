@@ -16,7 +16,8 @@ if python.lower().endswith(".exe"):
     # systemd's user manager supplies a Linux PATH. WSL appends this Windows
     # account's Windows PATH for login shells, but not automatically for units.
     os.environ["WSLENV"] = (os.environ.get("WSLENV", "") +
-                             ":TOKEN_MONITOR_NODE_MODULES:TEST_CHROME_PATH:RELEASE_WINDOWS_PATH").strip(":")
+                             ":TOKEN_MONITOR_NODE_MODULES:TOKEN_MONITOR_BUILD_WORKTREES"
+                             ":TEST_CHROME_PATH:RELEASE_WINDOWS_PATH").strip(":")
     if not os.environ.get("RELEASE_WINDOWS_PATH"):
         raise SystemExit("Set RELEASE_WINDOWS_PATH for the Windows worker")
 

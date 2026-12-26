@@ -200,7 +200,12 @@ class Runner:
 
     def worktree(self, task, item):
         branch = "release/task-" + task["id"].lower()
-        path = self.directory / "worktrees" / task["id"].lower()
+        configured = os.environ.get("TOKEN_MONITOR_BUILD_WORKTREES") if task.get("build") else None
+        path = Path(item.get("worktree") or (Path(configured) if configured else
+                    self.directory / "worktrees") / task["id"].lower()).resolve()
+        if path.is_relative_to(self.root):
+            raise Stop("safety", "A task worktree must be outside the integration checkout")
+        item["worktree"] = str(path)
         if not item.get("base"):
             dependency_commits = [self.state["tasks"][name]["commit"] for name in task["dependencies"]
                                   if self.state["tasks"][name]["commit"]]
@@ -213,7 +218,7 @@ class Runner:
             item["base"] = integration
             self.persist()
         if not path.exists():
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             self.git("worktree", "add", "-b", branch, str(path), item["base"])
         if (self.git("branch", "--show-current", cwd=path) != branch or
                 self.git("rev-parse", "--show-toplevel", cwd=path).replace("\\", "/").casefold()
@@ -225,12 +230,27 @@ class Runner:
         if not task.get("node"):
             return
         destination = path / "node_modules"
-        if destination.exists():
+        if destination.exists() and not task.get("build"):
             return
         source = os.environ.get("TOKEN_MONITOR_NODE_MODULES")
         if not source or not Path(source).is_dir():
             raise Stop("dependency", "Set TOKEN_MONITOR_NODE_MODULES to an installed dependency directory")
         source = Path(source).resolve()
+        if task.get("build"):
+            if destination.exists() and destination.resolve() != destination:
+                raise ValueError("Production build worktrees require physical node_modules")
+            marker = destination / ".token-monitor-dependencies"
+            if marker.exists():
+                return
+            if os.name == "nt":
+                self.record_command(attempt, "copy-dependencies",
+                                    ["robocopy", str(source), str(destination), "/E", "/XJ", "/MT:6",
+                                     "/R:1", "/W:1", "/NFL", "/NDL", "/NP"], path,
+                                    expected=tuple(range(8)), timeout=600)
+            else:
+                shutil.copytree(source, destination, symlinks=True, dirs_exist_ok=True)
+            marker.touch()
+            return
         if os.name == "nt":
             env = self.env | {"TM_LINK": str(destination), "TM_TARGET": str(source)}
             shell = shutil.which("powershell.exe", path=env.get("PATH")) or "powershell.exe"
@@ -384,7 +404,11 @@ class Runner:
         if current:
             item = self.state["tasks"][current]
             item["attempts"][-1].update(ended=utc(), result="INTERRUPTED")
-            item.update(status="READY", reason="Recovered an interrupted attempt")
+            item["failures"] += 1
+            if item["failures"] >= ATTEMPT_LIMIT and not item.get("commit_tree"):
+                item.update(status="BLOCKED", reason="Interrupted attempt exhausted retry budget")
+            else:
+                item.update(status="READY", reason="Recovered an interrupted attempt")
             self.state["current"] = None
             self.persist()
         while True:
@@ -460,7 +484,8 @@ class Runner:
                 for step in attempt["commands"]:
                     suffix = f"; token usage `{json.dumps(step['usage'])}`" if step.get("usage") else ""
                     lines.append(f"  - {attempt['key']} {step['stage']} exit `{step['exit']}`{suffix}. "
-                                 f"[stdout]({Path(step['stdout']).as_uri()}) · [stderr]({Path(step['stderr']).as_uri()})")
+                                 f"[stdout](<{Path(step['stdout']).as_posix()}>) · "
+                                 f"[stderr](<{Path(step['stderr']).as_posix()}>)")
         open_tasks = [task for task in self.tasks.values()
                       if self.state["tasks"][task["id"]]["status"] != "VERIFIED"]
         next_task = min(open_tasks, key=lambda task: (self.state["tasks"][task["id"]]["status"] == "BLOCKED",
@@ -484,7 +509,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, default=ROOT.parent / (ROOT.name + "-state"))
     parser.add_argument("action", choices=["run", "pilot", "status", "pause", "resume", "resume-state",
-                                           "stop-request", "approve-astra"])
+                                           "stop-request", "approve-astra", "requeue"])
     parser.add_argument("task", nargs="?")
     args = parser.parse_args()
     runner = Runner(ROOT, args.state)
@@ -501,7 +526,8 @@ def main():
         print(json.dumps(runner.state, indent=2))
         print(f"Dashboard: {runner.directory / 'report.md'}")
         return
-    with exclusive(runner.directory / "worker.lock"):
+    common = Path(runner.git("rev-parse", "--path-format=absolute", "--git-common-dir"))
+    with exclusive(common / "token-monitor-release.lock"), exclusive(runner.directory / "worker.lock"):
         runner.load()
         if args.action == "approve-astra":
             if args.task not in runner.tasks or runner.tasks[args.task].get("role") != "escalation":
@@ -511,6 +537,14 @@ def main():
             item = runner.state["tasks"][args.task]
             if item["status"] == "BLOCKED" and item["reason"] == "Astra requires explicit approval for this task":
                 item.update(status="READY", reason=None)
+        if args.action == "requeue":
+            if args.task not in runner.tasks or runner.tasks[args.task]["status"] != "READY":
+                parser.error("Specify a task with executable checks and a READY queue definition")
+            item = runner.state["tasks"][args.task]
+            if item["status"] != "BLOCKED":
+                parser.error("Only blocked tasks can be requeued")
+            item["evidence"].append(f"Requeued {utc()} after reviewing blocker: {item['reason']}")
+            item.update(status="READY", reason=None, failures=0)
         if args.action in ("resume", "resume-state"):
             pause = runner.state["pause"]
             if pause and pause["kind"] == "safety":
@@ -521,6 +555,9 @@ def main():
             flag.unlink(missing_ok=True)
         runner.persist()
         if args.action in ("run", "pilot", "resume"):
+            if os.name == "nt":
+                from windows_job import contain_worker
+                contain_worker()
             runner.run(pilot_only=args.action == "pilot")
         else:
             runner.report()

@@ -106,6 +106,9 @@ def classify(stdout, stderr):
     if not reset:
         match = re.search(r"(?:resets? at|try again at)\s+(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d))", message, re.I)
         if match:
-            parsed = dt.datetime.fromisoformat(match[1].replace("Z", "+00:00"))
-            reset = parsed if parsed > now else None
+            try:
+                parsed = dt.datetime.fromisoformat(match[1].replace("Z", "+00:00"))
+                reset = parsed if parsed > now else None
+            except ValueError:
+                pass
     return usage, {"kind": "quota", "until": reset.isoformat() if reset else None}

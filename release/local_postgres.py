@@ -1,5 +1,7 @@
 """Run an existing test against a fresh, loopback-only Docker PostgreSQL."""
 import os
+from hashlib import sha256
+from pathlib import Path
 import platform
 import re
 import subprocess
@@ -12,15 +14,28 @@ def main():
     docker = ["docker"]
     if platform.system() == "Windows":
         docker = ["wsl.exe", "--distribution", "Ubuntu", "--", "docker"]
-    name = "token-monitor-release-" + uuid4().hex
+    identifier = sha256(str(Path.cwd().resolve()).encode()).hexdigest()[:24]
+    name = "token-monitor-release-" + identifier
+    label = "org.token-monitor.disposable-test"
+    stale = subprocess.run(
+        [*docker, "container", "inspect", "--format", '{{ index .Config.Labels "' + label + '" }}', name],
+        capture_output=True, text=True, timeout=20,
+    )
+    if stale.returncode == 0:
+        if stale.stdout.strip() != identifier:
+            raise RuntimeError("Refusing to replace a container outside this test worktree")
+        subprocess.run([*docker, "rm", "--force", name], check=True, timeout=25,
+                       stdout=subprocess.DEVNULL)
     password = uuid4().hex
     launch = [
         *docker, "run", "--detach", "--rm", "--pull", "never", "--name", name,
-        "--label", "org.token-monitor.disposable-test=true",
+        "--label", label + "=" + identifier,
         "--publish", "127.0.0.1::5432", "--env", "POSTGRES_PASSWORD=" + password,
         "postgres:16-alpine",
     ]
-    subprocess.run(launch, check=True, timeout=45, stdout=subprocess.DEVNULL)
+    started = subprocess.run(launch, timeout=45, stdout=subprocess.DEVNULL)
+    if started.returncode:
+        raise RuntimeError(f"Disposable PostgreSQL launch exited {started.returncode}")
     try:
         port = subprocess.check_output(
             [*docker, "port", name, "5432/tcp"], text=True, timeout=20,
