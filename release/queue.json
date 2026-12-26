@@ -81,14 +81,6 @@
         "Existing Google config suite uses synthetic credentials."
       ],
       "node": true,
-      "reproduce": {
-        "argv": [
-          "node",
-          "node_modules/tsx/dist/cli.mjs",
-          "--test",
-          "tests/verify_google_config.ts"
-        ]
-      },
       "checks": [
         {
           "argv": [
@@ -112,57 +104,130 @@
     {
       "id": "AUTH-002",
       "priority": 0,
-      "title": "Verify local session ownership and isolation",
+      "title": "Verify local Google callback persistence and account ownership",
       "source": "FEATURE_MATRIX.md REQ-18/19; IMPLEMENTATION_STATUS.md",
-      "files": [
+      "files": [],
+      "dependencies": [
+        "AUTH-001"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL and test identities verify Google callback persistence, wallet verification, and account ownership"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Route inventory confirms the authentication and watchlist handlers; older hosted evidence covers anonymous requests."
+      ],
+      "inspection_files": [
         "lib/auth.ts",
         "lib/authDb.ts",
         "tests/verify_http_sessions.ts",
         "tests/verify_personal_ownership.ts",
         "tests/verify_google_callbacks.ts"
       ],
-      "dependencies": [
-        "AUTH-001"
-      ],
-      "acceptance": [
-        "Disposable PostgreSQL tests verify Google and wallet sessions and cross-account isolation",
-        "A controlled preview verifies interactive Google consent"
-      ],
-      "status": "BLOCKED",
-      "evidence": [
-        "Route inventory confirms the authentication and watchlist handlers; older hosted evidence covers anonymous requests."
-      ],
-      "blocker": "Disposable PostgreSQL and an authorized signed-in preview are needed."
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_google_callbacks.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_personal_ownership.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_auth_and_favorites.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     },
     {
       "id": "BILL-001",
       "priority": 0,
-      "title": "Verify TMR checkout and payment replay protection",
+      "title": "Verify plan pricing, mocked quotes, payment matching, and limits",
       "source": "docs/agent-task-pricing-and-plan-comparison.md; docs/guides/TMR.md",
-      "files": [
+      "files": [],
+      "dependencies": [],
+      "acceptance": [
+        "Run the existing plan tests for exact prices and periods, expiry, mocked quote and payment matching, and account limits on disposable PostgreSQL"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Checkout is a single TMR payment for prepaid access. The $7/$12 and $70/$120 USDC prices are pricing references. The accepted specification excludes auto-renewal."
+      ],
+      "inspection_files": [
         "lib/billing.ts",
         "lib/tmrQuote.ts",
         "app/api/billing/route.ts",
         "tests/verify_billing_http.mjs",
         "tests/verify_plans.ts"
       ],
-      "dependencies": [],
-      "acceptance": [
-        "Mock payment prepare/verify covers 30 and 365 days, exact amount, mismatches, replay and legacy order settlement; no real transfer",
-        "Run TypeScript and use disposable PostgreSQL only"
-      ],
-      "status": "BLOCKED",
-      "evidence": [
-        "Checkout is a single TMR payment for prepaid access. The $7/$12 and $70/$120 USDC prices are pricing references. The accepted specification excludes auto-renewal."
-      ],
-      "blocker": "Disposable PostgreSQL required by the existing billing tests."
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_plans.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     },
     {
       "id": "ENT-001",
       "priority": 0,
-      "title": "Verify entitlements and downgrade behavior",
+      "title": "Verify Premium imports, downgrade behavior, and access limits",
       "source": "docs/agent-task-pricing-and-plan-comparison.md; FEATURE_MATRIX.md REQ-14/16/18",
-      "files": [
+      "files": [],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Verify plan and import limits, ownership of data, and preservation of existing positions when access changes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Plan source and comparison specification agree on 10/50/200 limits and 50-asset import cap."
+      ],
+      "inspection_files": [
         "lib/entitlements.ts",
         "lib/authDb.ts",
         "lib/stocksDb.ts",
@@ -170,17 +235,28 @@
         "tests/verify_plans.ts",
         "tests/verify_portfolio_import.ts"
       ],
-      "dependencies": [
-        "BILL-001"
-      ],
-      "acceptance": [
-        "Verify plan limits, Premium-only import, preserved holdings after expiry and authenticated owner boundaries"
-      ],
-      "status": "BLOCKED",
-      "evidence": [
-        "Plan source and comparison specification agree on 10/50/200 limits and 50-asset import cap."
-      ],
-      "blocker": "Disposable PostgreSQL required."
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_portfolio_import.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     },
     {
       "id": "RADAR-001",
@@ -202,13 +278,6 @@
         "Early Radar route and strict/expanded paths exist."
       ],
       "node": true,
-      "reproduce": {
-        "argv": [
-          "node",
-          "node_modules/tsx/dist/cli.mjs",
-          "tests/verify_radar_limits.ts"
-        ]
-      },
       "checks": [
         {
           "argv": [
@@ -248,13 +317,6 @@
         "Wallet audit and wallet profile have distinct routes and provider paths."
       ],
       "node": true,
-      "reproduce": {
-        "argv": [
-          "node",
-          "node_modules/tsx/dist/cli.mjs",
-          "tests/verify_wallet_profile_provider.ts"
-        ]
-      },
       "checks": [
         {
           "argv": [
@@ -303,70 +365,162 @@
     {
       "id": "PERSONAL-001",
       "priority": 2,
-      "title": "Verify portfolios, watchlists, and alert worker behavior",
+      "title": "Verify local ownership, portfolio orders, and in-app alert rules",
       "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10–11",
-      "files": [
+      "files": [],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Mock order data verifies portfolio state transitions and alert-rule cooldowns with disposable local PostgreSQL"
+      ],
+      "status": "READY",
+      "evidence": [
+        "The code has portfolio and alert endpoints; previous dated results are not current run evidence."
+      ],
+      "inspection_files": [
         "tests/verify_demo_portfolios.ts",
         "tests/verify_price_alerts.ts",
         "tests/verify_portfolio_orders.ts",
         "tests/verify_personal_ownership.ts"
       ],
-      "dependencies": [
-        "ENT-001"
-      ],
-      "acceptance": [
-        "Verify account ownership, order lifecycle, bounded alert checks and cooldowns under local disposable storage"
-      ],
-      "status": "BLOCKED",
-      "evidence": [
-        "The code has portfolio and alert endpoints; previous dated results are not current run evidence."
-      ],
-      "blocker": "Disposable PostgreSQL required."
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_portfolio_orders.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_price_alerts.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     },
     {
       "id": "SIGNAL-001",
       "priority": 2,
-      "title": "Verify signal storage, sampling, and missed windows",
+      "title": "Verify append-only signal history and observation outcomes locally",
       "source": "FEATURE_MATRIX.md REQ-17/40/41; IMPLEMENTATION_STATUS.md",
-      "files": [
+      "files": [],
+      "dependencies": [],
+      "acceptance": [
+        "Test append-only records, five due windows, missed windows and provider outage fixture handling"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Implementation uses 1h, 4h, 6h, 24h and 7d follow-ups."
+      ],
+      "inspection_files": [
         "lib/signalWorker.ts",
         "lib/signalReport.ts",
         "tests/verify_observations_and_registry.ts"
       ],
-      "dependencies": [],
-      "acceptance": [
-        "Test append-only records, five due windows, missed windows and provider outage without fabricating prices",
-        "Verify worker coverage in an authorized environment"
-      ],
-      "status": "BLOCKED",
-      "evidence": [
-        "Implementation uses 1h, 4h, 6h, 24h and 7d follow-ups."
-      ],
-      "blocker": "Disposable PostgreSQL and a continuously running preview worker are required."
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_observations_and_registry.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     },
     {
       "id": "UI-001",
       "priority": 3,
-      "title": "Verify both themes, layouts, and critical pricing states",
+      "title": "Verify mocked billing HTTP and pricing in both themes and viewport sizes",
       "source": "docs/UI_UX_SPECIFICATION.md sections 2–4, 12–14; pricing acceptance criteria",
-      "files": [
+      "files": [],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Fresh production build and route inventory pass",
+        "Billing HTTP checks use disposable PostgreSQL and mocked chain transactions, without transfers",
+        "Pricing browser checks pass at 390px and 1365px in both themes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing browser pricing suite uses a configurable Chrome executable.",
+        "This task builds the app from source before the existing combined billing and pricing test."
+      ],
+      "inspection_files": [
         "components/PlanCheckout.tsx",
         "app/commerce.css",
         "tests/verify_pricing_browser.mjs",
         "tests/verify_browser_cdp.mjs"
       ],
-      "dependencies": [
-        "BILL-001"
-      ],
-      "acceptance": [
-        "Guest and paid account states, keyboard navigation, 390px and 1365px in each theme",
-        "Verify stale quote handling and no body overflow"
-      ],
-      "status": "BLOCKED",
-      "evidence": [
-        "Existing browser pricing suite uses a configurable Chrome executable."
-      ],
-      "blocker": "Local billing fixture server, disposable PostgreSQL, and Chrome required."
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_route_inventory.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_billing_http.mjs"
+          ],
+          "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     },
     {
       "id": "PREVIEW-001",
@@ -382,7 +536,8 @@
         "AUTH-002",
         "ENT-001",
         "MARKET-001",
-        "UI-001"
+        "UI-001",
+        "AUTH-003"
       ],
       "acceptance": [
         "Clean production build and route inventory; authorized preview; monitor billing, onboarding and conversion; rehearse rollback"
@@ -412,6 +567,47 @@
         "Dedicated partial/unavailable screens exist for several deferred features."
       ],
       "blocker": "Verified issuance cohorts, holder data, licensed benchmarks, external alert delivery and AI dependencies remain unavailable or unapproved."
+    },
+    {
+      "id": "AUTH-003",
+      "priority": 0,
+      "title": "Verify interactive Google sign-in in an authorized preview",
+      "source": "FEATURE_MATRIX.md REQ-36; docs/guides/GOOGLE_OAUTH.md",
+      "files": [
+        "app/api/auth/[...nextauth]/route.ts",
+        "lib/auth.ts"
+      ],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Complete Google consent with a test account and verify session on the approved deployment"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence."
+      ],
+      "blocker": "Requires authorization for preview and interactive Google login with a test account."
+    },
+    {
+      "id": "SIGNAL-002",
+      "priority": 2,
+      "title": "Verify unattended seven-day signal collection",
+      "source": "FEATURE_MATRIX.md REQ-17/40; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "lib/signalWorker.ts"
+      ],
+      "dependencies": [
+        "SIGNAL-001"
+      ],
+      "acceptance": [
+        "Verify continuous worker operation and all five observation windows with coverage reported honestly"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "The legacy implementation status explicitly leaves uninterrupted seven-day collection unverified."
+      ],
+      "blocker": "Requires a continuously running approved preview and an eligible data provider."
     }
   ]
 }

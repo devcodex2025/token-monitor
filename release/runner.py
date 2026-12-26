@@ -66,6 +66,8 @@ def clean_env():
         "XDG_RUNTIME_DIR", "CODEX_HOME", "SSL_CERT_FILE", "SSL_CERT_DIR",
     )
     env = {key: os.environ[key] for key in keep if key in os.environ}
+    if os.name == "nt" and os.environ.get("RELEASE_WINDOWS_PATH"):
+        env["PATH"] = os.environ["RELEASE_WINDOWS_PATH"] + os.pathsep + env.get("PATH", "")
     env.update(GIT_TERMINAL_PROMPT="0", GIT_LITERAL_PATHSPECS="1", NEXT_TELEMETRY_DISABLED="1")
     return env
 
@@ -115,19 +117,26 @@ class Runner:
                     "attempts": [], "failures": 0, "evidence": task["evidence"],
                     "commit": None, "commit_tree": None,
                 }
+            elif not self.state["tasks"][name]["attempts"]:
+                self.state["tasks"][name].update(status=task["status"], reason=task.get("blocker"),
+                                                 evidence=task["evidence"])
 
     def persist(self):
         save(self.path, self.state)
 
     def git(self, *args, cwd=None, check=True):
+        git = shutil.which("git", path=self.env.get("PATH")) or "git"
         result = subprocess.run(
-            ["git", "-c", "core.hooksPath=" + str(self.directory / "disabled-hooks"), *args],
+            [git, "-c", "core.hooksPath=" + str(self.directory / "disabled-hooks"), *args],
             cwd=cwd or self.root, env=self.env, capture_output=True, text=True,
             encoding="utf-8", errors="replace", check=check, timeout=60,
         )
         return result.stdout.strip("\n")
 
-    def record_command(self, attempt, stage, argv, cwd, *, stdin=None, expected=(0,), timeout=600):
+    def record_command(self, attempt, stage, argv, cwd, *, stdin=None, expected=(0,), timeout=600, env=None):
+        env = env or self.env
+        argv = list(argv)
+        argv[0] = shutil.which(argv[0], path=env.get("PATH")) or argv[0]
         prefix = self.directory / "logs" / (attempt["key"] + "-" + stage)
         prefix.parent.mkdir(exist_ok=True)
         out, err = prefix.with_suffix(".out"), prefix.with_suffix(".err")
@@ -138,7 +147,7 @@ class Runner:
         try:
             with out.open("w", encoding="utf-8") as stdout, err.open("w", encoding="utf-8") as stderr:
                 proc = subprocess.run(
-                    argv, cwd=cwd, env=self.env, stdout=stdout, stderr=stderr,
+                    argv, cwd=cwd, env=env, stdout=stdout, stderr=stderr,
                     input=stdin if stdin is not None else "", text=True, encoding="utf-8",
                     errors="replace", timeout=timeout, check=False,
                 )
@@ -164,7 +173,7 @@ class Runner:
         return output + errors
 
     def codex(self, task, attempt, role):
-        program = shutil.which("codex")
+        program = shutil.which("codex", path=self.env.get("PATH"))
         if not program:
             raise Stop("dependency", "Codex CLI is unavailable on PATH")
         if self.available is None:
@@ -224,7 +233,8 @@ class Runner:
         source = Path(source).resolve()
         if os.name == "nt":
             env = self.env | {"TM_LINK": str(destination), "TM_TARGET": str(source)}
-            subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+            shell = shutil.which("powershell.exe", path=env.get("PATH")) or "powershell.exe"
+            subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command",
                             "New-Item -ItemType Junction -Path $env:TM_LINK -Target $env:TM_TARGET "
                             "-ErrorAction Stop | Out-Null"], env=env, check=True, timeout=30)
         else:
@@ -232,7 +242,14 @@ class Runner:
 
     def command(self, spec, stage, path, attempt):
         argv = [sys.executable if arg == "$python" else arg for arg in spec["argv"]]
-        result = self.record_command(attempt, stage, argv, path, expected=(spec.get("exit", 0),))
+        env = self.env.copy()
+        if spec.get("chrome"):
+            chrome = os.environ.get("TEST_CHROME_PATH")
+            if not chrome or not Path(chrome).is_file():
+                raise ValueError("Set TEST_CHROME_PATH to a local Chrome executable")
+            env["TEST_CHROME_PATH"] = chrome
+        result = self.record_command(attempt, stage, argv, path, expected=(spec.get("exit", 0),),
+                                     timeout=spec.get("timeout", 600), env=env)
         if spec.get("contains") and spec["contains"] not in result:
             raise RuntimeError(f"{stage} did not produce its expected message")
 
@@ -240,6 +257,8 @@ class Runner:
         raw = self.git("status", "--porcelain=v1", "-z", "--untracked-files=all",
                        "--no-renames", cwd=path)
         paths = sorted(record[3:] for record in raw.split("\0") if record)
+        if not paths:
+            raise RuntimeError(f"{task['id']} produced no scoped changes")
         if set(paths) != set(task["files"]):
             raise Stop("safety", f"{task['id']} changed unexpected files or omitted expected files: {paths}")
         for name in paths:
@@ -270,7 +289,8 @@ class Runner:
         if not item.get("reproduced"):
             if self.git("status", "--porcelain", cwd=path):
                 raise Stop("safety", f"Dirty worktree before reproduction for {task['id']}")
-            self.command(task["reproduce"], "reproduce", path, attempt)
+            if task.get("reproduce"):
+                self.command(task["reproduce"], "reproduce", path, attempt)
             item["reproduced"] = True
             self.persist()
         role = task.get("role")
@@ -368,6 +388,14 @@ class Runner:
             self.state["current"] = None
             self.persist()
         while True:
+            stop = self.directory / "stop"
+            if stop.exists():
+                stop.unlink()
+                print("Stopped locally", flush=True)
+                break
+            if (self.directory / "pause").exists():
+                print("Paused locally", flush=True)
+                break
             pause = self.state["pause"]
             if pause:
                 if not pause.get("until"):
@@ -380,9 +408,6 @@ class Runner:
                     continue
                 self.state["pause"] = None
                 self.persist()
-            if (self.directory / "pause").exists():
-                print("Paused locally", flush=True)
-                break
             pilot = self.tasks[self.queue["pilot"]]
             pilot_status = self.state["tasks"][pilot["id"]]["status"]
             if pilot_status != "VERIFIED":
@@ -438,7 +463,8 @@ class Runner:
                                  f"[stdout]({Path(step['stdout']).as_uri()}) · [stderr]({Path(step['stderr']).as_uri()})")
         open_tasks = [task for task in self.tasks.values()
                       if self.state["tasks"][task["id"]]["status"] != "VERIFIED"]
-        next_task = min(open_tasks, key=lambda task: (task["priority"], task["id"]), default=None)
+        next_task = min(open_tasks, key=lambda task: (self.state["tasks"][task["id"]]["status"] == "BLOCKED",
+                                                     task["priority"], task["id"]), default=None)
         lines += ["", "## Release decision", "",
                   ("**HOLD.** Release checklist has unresolved gates." if open_tasks else
                    "**Checklist verified.** Release still requires deployment authorization."), ""]
@@ -457,11 +483,15 @@ class Runner:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, default=ROOT.parent / (ROOT.name + "-state"))
-    parser.add_argument("action", choices=["run", "pilot", "status", "pause", "resume", "approve-astra"])
+    parser.add_argument("action", choices=["run", "pilot", "status", "pause", "resume", "resume-state",
+                                           "stop-request", "approve-astra"])
     parser.add_argument("task", nargs="?")
     args = parser.parse_args()
     runner = Runner(ROOT, args.state)
     flag = runner.directory / "pause"
+    if args.action == "stop-request":
+        (runner.directory / "stop").touch()
+        return
     if args.action == "pause":
         flag.touch()
         print("Pause requested; the current task may finish")
@@ -481,7 +511,7 @@ def main():
             item = runner.state["tasks"][args.task]
             if item["status"] == "BLOCKED" and item["reason"] == "Astra requires explicit approval for this task":
                 item.update(status="READY", reason=None)
-        if args.action == "resume":
+        if args.action in ("resume", "resume-state"):
             pause = runner.state["pause"]
             if pause and pause["kind"] == "safety":
                 raise SystemExit("Resolve the safety issue and review state before resuming")
