@@ -260,12 +260,13 @@ function validateRows<T>(parse: () => T): T {
   }
 }
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const errorResponse = (error: string, status: number) => NextResponse.json({ error }, { status });
   try {
     const user = await getAuthenticatedUser();
     if (!user) return errorResponse('Sign in to import a demo portfolio.', 401);
-    const portfolio = await getPortfolioById(params.id, user.id);
+    const { id: portfolioId } = await params;
+    const portfolio = await getPortfolioById(portfolioId, user.id);
     if (!portfolio) return errorResponse('Portfolio not found.', 404);
     if ((await membership(user.id)).plan !== 'premium') return errorResponse('Premium is required for JSON import.', 403);
 

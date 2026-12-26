@@ -9,9 +9,10 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({
   params,
 }: {
-  params: { mint: string };
+  params: Promise<{ mint: string }>;
 }): Promise<Metadata> {
-  const result = await getTokenShareData(params.mint);
+  const { mint } = await params;
+  const result = await getTokenShareData(mint);
   const title = result.token
     ? `${result.token.symbol} (${result.token.name}) · Token Monitor`
     : 'Solana Token Research · Token Monitor';
@@ -27,13 +28,13 @@ export async function generateMetadata({
       title,
       description,
       type: 'article',
-      images: [`/share/token/${encodeURIComponent(params.mint)}/opengraph-image`],
+      images: [`/share/token/${encodeURIComponent(mint)}/opengraph-image`],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [`/share/token/${encodeURIComponent(params.mint)}/opengraph-image`],
+      images: [`/share/token/${encodeURIComponent(mint)}/opengraph-image`],
     },
   };
 }
@@ -41,9 +42,10 @@ export async function generateMetadata({
 export default async function ShareTokenPage({
   params,
 }: {
-  params: { mint: string };
+  params: Promise<{ mint: string }>;
 }) {
-  const result = await getTokenShareData(params.mint);
+  const { mint } = await params;
+  const result = await getTokenShareData(mint);
   const token = result.token;
 
   return (
@@ -55,7 +57,7 @@ export default async function ShareTokenPage({
         <h1 className="mt-2 text-2xl font-bold text-white">
           {token && <AssetLogo src={token.imageUrl} symbol={token.symbol} size={24}/>} {token ? `${token.symbol} · ${token.name}` : 'Solana Token Research'}
         </h1>
-        <p className="mt-2 break-all font-mono text-xs text-[#8e9db1]">{params.mint}</p>
+        <p className="mt-2 break-all font-mono text-xs text-[#8e9db1]">{mint}</p>
 
         {result.error && (
           <div role="alert" className="mt-5 rounded border border-[#703b45] bg-[#2a161d] p-3 text-sm text-[#f09aa6]">
@@ -87,13 +89,13 @@ export default async function ShareTokenPage({
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-terminal-border pt-4 text-xs">
           <div className="flex flex-wrap gap-4">
-            <Link href={`/tokens/${encodeURIComponent(params.mint)}`} className="text-terminal-link hover:underline">
+            <Link href={`/tokens/${encodeURIComponent(mint)}`} className="text-terminal-link hover:underline">
               Open full token intelligence →
             </Link>
-            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=csv`} className="text-terminal-link hover:underline">
+            <a href={`/api/v1/tokens/${encodeURIComponent(mint)}/export?format=csv`} className="text-terminal-link hover:underline">
               Download CSV
             </a>
-            <a href={`/api/v1/tokens/${encodeURIComponent(params.mint)}/export?format=json`} className="text-terminal-link hover:underline">
+            <a href={`/api/v1/tokens/${encodeURIComponent(mint)}/export?format=json`} className="text-terminal-link hover:underline">
               Download JSON
             </a>
           </div>

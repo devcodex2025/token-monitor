@@ -24,7 +24,7 @@ const action = 'inline-flex items-center gap-2 rounded-lg bg-terminal-tint px-3 
 
 export default async function AccountPage() {
   const user = await getAuthenticatedUser();
-  if (user) await mergePersonalGuest(cookies().get('tm_personal_owner')?.value, user.id);
+  if (user) await mergePersonalGuest((await cookies()).get('tm_personal_owner')?.value, user.id);
   const data = user ? await Promise.all([
     listUserPortfolios(user.id), membership(user.id), listFavorites(user.id),
     listStockWatchlistItems(`user:${user.id}`), listStockAlerts(`user:${user.id}`),

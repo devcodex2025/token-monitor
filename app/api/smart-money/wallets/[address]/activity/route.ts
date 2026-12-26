@@ -203,8 +203,9 @@ function parsePeriod(value: string | null): SmartMoneyPeriod | null {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { address: string } }
+  { params }: { params: Promise<{ address: string }> }
 ) {
+  const { address } = await params;
   const period = parsePeriod(request.nextUrl.searchParams.get('period'));
   if (!period) {
     return NextResponse.json({ error: 'Period must be 24h, 7d, 30d, or 90d' }, { status: 400 });
@@ -220,7 +221,7 @@ export async function GET(
 
   try {
     const verified = await getSmartMoneyDirectory(privateKey);
-    if (!verified.wallets.some((wallet) => wallet.address === params.address)) {
+    if (!verified.wallets.some((wallet) => wallet.address === address)) {
       return NextResponse.json({ error: 'Wallet is not currently verified' }, { status: 404 });
     }
 
@@ -240,8 +241,8 @@ export async function GET(
 
     while (pagesFetched < maxPages && hasMore && !reachedCutoff) {
       const { transactions, fetchedAt } = !privateKey && maxPages === 1
-        ? await fetchRecentTransactions(params.address, before)
-        : await fetchTransactions(params.address, apiKey, before, maxPages === 1);
+        ? await fetchRecentTransactions(address, before)
+        : await fetchTransactions(address, apiKey, before, maxPages === 1);
       if (!lastUpdated) lastUpdated = fetchedAt;
       pagesFetched += 1;
       rawTransactions += transactions.length;
@@ -255,8 +256,8 @@ export async function GET(
           reachedCutoff = true;
           continue;
         }
-        if (tx.timestamp >= cutoff && isWalletSwap(tx, params.address)) {
-          activities.push(toWalletActivity(tx, params.address));
+        if (tx.timestamp >= cutoff && isWalletSwap(tx, address)) {
+          activities.push(toWalletActivity(tx, address));
         }
       }
 
@@ -267,7 +268,7 @@ export async function GET(
 
     activities.sort((a, b) => b.timestamp - a.timestamp);
     return NextResponse.json({
-      walletAddress: params.address,
+      walletAddress: address,
       period,
       activities,
       rawTransactions,

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
@@ -9,10 +8,7 @@ import bs58 from 'bs58';
 import { encode } from 'next-auth/jwt';
 import type { AxiosStatic } from 'axios';
 import { localDatabase } from './localDatabase';
-
-Object.assign(globalThis, { AsyncLocalStorage });
-const { requestAsyncStorage } = await import('next/dist/client/components/request-async-storage.external.js');
-const { RequestAsyncStorageWrapper } = await import('next/dist/server/async-storage/request-async-storage-wrapper.js');
+import { withNextRequestContext } from './nextRequestContext';
 const require = createRequire(import.meta.url);
 const { NextRequest } = require('next/server') as typeof import('next/server');
 const axios: AxiosStatic = require('axios');
@@ -105,7 +101,7 @@ test('transaction history enforces shared credits, paging, and cross-connection 
       method: 'POST', headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({ tokenAddress, before }),
     });
-    return RequestAsyncStorageWrapper.wrap(requestAsyncStorage, { req }, () => POST(req));
+    return withNextRequestContext(req, () => POST(req));
   }
 
   async function expectRejection(response: Response, status: number, code: string, scope?: string) {

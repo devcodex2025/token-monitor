@@ -3,8 +3,9 @@ import { canonicalMintAddress } from '@/lib/portfolioQuotes';
 import { summarizeTokenObservations } from '@/lib/observationDb';
 
 export const dynamic = 'force-dynamic';
-export async function GET(request: NextRequest, { params }: { params: { mint: string } }) {
-  if (!canonicalMintAddress(params.mint)) return NextResponse.json({ error: 'Invalid Solana mint' }, { status: 400 });
+export async function GET(request: NextRequest, { params }: { params: Promise<{ mint: string }> }) {
+  const { mint } = await params;
+  if (!canonicalMintAddress(mint)) return NextResponse.json({ error: 'Invalid Solana mint' }, { status: 400 });
   const now = Date.now();
   const query = request.nextUrl.searchParams;
   const parse = (key: string, fallback: number) => query.has(key) ? Number(query.get(key)) : fallback;
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: { mint: st
     return NextResponse.json({ error: 'Invalid interval or maximum gap (milliseconds)' }, { status: 400 });
   }
   try {
-    const { coverage, summary } = await summarizeTokenObservations(params.mint, from, to, maxGapMs);
+    const { coverage, summary } = await summarizeTokenObservations(mint, from, to, maxGapMs);
     return NextResponse.json({ apiVersion: '1', coverage, summary, generatedAt: now }, { headers: { 'Cache-Control': 'no-store', 'X-API-Version': '1' } });
   } catch {
     return NextResponse.json({ error: 'Observation storage is unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'X-API-Version': '1' } });

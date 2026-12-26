@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { encode } from 'next-auth/jwt';
 import type { NextRequest as Request } from 'next/server';
-
-Object.assign(globalThis, { AsyncLocalStorage });
-const { requestAsyncStorage } = await import('next/dist/client/components/request-async-storage.external.js');
-const { RequestAsyncStorageWrapper } = await import('next/dist/server/async-storage/request-async-storage-wrapper.js');
+import { withNextRequestContext } from './nextRequestContext';
 
 const sessionSecret = 'monitor-session-fixture';
 const serverKey = 'server-key-fixture';
@@ -122,7 +118,7 @@ test('monitor routes authorize every use of the shared key', async (t) => {
           const upstreamBefore = upstreamKeys.length;
           const timersBefore = schedule.mock.callCount();
           const addListener = t.mock.method(request.signal, 'addEventListener');
-          const response = await RequestAsyncStorageWrapper.wrap(requestAsyncStorage, { req: request }, () => handler(request));
+          const response = await withNextRequestContext(request, () => handler(request));
           const isStream = endpoint === 1;
           const expectedUpstreamKey = isStream && !ownKey && !enhanced ? undefined : expectedKey;
           assert.deepEqual(upstreamKeys.slice(upstreamBefore), expectedUpstreamKey ? [expectedUpstreamKey] : [], 'upstream key use');
