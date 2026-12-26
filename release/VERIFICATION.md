@@ -10,9 +10,9 @@ Recorded on 2026-12-26 UTC for `release/production-ready`. The application build
 | P1 | 5 | 1 |
 | P2 | 3 | 1 |
 | P3 | 1 | 0 |
-| P4 | 1 | 1 |
+| P4 | 2 | 1 |
 | P5 | 0 | 1 |
-| Total | 16 | 4 |
+| Total | 17 | 4 |
 
 The pilot is tracked separately. **Release decision: HOLD.**
 
@@ -37,6 +37,7 @@ The pilot is tracked separately. **Release decision: HOLD.**
 | `TRACKER-001` | Local provider fixtures | Partial and unavailable quotes, unpriced holdings and quote freshness passed. `verify_portfolio_tracker.ts`, `verify_quote_freshness.ts` |
 | `UI-001` | Clean local build, disposable PostgreSQL and Chrome | Build, TypeScript, 109 routes and standalone packaging passed. Mocked billing HTTP checks covered stale prices, legacy settlement, replay, expiry and access. All 16 pricing scenarios passed across two widths, two themes and four account states. `verify_route_inventory.mjs`, `verify_standalone.mjs`, `verify_billing_http.mjs` |
 | `PREVIEW-002` | Protected preview | Deployment reached `READY`, anonymous platform requests redirected to Vercel authentication, and authorized requests confirmed the reports API was readable and checkout was disabled. The Google callback used the preview origin. |
+| `OPS-001` | Read-only production HTTP | The existing `verify_deployed_app.mjs` passed Google callback origin, wallet provider, PostgreSQL coverage query, anonymous portfolio/watchlist denial and six page responses. TypeScript and clean-worktree checks passed. All three recorded commands exited 0. |
 
 The offline runner tests passed on Windows and Ubuntu WSL. The systemd user manager restarted a simulated failed worker and recovered its checkpoint. The suite also verified the process lock, quota pauses with and without a reset time, and Windows child-process cleanup.
 
@@ -48,7 +49,13 @@ The live billing endpoint returned HTTP 200 with checkout enabled and the expect
 |---|---|
 | `MARKET-001` | Live Helius and CoinGecko coverage for the monitor and Smart Money using approved provider access. |
 | `SIGNAL-002` | Continuous seven-day collection with an approved provider and a continuously running worker. |
-| `PREVIEW-001` | Conversion evidence, production monitoring validation and rollback rehearsal. |
+| `PREVIEW-001` | Conversion evidence, monitoring alert delivery and rollback rehearsal. Preview runtime-log retrieval works, but the observed production window had no logged errors and does not establish alert delivery. |
 | `DEPENDENCIES-001` | Validated issuance cohorts, holder data, licensed benchmarks, external delivery and AI dependencies. |
 
 The [queue](queue.json) defines the acceptance criteria. The external release state directory contains `report.md`, `state.json`, `auth-003-verification.json`, `preview-auth.json` and command logs with exit codes. The preview account and portfolio checks used the isolated test database. The previous preview OAuth secret was disabled in Google after replacement.
+
+## Operational observations
+
+On 2026-12-26 at approximately 06:15 UTC, the protected preview stream returned a `needsApiKey` error event and closed when Helius was unconfigured. HTTP 200 is the SSE transport status and does not mean live data was available. The Smart Money directory returned 20 entries marked `public-label-identity-unverified`; this verifies directory availability, not identity or investment results. The Vercel preview runtime logs recorded two informational lines for that directory request, including Node's DEP0169 dependency warning. The production error query for the preceding hour returned no clusters. These bounded observations do not close `MARKET-001` or the monitoring gate.
+
+See [operational evidence](OPERATIONS.md) for the commands, limits and remaining rollback procedure. No cloud model call, real payment, deployment or production configuration change was made for `OPS-001`.

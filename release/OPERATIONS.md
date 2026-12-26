@@ -1,0 +1,38 @@
+# Operational verification and remaining release gates
+
+## Verified read-only smoke
+
+`OPS-001` ran in its own worktree on 2026-12-26. The runner persisted actual exit codes and logs outside the repository.
+
+| Command | Exit | Result |
+|---|---:|---|
+| `node tests/verify_deployed_app.mjs` | 0 | Production Google callback and wallet provider, PostgreSQL coverage query, anonymous portfolio/watchlist denial and six HTML pages passed. |
+| `node node_modules/typescript/bin/tsc --noEmit --incremental false` | 0 | Type checking passed. |
+| `git diff --check HEAD` | 0 | No whitespace errors or worktree mutations. |
+
+Logs are `OPS-001-01-check-1`, `OPS-001-01-check-2` and `OPS-001-01-diff-check` under the external state directory's `logs` folder. Model usage for this task is zero.
+
+## Bounded hosted observations
+
+Authenticated Vercel connector GET requests checked the existing production billing endpoint and two protected preview endpoints. No account cookies, tokens or private user data are included here.
+
+| Surface | Observed response | Interpretation |
+|---|---|---|
+| Production `/api/billing` | HTTP 200, checkout enabled, monthly reference prices 7/12 and annual 70/120 | Public configuration agrees with the pricing specification. Settlement remains fixture-tested. |
+| Preview `/api/stream?token=So11111111111111111111111111111111111111112` | HTTP 200 SSE, connecting event followed by `needsApiKey: true` and `Helius API key not configured` | Actual provider-unavailable outcome, with no fabricated transaction data. |
+| Preview `/api/smart-money/wallets` | HTTP 200, 20 of 20 candidates, `public-label-identity-unverified`, Solana mainnet RPC source | Directory source checks are available. Identity verification, metrics and trading outcomes are separate. |
+| Preview runtime logs | Two info records for `/api/smart-money/wallets` at 06:15:23 UTC, deployment `dpl_CWL1yTJeLinnYZENYbPNzKwuLb5S` | Retrieval works. Node DEP0169 warns about a dependency's `url.parse()` usage. |
+| Production runtime errors | No clusters in the queried preceding hour | A limited observation, without proof of alert delivery or future reliability. |
+
+## Rollback procedure awaiting rehearsal
+
+Production changes still require separate authorization. The recorded production baseline is deployment `dpl_34anh24zYqNfFgseV9zgP6JPeHuM`, source `6b422f01a7ee2a9ab795e2094c79a03e42fe9a6c`. Re-read the active production deployment immediately before any future rollout and save that baseline again.
+
+1. Record the exact team, project, production deployment, source commit, configuration variable names and applied migration versions. Keep secret values in the existing secret manager.
+2. Before release, establish that the previous build supports the resulting schema. Prefer forward-compatible migrations. Do not drop or replay payment or entitlement data to roll back application code.
+3. In the isolated preview, rehearse switching to a known-good preview build with the same isolated database and current preview credentials, then verify Google sign-in, ownership and disabled checkout. Do not restore a build containing the disabled OAuth secret. Record before/after deployment IDs and response evidence. This rehearsal has not run.
+4. With production authorization, restore the recorded known-good production deployment through the platform rollback workflow, then rerun the read-only smoke and billing configuration check.
+5. If checkout needs pausing, an environment edit alone does not change an already built deployment. Use a separately verified deployment containing the intended checkout configuration, preserving existing orders and reconciliation access. Do not assume rollback disables checkout.
+6. Verify alert delivery, reconcile affected orders and paid entitlements, and confirm how production auto-assignment will resume before the next release.
+
+Conversion event receipt, monitoring alert delivery, live provider coverage and a seven-day continuous signal run remain unverified. No extra service, subscription, API credit or paid model was purchased.

@@ -358,15 +358,16 @@
       ],
       "status": "BLOCKED",
       "evidence": [
-        "Historical Helius subscribe rejection is documented. Existing fallback behavior is not fresh live coverage."
+        "Historical Helius subscribe rejection is documented. Existing fallback behavior is not fresh live coverage.",
+        "2026-12-26 protected preview returned an explicit Helius needsApiKey SSE event and a 20-entry Smart Money directory with unverified identity labels. This does not verify live transaction coverage or source metrics."
       ],
-      "blocker": "Authorized preview and confirmed Helius/CoinGecko access are required for end-to-end coverage."
+      "blocker": "Preview is authorized. Live Helius transaction coverage and CoinGecko provider coverage still require confirmed eligible access; preview Helius remains unconfigured."
     },
     {
       "id": "PERSONAL-001",
       "priority": 2,
       "title": "Verify local ownership, portfolio orders, and in-app alert rules",
-      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10–11",
+      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10\u0432\u0402\u201c11",
       "files": [],
       "dependencies": [
         "AUTH-002"
@@ -464,7 +465,7 @@
       "priority": 3,
       "build": true,
       "title": "Verify mocked billing HTTP and pricing in both themes and viewport sizes",
-      "source": "docs/UI_UX_SPECIFICATION.md sections 2–4, 12–14; pricing acceptance criteria",
+      "source": "docs/UI_UX_SPECIFICATION.md sections 2\u0432\u0402\u201c4, 12\u0432\u0402\u201c14; pricing acceptance criteria",
       "files": [],
       "dependencies": [
         "BILL-001"
@@ -552,15 +553,15 @@
       ],
       "status": "BLOCKED",
       "evidence": [
-        "Route inventory previously ran against the checkout's existing manifest; a clean build still needs proof."
+        "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26."
       ],
-      "blocker": "Protected Preview and interactive OAuth are verified. Conversion evidence, production monitoring validation and rollback rehearsal remain open."
+      "blocker": "Protected Preview, interactive OAuth and read-only production smoke are verified. Conversion event receipt, monitoring alert delivery and rollback rehearsal remain open."
     },
     {
       "id": "DEPENDENCIES-001",
       "priority": 5,
       "title": "Validate deferred feature dependencies",
-      "source": "FEATURE_MATRIX.md REQ-30–35; IMPLEMENTATION_STATUS.md",
+      "source": "FEATURE_MATRIX.md REQ-30\u0432\u0402\u201c35; IMPLEMENTATION_STATUS.md",
       "files": [
         "app/analytics/launchpads/page.tsx",
         "app/analytics/narratives/page.tsx",
@@ -810,7 +811,7 @@
       "id": "RADAR-002",
       "priority": 1,
       "title": "Verify Radar and Smart Money fallback interfaces in both themes",
-      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6–8",
+      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6\u0432\u0402\u201c8",
       "files": [],
       "inspection_files": [
         "tests/verify_radar_http.mjs",
@@ -875,6 +876,48 @@
       ],
       "blocker": "Requires authenticated Vercel preview evidence.",
       "evidence": []
+    },
+    {
+      "id": "OPS-001",
+      "priority": 4,
+      "title": "Verify read-only production route availability and account boundaries",
+      "source": "Phase 4 quality gate; Phase 5 production-readiness evidence; docs/ROUTES.md",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_deployed_app.mjs",
+        "app/api/billing/route.ts"
+      ],
+      "dependencies": [
+        "AUTH-003",
+        "UI-001"
+      ],
+      "status": "READY",
+      "acceptance": [
+        "Existing deployed-app smoke verifies Google callback origin, wallet provider, coverage query, anonymous account denial and six public page responses",
+        "TypeScript and worktree diff checks pass",
+        "Only GET requests are made against production; payment settlement, monitoring alert delivery and rollback remain separate gates"
+      ],
+      "evidence": [
+        "The existing deployed smoke defaults to the known production origin and does not submit account or payment mutations."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "tests/verify_deployed_app.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
     }
   ]
 }
