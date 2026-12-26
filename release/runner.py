@@ -70,6 +70,20 @@ def clean_env():
     return env
 
 
+def final_message(output):
+    final = ""
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "item.completed":
+            message = event.get("item", {})
+            if message.get("type") == "agent_message":
+                final = message.get("text", "").strip()
+    return final
+
+
 class Runner:
     def __init__(self, root, state_dir):
         self.root = root.resolve()
@@ -269,9 +283,17 @@ class Runner:
                 "operate on payment systems, or run tests against external services.\n\n"
                 + task["instruction"]
             )
-            self.record_command(attempt, "edit",
-                                base_command + ["-s", "workspace-write", "-C", str(path), "-"],
-                                path, stdin=prompt, timeout=300)
+            if task.get("proposal"):
+                from pilot_check import apply_proposal
+                result = self.record_command(
+                    attempt, "edit", base_command + ["-s", "read-only", "-C", str(path), "-"],
+                    path, stdin=task["proposal"], timeout=180,
+                )
+                apply_proposal(path, final_message(result))
+            else:
+                self.record_command(attempt, "edit",
+                                    base_command + ["-s", "workspace-write", "-C", str(path), "-"],
+                                    path, stdin=prompt, timeout=300)
             self.scope(task, path)
             item["edited"] = True
             self.persist()
@@ -295,15 +317,7 @@ class Runner:
                        + "\nInspect git diff. Do not edit files or use external services. "
                        "Respond with exactly APPROVED if correct and within scope, otherwise list findings."),
             )
-            final_messages = []
-            for line in result.splitlines():
-                if not line.startswith("{"):
-                    continue
-                event = json.loads(line)
-                message = event.get("item", {})
-                if event.get("type") == "item.completed" and message.get("type") == "agent_message":
-                    final_messages.append(message.get("text", "").strip())
-            if final_messages[-1:] != ["APPROVED"]:
+            if final_message(result) != "APPROVED":
                 item["edited"] = False
                 raise RuntimeError("Independent review did not approve the change")
         self.scope(task, path)
@@ -484,4 +498,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

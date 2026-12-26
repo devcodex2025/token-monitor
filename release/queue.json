@@ -22,6 +22,7 @@
       ],
       "node": true,
       "role": "triage",
+      "proposal": "The Token Monitor signalReport.ts defines observation horizons [1, 4, 6, 24, 168] in hours. Its REQ-17 documentation currently says 1h/6h/24h/7d. Return only the corrected slash-separated horizon list using the same formatting (24h remains hours and 168 hours is 7d). Do not use tools or modify files.",
       "instruction": "In FEATURE_MATRIX.md on the REQ-17 row only, change the exact text `1h/6h/24h/7d` to `1h/4h/6h/24h/7d` to match lib/signalReport.ts. Keep everything else identical. The runner will check TypeScript and the exact diff.",
       "commit_message": "Correct the documented signal follow-up schedule",
       "reproduce": {

@@ -109,4 +109,3 @@ def classify(stdout, stderr):
             parsed = dt.datetime.fromisoformat(match[1].replace("Z", "+00:00"))
             reset = parsed if parsed > now else None
     return usage, {"kind": "quota", "until": reset.isoformat() if reset else None}
-
