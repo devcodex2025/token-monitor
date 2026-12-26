@@ -512,11 +512,12 @@ class Runner:
                    "**Checklist verified.** Release still requires deployment authorization."), ""]
         if next_task:
             lines += [f"Next task **{next_task['id']}**. {next_task['title']}", ""]
-        lines += ["No automated production changes are made. For a future authorized deployment, "
-                  "record the prior Vercel deployment and billing configuration first. If verification "
-                  "fails after rollout, disable new checkout, restore the previous deployment and retain "
-                  "paid entitlements and payment records. Review migration compatibility before any "
-                  "database rollback or replay.", ""]
+        lines += ["A production rollout requires separate authorization. Record the prior Vercel "
+                  "deployment and the billing configuration before rollout. If verification fails, "
+                  "promote the prior deployment and pause new checkout by removing TMR_RECIPIENT "
+                  "from the rollback configuration if necessary. Keep RPC access, existing orders, "
+                  "and paid entitlements available for reconciliation. Review migration compatibility "
+                  "before any database rollback or replay.", ""]
         path = self.directory / "report.md"
         path.with_suffix(".tmp").write_text("\n".join(lines), encoding="utf-8")
         path.with_suffix(".tmp").replace(path)
