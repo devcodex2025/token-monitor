@@ -15,9 +15,9 @@ def schedule(root):
 
 def corrected(matrix, horizons):
     row = next(line for line in matrix.splitlines() if line.startswith("- REQ-17:"))
-    if f"({OLD})" not in row:
+    if f", {OLD})" not in row:
         raise RuntimeError("Pilot expects the original REQ-17 documentation")
-    return matrix.replace(row, row.replace(f"({OLD})", f"({horizons})"), 1)
+    return matrix.replace(row, row.replace(f", {OLD})", f", {horizons})"), 1)
 
 
 def apply_proposal(root, proposal):
@@ -27,15 +27,18 @@ def apply_proposal(root, proposal):
     target = root / "FEATURE_MATRIX.md"
     with target.open("r", encoding="utf-8", newline="") as source:
         matrix = source.read()
-    with target.open("w", encoding="utf-8", newline="") as output:
-        output.write(corrected(matrix, horizons))
+    updated = corrected(matrix, horizons)
+    temporary = target.with_suffix(".pilot.tmp")
+    with temporary.open("w", encoding="utf-8", newline="") as output:
+        output.write(updated)
+    temporary.replace(target)
 
 
 def main():
     matrix = Path("FEATURE_MATRIX.md").read_text(encoding="utf-8")
     horizons = schedule(Path.cwd())
     row = next(line for line in matrix.splitlines() if line.startswith("- REQ-17:"))
-    if f"({horizons})" not in row:
+    if f", {horizons})" not in row:
         sys.exit(f"REQ-17 schedule differs from lib/signalReport.ts: expected {horizons}")
     if "--review" in sys.argv:
         original = subprocess.check_output(["git", "show", "HEAD:FEATURE_MATRIX.md"], encoding="utf-8")
