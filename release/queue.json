@@ -471,6 +471,7 @@
       ],
       "acceptance": [
         "Fresh production build and route inventory pass",
+        "Standalone packaging excludes local database and credential files and can load Sharp",
         "Billing HTTP checks use disposable PostgreSQL and mocked chain transactions, without transfers",
         "Pricing browser checks pass at 390px and 1365px in both themes"
       ],
@@ -499,6 +500,12 @@
           "argv": [
             "node",
             "tests/verify_route_inventory.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_standalone.mjs"
           ]
         },
         {
