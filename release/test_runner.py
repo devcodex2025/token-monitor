@@ -1,10 +1,12 @@
 """Offline restart, lock, pilot gate, and quota regression tests."""
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -102,6 +104,31 @@ class RunnerTests(unittest.TestCase):
     def test_auth_error_stops_cloud_calls(self):
         _, pause = classify("", "401 Unauthorized while refreshing token")
         self.assertEqual(pause, {"kind": "authentication"})
+
+    @unittest.skipUnless(os.name == "nt", "Windows process containment")
+    def test_windows_crash_stops_descendants(self):
+        fixture = (
+            "from pathlib import Path\nimport sys,time\n"
+            "state=Path(sys.argv[1]); (state/'child-ready').touch()\n"
+            "for _ in range(100):\n"
+            " if (state/'probe').exists():\n"
+            "  (state/'orphan').touch(); break\n"
+            " time.sleep(.025)\n"
+        )
+        crashed = self.child(
+            "from windows_job import contain_worker\nimport subprocess,time\n"
+            "contain_worker()\n"
+            f"subprocess.Popen([sys.executable,'-c',{fixture!r},sys.argv[3]],"
+            "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+            "for _ in range(100):\n"
+            " if (r.directory/'child-ready').exists(): os._exit(77)\n"
+            " time.sleep(.025)\n"
+            "raise RuntimeError('fixture did not launch')\n"
+        )
+        self.assertEqual(crashed.returncode, 77, crashed.stderr)
+        (self.state / "probe").touch()
+        time.sleep(0.3)
+        self.assertFalse((self.state / "orphan").exists())
 
 
 if __name__ == "__main__":

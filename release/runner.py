@@ -230,15 +230,16 @@ class Runner:
         if not task.get("node"):
             return
         destination = path / "node_modules"
-        if destination.exists() and not task.get("build"):
+        physical = task.get("build") or (task.get("role") and not task.get("proposal"))
+        if destination.exists() and not physical:
             return
         source = os.environ.get("TOKEN_MONITOR_NODE_MODULES")
         if not source or not Path(source).is_dir():
             raise Stop("dependency", "Set TOKEN_MONITOR_NODE_MODULES to an installed dependency directory")
         source = Path(source).resolve()
-        if task.get("build"):
+        if physical:
             if destination.exists() and destination.resolve() != destination:
-                raise ValueError("Production build worktrees require physical node_modules")
+                raise ValueError("Build and coding worktrees require physical node_modules")
             marker = destination / ".token-monitor-dependencies"
             if marker.exists():
                 return
@@ -274,6 +275,9 @@ class Runner:
             raise RuntimeError(f"{stage} did not produce its expected message")
 
     def scope(self, task, path):
+        for config in (path / ".env", *path.glob(".env*.local")):
+            if config.exists() or config.is_symlink():
+                raise Stop("safety", f"Unexpected runtime credentials file in {task['id']}: {config.name}")
         raw = self.git("status", "--porcelain=v1", "-z", "--untracked-files=all",
                        "--no-renames", cwd=path)
         paths = sorted(record[3:] for record in raw.split("\0") if record)
@@ -462,12 +466,22 @@ class Runner:
         if self.state["pause"]:
             lines += ["Pipeline paused. " + self.state["pause"]["reason"], ""]
         pilot = self.state["tasks"][self.queue["pilot"]]
-        lines += [f"Pilot **{pilot['status']}**", "", "| Priority | Verified | Ready | Blocked |",
-                  "|---|---:|---:|---:|"]
+        lines += [f"Pilot **{pilot['status']}**", "", "| Priority | Verified | Ready | Running | Blocked |",
+                  "|---|---:|---:|---:|---:|"]
         for level in range(6):
             group = [self.state["tasks"][task["id"]]["status"] for task in self.tasks.values()
                      if task["priority"] == level and task["id"] != self.queue["pilot"]]
-            lines.append(f"| P{level} | {group.count('VERIFIED')} | {group.count('READY')} | {group.count('BLOCKED')} |")
+            counts = " | ".join(str(group.count(status)) for status in ("VERIFIED", "READY", "RUNNING", "BLOCKED"))
+            lines.append(f"| P{level} | {counts} |")
+        public = self.directory / "production-public-check.json"
+        if public.is_file():
+            snapshot = read(public)
+            lines += ["", "## Read-only production check", "",
+                      f"[Public response evidence](<{public.as_posix()}>) at {snapshot['checked_at']}."]
+            if snapshot.get("http_status") == 200:
+                lines += [f"The anonymous billing route returned HTTP 200 and enabled={snapshot.get('enabled')}. "
+                          "The recorded plan prices are public configuration. Payment settlement "
+                          "is exercised only by the isolated fixture suite."]
         lines += ["", "## Task evidence", ""]
         for name, task in self.tasks.items():
             item = self.state["tasks"][name]
