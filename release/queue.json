@@ -554,7 +554,7 @@
       "evidence": [
         "Route inventory previously ran against the checkout's existing manifest; a clean build still needs proof."
       ],
-      "blocker": "Protected Preview smoke tests passed. Interactive sign-in, signed-in monitoring, conversion evidence and rollback rehearsal remain open."
+      "blocker": "Protected Preview and interactive OAuth are verified. Conversion evidence, production monitoring validation and rollback rehearsal remain open."
     },
     {
       "id": "DEPENDENCIES-001",
