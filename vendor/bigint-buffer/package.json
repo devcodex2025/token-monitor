@@ -1,0 +1,16 @@
+{
+  "name": "@token-monitor/bigint-buffer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unsigned Buffer/BigInt conversion compatibility without native bindings",
+  "type": "commonjs",
+  "main": "index.cjs",
+  "types": "index.d.cts",
+  "browser": { "buffer": "buffer/index.js" },
+  "exports": {
+    ".": { "types": "./index.d.cts", "default": "./index.cjs" },
+    "./package.json": "./package.json"
+  },
+  "dependencies": { "buffer": "6.0.3" },
+  "license": "MIT"
+}
