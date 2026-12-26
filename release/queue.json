@@ -1,0 +1,416 @@
+{
+  "pilot": "PILOT-001",
+  "tasks": [
+    {
+      "id": "PILOT-001",
+      "priority": 2,
+      "title": "Correct the feature matrix follow-up schedule",
+      "source": "FEATURE_MATRIX.md REQ-17, IMPLEMENTATION_STATUS.md, lib/signalReport.ts",
+      "files": [
+        "FEATURE_MATRIX.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Baseline reports the omitted 4h horizon",
+        "Documented schedule matches the implemented hours",
+        "Only the horizon list on REQ-17 changes",
+        "TypeScript and git diff checks pass"
+      ],
+      "status": "READY",
+      "evidence": [
+        "lib/signalReport.ts defines [1, 4, 6, 24, 168] hours."
+      ],
+      "node": true,
+      "role": "triage",
+      "instruction": "In FEATURE_MATRIX.md on the REQ-17 row only, change the exact text `1h/6h/24h/7d` to `1h/4h/6h/24h/7d` to match lib/signalReport.ts. Keep everything else identical. The runner will check TypeScript and the exact diff.",
+      "commit_message": "Correct the documented signal follow-up schedule",
+      "reproduce": {
+        "argv": [
+          "$python",
+          "-B",
+          "release/pilot_check.py"
+        ],
+        "exit": 1,
+        "contains": "REQ-17 schedule differs"
+      },
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/pilot_check.py"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "review": {
+        "argv": [
+          "$python",
+          "-B",
+          "release/pilot_check.py",
+          "--review"
+        ]
+      }
+    },
+    {
+      "id": "AUTH-001",
+      "priority": 0,
+      "title": "Verify OAuth provider configuration rules locally",
+      "source": "FEATURE_MATRIX.md REQ-19/36; docs/guides/GOOGLE_OAUTH.md",
+      "files": [],
+      "inspection_files": [
+        "lib/googleConfig.ts",
+        "tests/verify_google_config.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing test verifies normalized matching origin, credential presence and invalid origins",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing Google config suite uses synthetic credentials."
+      ],
+      "node": true,
+      "reproduce": {
+        "argv": [
+          "node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "tests/verify_google_config.ts"
+        ]
+      },
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "--test",
+            "tests/verify_google_config.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AUTH-002",
+      "priority": 0,
+      "title": "Verify local session ownership and isolation",
+      "source": "FEATURE_MATRIX.md REQ-18/19; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "lib/auth.ts",
+        "lib/authDb.ts",
+        "tests/verify_http_sessions.ts",
+        "tests/verify_personal_ownership.ts",
+        "tests/verify_google_callbacks.ts"
+      ],
+      "dependencies": [
+        "AUTH-001"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL tests verify Google and wallet sessions and cross-account isolation",
+        "A controlled preview verifies interactive Google consent"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Route inventory confirms the authentication and watchlist handlers; older hosted evidence covers anonymous requests."
+      ],
+      "blocker": "Disposable PostgreSQL and an authorized signed-in preview are needed."
+    },
+    {
+      "id": "BILL-001",
+      "priority": 0,
+      "title": "Verify TMR checkout and payment replay protection",
+      "source": "docs/agent-task-pricing-and-plan-comparison.md; docs/guides/TMR.md",
+      "files": [
+        "lib/billing.ts",
+        "lib/tmrQuote.ts",
+        "app/api/billing/route.ts",
+        "tests/verify_billing_http.mjs",
+        "tests/verify_plans.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Mock payment prepare/verify covers 30 and 365 days, exact amount, mismatches, replay and legacy order settlement; no real transfer",
+        "Run TypeScript and use disposable PostgreSQL only"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Checkout is a single TMR payment for prepaid access. The $7/$12 and $70/$120 USDC prices are pricing references. The accepted specification excludes auto-renewal."
+      ],
+      "blocker": "Disposable PostgreSQL required by the existing billing tests."
+    },
+    {
+      "id": "ENT-001",
+      "priority": 0,
+      "title": "Verify entitlements and downgrade behavior",
+      "source": "docs/agent-task-pricing-and-plan-comparison.md; FEATURE_MATRIX.md REQ-14/16/18",
+      "files": [
+        "lib/entitlements.ts",
+        "lib/authDb.ts",
+        "lib/stocksDb.ts",
+        "lib/portfolioTrading.ts",
+        "tests/verify_plans.ts",
+        "tests/verify_portfolio_import.ts"
+      ],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Verify plan limits, Premium-only import, preserved holdings after expiry and authenticated owner boundaries"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Plan source and comparison specification agree on 10/50/200 limits and 50-asset import cap."
+      ],
+      "blocker": "Disposable PostgreSQL required."
+    },
+    {
+      "id": "RADAR-001",
+      "priority": 1,
+      "title": "Verify Early Radar request bounds",
+      "source": "FEATURE_MATRIX.md REQ-11; docs/UI_UX_SPECIFICATION.md section 6",
+      "files": [],
+      "inspection_files": [
+        "lib/accumulationRadar.ts",
+        "tests/verify_radar_limits.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing deterministic Radar limit suite passes",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Early Radar route and strict/expanded paths exist."
+      ],
+      "node": true,
+      "reproduce": {
+        "argv": [
+          "node",
+          "node_modules/tsx/dist/cli.mjs",
+          "tests/verify_radar_limits.ts"
+        ]
+      },
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_radar_limits.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "WALLET-001",
+      "priority": 1,
+      "title": "Verify Wallet Radar profile provider failure handling",
+      "source": "FEATURE_MATRIX.md REQ-12/37; docs/UI_UX_SPECIFICATION.md section 7",
+      "files": [],
+      "inspection_files": [
+        "lib/walletAudit.ts",
+        "tests/verify_wallet_profile_provider.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing provider coverage test passes fixture-based section isolation and unavailable/error checks",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Wallet audit and wallet profile have distinct routes and provider paths."
+      ],
+      "node": true,
+      "reproduce": {
+        "argv": [
+          "node",
+          "node_modules/tsx/dist/cli.mjs",
+          "tests/verify_wallet_profile_provider.ts"
+        ]
+      },
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_profile_provider.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MARKET-001",
+      "priority": 1,
+      "title": "Verify deployed monitor and Smart Money provider coverage",
+      "source": "FEATURE_MATRIX.md REQ-10/13/39; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "app/monitor/page.tsx",
+        "app/smart-money/page.tsx",
+        "app/api/stream/route.ts",
+        "tests/verify_smart_money.ts",
+        "tests/verify_radar_browser.mjs"
+      ],
+      "dependencies": [
+        "RADAR-001",
+        "WALLET-001"
+      ],
+      "acceptance": [
+        "Exercise provider rejection/429 and no-data outcomes, source/freshness labels and monitor fallback",
+        "Check 390px and 1365px and both themes"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Historical Helius subscribe rejection is documented. Existing fallback behavior is not fresh live coverage."
+      ],
+      "blocker": "Authorized preview and confirmed Helius/CoinGecko access are required for end-to-end coverage."
+    },
+    {
+      "id": "PERSONAL-001",
+      "priority": 2,
+      "title": "Verify portfolios, watchlists, and alert worker behavior",
+      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10–11",
+      "files": [
+        "tests/verify_demo_portfolios.ts",
+        "tests/verify_price_alerts.ts",
+        "tests/verify_portfolio_orders.ts",
+        "tests/verify_personal_ownership.ts"
+      ],
+      "dependencies": [
+        "ENT-001"
+      ],
+      "acceptance": [
+        "Verify account ownership, order lifecycle, bounded alert checks and cooldowns under local disposable storage"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "The code has portfolio and alert endpoints; previous dated results are not current run evidence."
+      ],
+      "blocker": "Disposable PostgreSQL required."
+    },
+    {
+      "id": "SIGNAL-001",
+      "priority": 2,
+      "title": "Verify signal storage, sampling, and missed windows",
+      "source": "FEATURE_MATRIX.md REQ-17/40/41; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "lib/signalWorker.ts",
+        "lib/signalReport.ts",
+        "tests/verify_observations_and_registry.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Test append-only records, five due windows, missed windows and provider outage without fabricating prices",
+        "Verify worker coverage in an authorized environment"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Implementation uses 1h, 4h, 6h, 24h and 7d follow-ups."
+      ],
+      "blocker": "Disposable PostgreSQL and a continuously running preview worker are required."
+    },
+    {
+      "id": "UI-001",
+      "priority": 3,
+      "title": "Verify both themes, layouts, and critical pricing states",
+      "source": "docs/UI_UX_SPECIFICATION.md sections 2–4, 12–14; pricing acceptance criteria",
+      "files": [
+        "components/PlanCheckout.tsx",
+        "app/commerce.css",
+        "tests/verify_pricing_browser.mjs",
+        "tests/verify_browser_cdp.mjs"
+      ],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Guest and paid account states, keyboard navigation, 390px and 1365px in each theme",
+        "Verify stale quote handling and no body overflow"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Existing browser pricing suite uses a configurable Chrome executable."
+      ],
+      "blocker": "Local billing fixture server, disposable PostgreSQL, and Chrome required."
+    },
+    {
+      "id": "PREVIEW-001",
+      "priority": 4,
+      "title": "Verify clean preview and release observability",
+      "source": "Phase 4 and Phase 5; docs/ROUTES.md",
+      "files": [
+        "next.config.mjs",
+        "tests/verify_route_inventory.mjs",
+        "tests/verify_deployed_app.mjs"
+      ],
+      "dependencies": [
+        "AUTH-002",
+        "ENT-001",
+        "MARKET-001",
+        "UI-001"
+      ],
+      "acceptance": [
+        "Clean production build and route inventory; authorized preview; monitor billing, onboarding and conversion; rehearse rollback"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Route inventory previously ran against the checkout's existing manifest; a clean build still needs proof."
+      ],
+      "blocker": "Preview and any new monitoring or analytics service require authorization."
+    },
+    {
+      "id": "DEPENDENCIES-001",
+      "priority": 5,
+      "title": "Validate deferred feature dependencies",
+      "source": "FEATURE_MATRIX.md REQ-30–35; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "app/analytics/launchpads/page.tsx",
+        "app/analytics/narratives/page.tsx",
+        "app/analytics/stocks/after-hours/page.tsx"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Confirm documented feeds, coverage and licensing before enabling feature work; verify delivery or inference configuration only if approved"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Dedicated partial/unavailable screens exist for several deferred features."
+      ],
+      "blocker": "Verified issuance cohorts, holder data, licensed benchmarks, external alert delivery and AI dependencies remain unavailable or unapproved."
+    }
+  ]
+}
