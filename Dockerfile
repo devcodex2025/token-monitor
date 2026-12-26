@@ -9,6 +9,7 @@ WORKDIR /app
 
 # Install dependencies based on the preferred package manager
 COPY package.json package-lock.json* ./
+COPY vendor ./vendor
 RUN npm ci
 
 # Rebuild the source code only when needed

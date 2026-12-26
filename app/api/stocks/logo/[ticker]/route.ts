@@ -14,9 +14,9 @@ const FALLBACK_SVG = (ticker: string) => `
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { ticker: string } }
+  { params }: { params: Promise<{ ticker: string }> }
 ) {
-  const ticker = params.ticker
+  const ticker = (await params).ticker
     .toUpperCase()
     .replace(/[^A-Z0-9.-]/g, '')
     .slice(0, 16);

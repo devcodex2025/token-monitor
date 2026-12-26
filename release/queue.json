@@ -1,0 +1,1637 @@
+{
+  "pilot": "PILOT-001",
+  "tasks": [
+    {
+      "id": "PILOT-001",
+      "priority": 2,
+      "title": "Correct the feature matrix follow-up schedule",
+      "source": "FEATURE_MATRIX.md REQ-17, IMPLEMENTATION_STATUS.md, lib/signalReport.ts",
+      "files": [
+        "FEATURE_MATRIX.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Baseline reports the omitted 4h horizon",
+        "Documented schedule matches the implemented hours",
+        "Only the horizon list on REQ-17 changes",
+        "TypeScript and git diff checks pass"
+      ],
+      "status": "READY",
+      "evidence": [
+        "lib/signalReport.ts defines [1, 4, 6, 24, 168] hours."
+      ],
+      "node": true,
+      "role": "triage",
+      "proposal": "The Token Monitor signalReport.ts defines observation horizons [1, 4, 6, 24, 168] in hours. Its REQ-17 documentation currently says 1h/6h/24h/7d. Return only the corrected slash-separated horizon list using the same formatting (24h remains hours and 168 hours is 7d). Do not use tools or modify files.",
+      "instruction": "In FEATURE_MATRIX.md on the REQ-17 row only, change the exact text `1h/6h/24h/7d` to `1h/4h/6h/24h/7d` to match lib/signalReport.ts. Keep everything else identical. The runner will check TypeScript and the exact diff.",
+      "commit_message": "Correct the documented signal follow-up schedule",
+      "reproduce": {
+        "argv": [
+          "$python",
+          "-B",
+          "release/pilot_check.py"
+        ],
+        "exit": 1,
+        "contains": "REQ-17 schedule differs"
+      },
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/pilot_check.py"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "review": {
+        "argv": [
+          "$python",
+          "-B",
+          "release/pilot_check.py",
+          "--review"
+        ]
+      },
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "6de3aa7ecdde883b280f4f5f800e990b253a93ab"
+    },
+    {
+      "id": "AUTH-001",
+      "priority": 0,
+      "title": "Verify OAuth provider configuration rules locally",
+      "source": "FEATURE_MATRIX.md REQ-19/36; docs/guides/GOOGLE_OAUTH.md",
+      "files": [],
+      "inspection_files": [
+        "lib/googleConfig.ts",
+        "tests/verify_google_config.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing test verifies normalized matching origin, credential presence and invalid origins",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing Google config suite uses synthetic credentials."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "--test",
+            "tests/verify_google_config.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "AUTH-002",
+      "priority": 0,
+      "title": "Verify local Google callback persistence and account ownership",
+      "source": "FEATURE_MATRIX.md REQ-18/19; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "dependencies": [
+        "AUTH-001"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL and test identities verify Google callback persistence, wallet verification, and account ownership"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Route inventory confirms the authentication and watchlist handlers; older hosted evidence covers anonymous requests."
+      ],
+      "inspection_files": [
+        "lib/auth.ts",
+        "lib/authDb.ts",
+        "tests/verify_http_sessions.ts",
+        "tests/verify_personal_ownership.ts",
+        "tests/verify_google_callbacks.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_google_callbacks.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_personal_ownership.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_auth_and_favorites.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "BILL-001",
+      "priority": 0,
+      "title": "Verify plan pricing, mocked quotes, payment matching, and limits",
+      "source": "docs/agent-task-pricing-and-plan-comparison.md; docs/guides/TMR.md",
+      "files": [],
+      "dependencies": [],
+      "acceptance": [
+        "Run the existing plan tests for exact prices and periods, expiry, mocked quote and payment matching, and account limits on disposable PostgreSQL"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Checkout is a single TMR payment for prepaid access. The $7/$12 and $70/$120 USDC prices are pricing references. The accepted specification excludes auto-renewal."
+      ],
+      "inspection_files": [
+        "lib/billing.ts",
+        "lib/tmrQuote.ts",
+        "app/api/billing/route.ts",
+        "tests/verify_billing_http.mjs",
+        "tests/verify_plans.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_plans.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "ENT-001",
+      "priority": 0,
+      "title": "Verify Premium imports, downgrade behavior, and access limits",
+      "source": "docs/agent-task-pricing-and-plan-comparison.md; FEATURE_MATRIX.md REQ-14/16/18",
+      "files": [],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Verify plan and import limits, ownership of data, and preservation of existing positions when access changes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Plan source and comparison specification agree on 10/50/200 limits and 50-asset import cap."
+      ],
+      "inspection_files": [
+        "lib/entitlements.ts",
+        "lib/authDb.ts",
+        "lib/stocksDb.ts",
+        "lib/portfolioTrading.ts",
+        "tests/verify_plans.ts",
+        "tests/verify_portfolio_import.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_portfolio_import.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "RADAR-001",
+      "priority": 1,
+      "title": "Verify Early Radar request bounds",
+      "source": "FEATURE_MATRIX.md REQ-11; docs/UI_UX_SPECIFICATION.md section 6",
+      "files": [],
+      "inspection_files": [
+        "lib/accumulationRadar.ts",
+        "tests/verify_radar_limits.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing deterministic Radar limit suite passes",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Early Radar route and strict/expanded paths exist."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_radar_limits.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "WALLET-001",
+      "priority": 1,
+      "title": "Verify Wallet Radar profile provider failure handling",
+      "source": "FEATURE_MATRIX.md REQ-12/37; docs/UI_UX_SPECIFICATION.md section 7",
+      "files": [],
+      "inspection_files": [
+        "lib/walletAudit.ts",
+        "tests/verify_wallet_profile_provider.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing provider coverage test passes fixture-based section isolation and unavailable/error checks",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Wallet audit and wallet profile have distinct routes and provider paths."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_profile_provider.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "MARKET-001",
+      "priority": 1,
+      "title": "Verify deployed monitor and Smart Money provider coverage",
+      "source": "FEATURE_MATRIX.md REQ-10/13/39; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "app/monitor/page.tsx",
+        "app/smart-money/page.tsx",
+        "app/api/stream/route.ts",
+        "tests/verify_smart_money.ts",
+        "tests/verify_radar_browser.mjs"
+      ],
+      "dependencies": [
+        "RADAR-001",
+        "WALLET-001"
+      ],
+      "acceptance": [
+        "Exercise provider rejection/429 and no-data outcomes, source/freshness labels and monitor fallback",
+        "Check 390px and 1365px and both themes"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Historical Helius subscribe rejection is documented. Existing fallback behavior is not fresh live coverage.",
+        "2026-12-26 protected preview returned an explicit Helius needsApiKey SSE event and a 20-entry Smart Money directory with unverified identity labels. This does not verify live transaction coverage or source metrics.",
+        "2026-12-26 production token-info returned HTTP 200 with source coingecko-pro and complete metadata. A bounded production SSE GET returned a Helius subscription rejection, with no connected event. Evidence files market-live-metadata.json and market-live-stream.json are in the external state directory.",
+        "2026-12-26 production browser probe passed history fallback at 390/1365px in standard/orange themes. First scenario confirmed a second successful poll and no further polling for 11 seconds after Stop. External monitor-live-browser.json and verify-monitor-live.cjs preserve evidence. Initial probe exit 1 used an obsolete text selector; corrected selector probe exited 0. WebSocket subscription remains rejected. Proposed paid-access policy is in release/MONITOR_ACCESS.md."
+      ],
+      "blocker": "Helius Free does not provide transactionSubscribe; reviewed code now selects history fallback. Historical production history/browser evidence exists, but current candidate full real-provider acceptance remains unverified. No plan upgrade authorized or required for history.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "PERSONAL-001",
+      "priority": 2,
+      "title": "Verify local ownership, portfolio orders, and in-app alert rules",
+      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10\u0432\u0402\u201c11",
+      "files": [],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Mock order data verifies portfolio state transitions and alert-rule cooldowns with disposable local PostgreSQL"
+      ],
+      "status": "READY",
+      "evidence": [
+        "The code has portfolio and alert endpoints; previous dated results are not current run evidence."
+      ],
+      "inspection_files": [
+        "tests/verify_demo_portfolios.ts",
+        "tests/verify_price_alerts.ts",
+        "tests/verify_portfolio_orders.ts",
+        "tests/verify_personal_ownership.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_portfolio_orders.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_price_alerts.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SIGNAL-001",
+      "priority": 2,
+      "title": "Verify append-only signal history and observation outcomes locally",
+      "source": "FEATURE_MATRIX.md REQ-17/40/41; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "dependencies": [],
+      "acceptance": [
+        "Test append-only records, five due windows, missed windows and provider outage fixture handling"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Implementation uses 1h, 4h, 6h, 24h and 7d follow-ups."
+      ],
+      "inspection_files": [
+        "lib/signalWorker.ts",
+        "lib/signalReport.ts",
+        "tests/verify_observations_and_registry.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_observations_and_registry.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "UI-001",
+      "priority": 3,
+      "build": true,
+      "title": "Verify mocked billing HTTP and pricing in both themes and viewport sizes",
+      "source": "docs/UI_UX_SPECIFICATION.md sections 2\u0432\u0402\u201c4, 12\u0432\u0402\u201c14; pricing acceptance criteria",
+      "files": [],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Fresh production build and route inventory pass",
+        "Standalone packaging excludes local database and credential files and can load Sharp",
+        "Billing HTTP checks use disposable PostgreSQL and mocked chain transactions, without transfers",
+        "Pricing browser checks pass at 390px and 1365px in both themes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing browser pricing suite uses a configurable Chrome executable.",
+        "This task builds the app from source before the existing combined billing and pricing test."
+      ],
+      "inspection_files": [
+        "components/PlanCheckout.tsx",
+        "app/commerce.css",
+        "tests/verify_pricing_browser.mjs",
+        "tests/verify_browser_cdp.mjs"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_route_inventory.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_standalone.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_billing_http.mjs"
+          ],
+          "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "PREVIEW-001",
+      "priority": 4,
+      "title": "Verify clean preview and release observability",
+      "source": "Phase 4 and Phase 5; docs/ROUTES.md",
+      "files": [
+        "next.config.mjs",
+        "tests/verify_route_inventory.mjs",
+        "tests/verify_deployed_app.mjs"
+      ],
+      "dependencies": [
+        "AUTH-002",
+        "ENT-001",
+        "MARKET-001",
+        "UI-001",
+        "AUTH-003"
+      ],
+      "acceptance": [
+        "Clean production build and route inventory; authorized preview; monitor billing, onboarding and conversion; rehearse rollback"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26."
+      ],
+      "blocker": "Protected Preview, interactive OAuth and read-only production smoke are verified. Conversion event receipt, monitoring alert delivery and rollback rehearsal remain open.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "DEPENDENCIES-001",
+      "priority": 5,
+      "title": "Validate deferred feature dependencies",
+      "source": "FEATURE_MATRIX.md REQ-30\u0432\u0402\u201c35; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "app/analytics/launchpads/page.tsx",
+        "app/analytics/narratives/page.tsx",
+        "app/analytics/stocks/after-hours/page.tsx"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Confirm documented feeds, coverage and licensing before enabling feature work; verify delivery or inference configuration only if approved"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Dedicated partial/unavailable screens exist for several deferred features."
+      ],
+      "blocker": "Verified issuance cohorts, holder data, licensed benchmarks, external alert delivery and AI dependencies remain unavailable or unapproved.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "AUTH-003",
+      "priority": 0,
+      "title": "Verify interactive Google sign-in in an authorized preview",
+      "source": "FEATURE_MATRIX.md REQ-36; docs/guides/GOOGLE_OAUTH.md",
+      "files": [
+        "app/api/auth/[...nextauth]/route.ts",
+        "lib/auth.ts"
+      ],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Complete Google consent with a test account and verify session on the approved deployment"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence.",
+        "[Protected Preview provider response and rotation checkpoint](<D:/Projects/TokenMonitor-release-state/preview-auth.json>)"
+      ],
+      "blocker": "The protected preview advertises the exact Google callback. Interactive consent and the resulting test account session remain pending.",
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SIGNAL-002",
+      "priority": 2,
+      "title": "Verify unattended seven-day signal collection",
+      "source": "FEATURE_MATRIX.md REQ-17/40; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "lib/signalWorker.ts"
+      ],
+      "dependencies": [
+        "SIGNAL-001"
+      ],
+      "acceptance": [
+        "Verify continuous worker operation and all five observation windows with coverage reported honestly"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "The legacy implementation status explicitly leaves uninterrupted seven-day collection unverified."
+      ],
+      "blocker": "Requires a continuously running approved preview and an eligible data provider.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SMART-001",
+      "priority": 1,
+      "title": "Verify Smart Money source parsing and missing metrics",
+      "source": "FEATURE_MATRIX.md REQ-13; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "inspection_files": [
+        "lib/smartMoney.ts",
+        "tests/verify_smart_money.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reject invalid addresses, verify attribution matches, and preserve unavailable source metrics",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_smart_money.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "MONITOR-001",
+      "priority": 1,
+      "title": "Verify token metadata source fallback and wallet pagination",
+      "source": "FEATURE_MATRIX.md REQ-10/12; docs/UI_UX_SPECIFICATION.md sections 5 and 7",
+      "files": [],
+      "inspection_files": [
+        "app/api/token-info/route.ts",
+        "lib/walletAudit.ts",
+        "tests/verify_token_info_providers.ts",
+        "tests/verify_wallet_audit_pagination.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Verify fallback when metadata is missing and bounded wallet audit pagination",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_token_info_providers.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_audit_pagination.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "TRACKER-001",
+      "priority": 2,
+      "title": "Verify portfolio tracker availability and quote freshness",
+      "source": "FEATURE_MATRIX.md REQ-14; docs/UI_UX_SPECIFICATION.md section 10",
+      "files": [],
+      "inspection_files": [
+        "app/api/portfolios/tracker/route.ts",
+        "tests/verify_portfolio_tracker.ts",
+        "tests/verify_quote_freshness.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Report unpriced assets and source timestamps accurately under unavailable, stale and partially failed provider responses",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "--test",
+            "tests/verify_portfolio_tracker.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_quote_freshness.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "AUTH-004",
+      "priority": 0,
+      "title": "Verify wallet sign-in and owner isolation through the built HTTP routes",
+      "source": "FEATURE_MATRIX.md REQ-18/19; docs/ROUTES.md",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_http_sessions.ts"
+      ],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Two fixture wallets authenticate through signed challenges; favorites, follows and portfolios stay account-scoped",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Reuses the existing HTTP fixture and the recorded application build."
+      ],
+      "node": true,
+      "build": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_local_http_sessions.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "753f924c2b23089a94614b0732525acbb040e010"
+    },
+    {
+      "id": "RADAR-002",
+      "priority": 1,
+      "title": "Verify Radar and Smart Money fallback interfaces in both themes",
+      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6\u0432\u0402\u201c8",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_radar_http.mjs",
+        "tests/verify_radar_browser.mjs"
+      ],
+      "dependencies": [
+        "RADAR-001"
+      ],
+      "acceptance": [
+        "Verify strict/expanded signals, reporting, embed, overlap and unavailable states at 390px and 1365px in both themes",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Reuses the existing HTTP fixture and the recorded application build."
+      ],
+      "node": true,
+      "build": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_radar_http.mjs"
+          ],
+          "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ce70cda2bb3ffcbe5dea486de88b6b091d42560a"
+    },
+    {
+      "id": "PREVIEW-002",
+      "priority": 4,
+      "title": "Verify protected Vercel Preview with isolated PostgreSQL",
+      "source": "Release quality gate and preview authorization",
+      "files": [
+        "vercel.json"
+      ],
+      "dependencies": [],
+      "status": "BLOCKED",
+      "acceptance": [
+        "Observe READY Preview, deployment protection, disabled checkout, anonymous account denial and a readable reports endpoint on the isolated test database"
+      ],
+      "blocker": "Requires authenticated Vercel preview evidence.",
+      "evidence": [],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "4d494c045a038626488677ec9d2f9a72a46c396e"
+    },
+    {
+      "id": "OPS-001",
+      "priority": 4,
+      "title": "Verify read-only production route availability and account boundaries",
+      "source": "Phase 4 quality gate; Phase 5 production-readiness evidence; docs/ROUTES.md",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_deployed_app.mjs",
+        "app/api/billing/route.ts"
+      ],
+      "dependencies": [
+        "AUTH-003",
+        "UI-001"
+      ],
+      "status": "READY",
+      "acceptance": [
+        "Existing deployed-app smoke verifies Google callback origin, wallet provider, coverage query, anonymous account denial and six public page responses",
+        "TypeScript and worktree diff checks pass",
+        "Only GET requests are made against production; payment settlement, monitoring alert delivery and rollback remain separate gates"
+      ],
+      "evidence": [
+        "The existing deployed smoke defaults to the known production origin and does not submit account or payment mutations."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "tests/verify_deployed_app.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "MONITOR-ACCESS-001",
+      "title": "Enforce paid membership before using the shared Helius monitor key",
+      "priority": 0,
+      "role": "implementation",
+      "source": "User continuation and approved agent work following release/MONITOR_ACCESS.md proposal",
+      "files": [
+        "lib/monitorHeliusAccess.ts",
+        "app/api/stream/route.ts",
+        "app/api/transactions/route.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "AUTH-003",
+        "ENT-001"
+      ],
+      "acceptance": [
+        "Reproduce anonymous/free upstream access using fixtures",
+        "Standard/Premium/grants accepted, expired/free denied, own-key behavior preserved",
+        "Deny before upstream I/O and fail closed on lookup errors",
+        "Targeted tests and TypeScript pass, independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Assigned to a local agent; automatic execution waits for reviewed implementation and executable checks.",
+      "evidence": [
+        "Policy: server key Standard/Premium incl grants; existing own-key path retained for Free. No production deployment authorization."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "2fd08669820c5715eeb3455e70f26515a8cd017a"
+    },
+    {
+      "id": "MONITOR-UI-001",
+      "title": "Present monitor access decisions and stop unauthorized polling",
+      "priority": 3,
+      "role": "ui",
+      "source": "User continuation and approved agent work following release/MONITOR_ACCESS.md proposal",
+      "files": [
+        "components/TokenMonitorApp.tsx",
+        "components/PlanComparison.tsx",
+        "tests/verify_pricing_browser.mjs",
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Handle access errors without recurring provider retries",
+        "Pricing copy agrees with server-key policy and preserves Wallet Radar access",
+        "390/1365px both themes, targeted fixture and TypeScript pass",
+        "Independent read-only review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state records VERIFIED and commits 2b2fd16/7b612a1. Do not rerun coding automatically.",
+      "evidence": [
+        "40 browser scenarios, TypeScript, production build, 109 routes and standalone checks pass; independent read-only Terra review approved. Source and output logs are in external state."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "2b2fd16584e8356e9ab460e91bba512d1edbecc3"
+    },
+    {
+      "id": "MONITOR-QUOTA-001",
+      "title": "Bound shared Helius usage and active stream entitlement lifetime",
+      "priority": 2,
+      "source": "Original P2 quotas and release/MONITOR_ACCESS.md cost controls",
+      "files": [
+        "lib/monitorHeliusAccess.ts",
+        "app/api/stream/route.ts",
+        "app/api/transactions/route.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MARKET-001"
+      ],
+      "acceptance": [
+        "Agree provider budget and enforce shared per-account request/concurrency limits across instances",
+        "Bound stream lifetime and revalidate expiry or downgrade",
+        "Prove zero upstream calls after quota denial, cleanup on interruption, and no real funds",
+        "Use existing approved infrastructure and disposable local DB for fixtures"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Free history policy and 900000/3000 limits are implemented and locally verified. Parent still depends on complete provider acceptance MARKET-001 and hosted quota exercise PREVIEW-004. Enhanced shared WebSocket transport remains outside the verified Free policy.",
+      "evidence": [
+        "User confirmed Free and 900000 credits/month. Conservative rolling31day ledger covers shared Monitor only; no purchased credits. Child implementations and current local gate VERIFIED."
+      ],
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "PREVIEW-003",
+      "priority": 4,
+      "title": "Verify paid Helius monitor changes in the existing protected isolated preview",
+      "source": "Previously authorized protected preview; release quality gate after MONITOR-ACCESS/UI changes",
+      "files": [],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MONITOR-UI-001",
+        "PREVIEW-002"
+      ],
+      "acceptance": [
+        "Preserve preview-auth isolation guard and preview-only credentials, disabled checkout and deployment protection",
+        "READY hosted build uses exact reviewed monitor source",
+        "Anonymous stream/history denials and pricing policy verified on hosted preview without provider calls",
+        "Production deployment remains unchanged; record source and deployment IDs"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally for preview574eab7; state VERIFIED includes hosted POST and real wallet session/state checks. New product source still requires updated preview.",
+      "evidence": [
+        "Preview source 574eab7, READY deployment dpl_S351ynawYHFjTcXTNE1qTAqZCo8w; anonymous protection 302; app stream 401 MONITOR_SIGN_IN_REQUIRED; checkout disabled; pricing rows updated; production unchanged.",
+        "External preview-monitor-verification.json preserves sanitized receipts. No provider or billing mutation was performed."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "574eab74648766f926286c6b6195756880a71d53"
+    },
+    {
+      "id": "STREAM-CLEANUP-001",
+      "priority": 2,
+      "title": "Close Helius upstream when SSE readers disconnect or requests abort",
+      "role": "implementation",
+      "source": "Original P2 worker reliability and MONITOR-QUOTA-001 cleanup acceptance; user continuation",
+      "files": [
+        "app/api/stream/route.ts",
+        "tests/verify_stream_cleanup.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Provider fixture reproduces reader-cancellation upstream leak before fix",
+        "Reader cancellation and request abort close upstream and clear timers/listeners",
+        "Already-aborted requests create no upstream connection; late callbacks are harmless",
+        "Targeted lifecycle and existing access tests plus TypeScript pass; independent read-only review",
+        "No provider requests, real funds, pricing, quota thresholds or production changes"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state records VERIFIED at 32efc8e/ba56e2c. Do not rerun coding automatically.",
+      "evidence": [
+        "Focused lifecycle task is independent of unconfirmed provider plan and budget. It does not complete shared quota enforcement.",
+        "Six fixture tests failed before the fix and pass after it; 11 monitor access tests, TypeScript and diff checks pass. Independent read-only Sol review approved before commit."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "32efc8e75fd95da83c1387b0066ee7e4f0545842"
+    },
+    {
+      "id": "POSTGRES-WSL-001",
+      "priority": 2,
+      "role": "implementation",
+      "title": "Keep disposable PostgreSQL alive throughout Windows HTTP/browser tests",
+      "source": "Repeated final-gate Docker shutdown and original P2 worker reliability",
+      "files": [
+        "release/local_postgres.py",
+        "release/test_local_postgres.py"
+      ],
+      "dependencies": [
+        "OPS-001"
+      ],
+      "acceptance": [
+        "Reproduce missing WSL lifetime guard with offline tests",
+        "Guard covers fixture startup, test and teardown; non-Windows unchanged",
+        "Independent review, offline suite and actual long HTTP/browser fixture pass"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally; authoritative state has reviewed commit and verification evidence.",
+      "evidence": [
+        "Windows WSL lifetime fix reviewed by Luna; actual billing, session and Radar HTTP tests pass after fix."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "87a03915523dd6ebfaa749af8aec5eb9df0d5ff4"
+    },
+    {
+      "id": "RELEASE-GATE-001",
+      "priority": 4,
+      "title": "Verify candidate application snapshot with existing tests and fresh build",
+      "source": "User production push/deployment instruction conditional on completed work and tests",
+      "files": [],
+      "dependencies": [
+        "MONITOR-UI-001",
+        "STREAM-CLEANUP-001",
+        "POSTGRES-WSL-001"
+      ],
+      "acceptance": [
+        "Record exact source and actual exits for existing logic, TypeScript, build, route, packaging and local HTTP/browser checks",
+        "Preserve failures and stop at retry budget",
+        "Do not equate this snapshot with resolution of remaining provider or release dependencies"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally for application source afc747c with reviewed runner fix f3eaa82; future product changes require a fresh gate.",
+      "evidence": [
+        "28 unique existing test/build commands pass; two initial billing interruptions retained; final retry passes after WSL lifetime fix."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "HELIUS-FREE-001",
+      "priority": 1,
+      "role": "implementation",
+      "title": "Use history transport for the confirmed Free shared Helius key",
+      "source": "User confirms Helius Free; official Helius transactionSubscribe requires Developer+; no paid upgrades allowed",
+      "files": [
+        "app/api/stream/route.ts",
+        "tests/verify_monitor_access.ts",
+        ".env.example",
+        ".env.local.example"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "STREAM-CLEANUP-001"
+      ],
+      "acceptance": [
+        "Default shared key to history fallback without upstream socket or heartbeat",
+        "Keep access denial, missing-key and own-key behavior; enhanced shared transport requires explicit opt-in",
+        "Reproduce before fix; targeted, lifecycle, history and TypeScript checks plus independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at0010d67/14514f8; authoritative state VERIFIED. No automatic duplicate coding.",
+      "evidence": [
+        "User plan confirmation removes uncertainty about the rejected enhanced subscription; quota protection remains separate."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "0010d67b675fc9b40dd83201286ef72933fff674"
+    },
+    {
+      "id": "MONITOR-HISTORY-QUOTA-001",
+      "priority": 2,
+      "role": "implementation",
+      "title": "Reserve shared Helius history credits atomically across server instances",
+      "source": "Original P2 quotas; user confirmed Helius Free and approved 900000 credits/month for shared Monitor",
+      "files": [
+        "lib/monitorHistoryQuota.ts",
+        "lib/monitorHeliusAccess.ts",
+        "lib/helius.ts",
+        "app/api/transactions/route.ts",
+        "supabase/migrations/20261226000000_monitor_history_quota.sql",
+        "tests/verify_monitor_history_quota.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_helius_history.ts",
+        ".env.example",
+        ".env.local.example"
+      ],
+      "dependencies": [
+        "HELIUS-FREE-001",
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Reserve100credits per actual legacy history call in existing PostgreSQL, no cache/coalescing charge",
+        "Distributed rolling31day shared budget, rolling24h account cap and bounded upstream concurrency/rate",
+        "Fail closed absent budget/storage, explicit quota and transientrate responses, own-key behavior preserved",
+        "Provider fixtures and disposable local PostgreSQL concurrency tests, TS and independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state VERIFIED atdd2fbc6/bc77477 after independent review. No automatic duplicate coding.",
+      "evidence": [
+        "User confirmed providerFree,1M monthly allocation; no credit purchases."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "dd2fbc6a9e5e7bb378055724e0c686df451bd15d"
+    },
+    {
+      "id": "MONITOR-QUOTA-UI-001",
+      "priority": 3,
+      "role": "ui",
+      "title": "Present shared monitor quota decisions and respect rate cooldowns",
+      "source": "Original P2 quotas and P3 error states; server quota contract",
+      "files": [
+        "components/TokenMonitorApp.tsx",
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "MONITOR-UI-001",
+        "MONITOR-HISTORY-QUOTA-001"
+      ],
+      "acceptance": [
+        "Exhausted/unavailable quota stops initial, pagination and polling requests with distinct messages",
+        "Transient shared rate limit respects retryAfterSeconds and Stop",
+        "390/1365px both themes, baseline reproduction, browser fixtures, TS and independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at0c14876/0cd1bfc with148logged browser scenarios and independent final review. Do not duplicate coding.",
+      "evidence": [
+        "Measured16logicalCPU26%load7071MiB free permits second disjoint coding worker; one Nextdev fixture server, no concurrent production builds."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "0c14876901c3e86e799e3699fc34b4d22038cc77"
+    },
+    {
+      "id": "RELEASE-GATE-002",
+      "priority": 4,
+      "title": "Verify final shared quota candidate before release",
+      "source": "User condition: completed work and tests before production push/deployment",
+      "files": [],
+      "dependencies": [
+        "MONITOR-HISTORY-QUOTA-001",
+        "MONITOR-QUOTA-UI-001"
+      ],
+      "acceptance": [
+        "Fresh unit, disposable DB, TypeScript, production build, packaging and HTTP/browser checks on exact final source",
+        "Record actual exits and preserve failures; no production release on incomplete gate"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence.",
+      "evidence": [
+        "External final-gate-quota.json at source0cd1bfc contains actual command receipts; post-build checks were not run.",
+        "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ab2f1c65a999ee14dcaf497bab2efdd37d2d3c09"
+    },
+    {
+      "id": "PREVIEW-004",
+      "priority": 4,
+      "title": "Verify final quota source in the protected isolated preview",
+      "source": "Original protected preview authorization and final release quality gate",
+      "files": [
+        "supabase/migrations/20261226000000_monitor_history_quota.sql"
+      ],
+      "dependencies": [
+        "RELEASE-GATE-002",
+        "MONITOR-QUOTA-UI-001"
+      ],
+      "acceptance": [
+        "Exact reviewed source reaches READY with preview isolation guard and disabled checkout",
+        "Approved900000rolling31day budget and3000account/day, history transport apply only to preview; RLS/runtime role checked",
+        "Hosted session/access/quota checks and production baseline recorded"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Updated high-remediation source11308ad isREADY in isolatedpreview. Checkoutdisabled and actual hostedwallet/access states verified. Missingproviderkey precedes quota admission; hosted quota exhaustion/admission and realprovideracceptance remain open. Local quota/RLS tests pass separately.",
+      "evidence": [
+        "preview-quota-migration.json: applied only to isolated projectpyqvwryeucvjcbfmczyd; runtime read/insert permitted, direct update/client read denied,2RLS tables.",
+        "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7.",
+        "hosted-security-monitor-probe-resume.json: anonymous/Free/Standard/Premium/grant/expired/downgraded/removed; security-preview-resume-receipt.json: cleanup counts zero, temporary access revoked, production unchanged.",
+        "high-preview-deployment.json and hosted-high-monitor-probe.json preserve current source/protection/checkout/session checks; temporary fixture cleanup counts zero."
+      ],
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SECURITY-DEPS-001",
+      "priority": 0,
+      "role": "implementation",
+      "title": "Remediate critical production dependency advisories with compatible patched versions",
+      "source": "Production readiness goal; actual npm audit --omit=dev --json; user Phase6 stop on critical safety issues",
+      "files": [
+        "app/account/page.tsx",
+        "app/api/cg/pools/[address]/ohlcv/route.ts",
+        "app/api/cg/token-intelligence/[mint]/route.ts",
+        "app/api/cg/tokens/multi/[addresses]/route.ts",
+        "app/api/demo-portfolios/[id]/analytics/route.ts",
+        "app/api/demo-portfolios/[id]/events/route.ts",
+        "app/api/demo-portfolios/[id]/export/route.ts",
+        "app/api/demo-portfolios/[id]/history/route.ts",
+        "app/api/demo-portfolios/[id]/import/route.ts",
+        "app/api/demo-portfolios/[id]/orders/[orderId]/cancel/route.ts",
+        "app/api/demo-portfolios/[id]/orders/route.ts",
+        "app/api/demo-portfolios/[id]/positions/route.ts",
+        "app/api/demo-portfolios/[id]/quote/route.ts",
+        "app/api/demo-portfolios/[id]/reset/route.ts",
+        "app/api/demo-portfolios/[id]/route.ts",
+        "app/api/demo-portfolios/[id]/trades/route.ts",
+        "app/api/reports/[id]/card/route.tsx",
+        "app/api/smart-money/wallets/[address]/activity/route.ts",
+        "app/api/smart-money/wallets/[address]/metrics/route.ts",
+        "app/api/stocks/[mint]/route.ts",
+        "app/api/stocks/[mint]/smart-money/route.ts",
+        "app/api/stocks/logo/[ticker]/route.ts",
+        "app/api/stocks/route.ts",
+        "app/api/v1/tokens/[mint]/coverage/route.ts",
+        "app/api/v1/tokens/[mint]/export/route.ts",
+        "app/api/v1/tokens/[mint]/route.ts",
+        "app/embed/token/[mint]/TokenWidget.tsx",
+        "app/embed/token/[mint]/page.tsx",
+        "app/guides/[slug]/page.tsx",
+        "app/markets/[coin]/page.tsx",
+        "app/portfolios/[type]/analytics/page.tsx",
+        "app/portfolios/[type]/history/page.tsx",
+        "app/reports/[id]/page.tsx",
+        "app/share/token/[mint]/opengraph-image.tsx",
+        "app/share/token/[mint]/page.tsx",
+        "app/stocks/[mintAddress]/page.tsx",
+        "app/stocks/issuers/[slug]/page.tsx",
+        "app/tokens/[mint]/page.tsx",
+        "next.config.mjs",
+        "package-lock.json",
+        "package.json",
+        "tests/nextRequestContext.ts",
+        "tests/verify_coverage_api.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_monitor_history_quota.ts",
+        "tsconfig.json"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Triage actual application exposure and select compatible supported patches; never use blind audit fix --force",
+        "Resolve critical production advisories; document remaining high findings with evidence",
+        "Use fresh isolated physical dependencies and rerun auth/ownership/billing/provider/UI/build gates before deployment"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding.",
+      "evidence": [
+        "dependency-audit-verification.json and logs/DEPENDENCY-AUDIT-001.out/.err/.exit preserve actual exit1 and advisory references; no fix/install was attempted.",
+        "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "493fb945f82202ae8b04bbfb4aa956c65450932e"
+    },
+    {
+      "id": "SECURITY-HIGH-001",
+      "priority": 0,
+      "role": "implementation",
+      "title": "Remove high findings from the installed production dependency graph",
+      "source": "Actual final production audit: zero critical and 31 high package entries",
+      "files": [
+        "Dockerfile",
+        "components/SolanaWalletProvider.tsx",
+        "package-lock.json",
+        "package.json",
+        "tests/verify_bigint_browser.cjs",
+        "tests/verify_bigint_buffer.mjs",
+        "tests/verify_dependency_artifact.mjs",
+        "vendor/bigint-buffer/LICENSE",
+        "vendor/bigint-buffer/README.md",
+        "vendor/bigint-buffer/index.cjs",
+        "vendor/bigint-buffer/index.d.cts",
+        "vendor/bigint-buffer/package.json",
+        "release/queue.json",
+        "release/SECURITY_DEPENDENCIES.md",
+        "release/VERIFICATION.md",
+        "release/OPERATIONS.md",
+        "release/MONITOR_ACCESS.md",
+        "release/README.md"
+      ],
+      "dependencies": [
+        "SECURITY-DEPS-001"
+      ],
+      "acceptance": [
+        "Actual fresh installed audit has0critical/0high, moderate findings retained without suppressions",
+        "Keep current SPLToken/web3/Phantom/Solflare versions and payment semantics; no breaking downgrade",
+        "PureJS replacement handles unsigned byte order,offsets,large integers,invalid inputs,CJS/ESM/browser and standalonebilling packaging",
+        "Existing targeted/fullgate/TypeScript/browser checks pass and independent read-only review approves before commit"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally atab2f1c6. Authoritative stateVERIFIED,0critical/0high/20moderate; no automatic duplicate coding.",
+      "evidence": [
+        "security-remaining-high.json and logs/SECURITY-DEPS-001-final-production-audit.out preserve all 31 high package entries. Phantom/Solflare are the only explicit app adapters; SPL Token is used by billing and portfolio code.",
+        "Baseline31high, reduced6high after umbrella removal, finalinstalled0high. Six conversion tests, browser conversion,standalonebilling artifact,30commandgate and148Monitor browser scenarios pass.",
+        "Preview11308ad atdpl_8uJxTyAnR4MdkXu5USXkriSUowHJ reachesREADY; productpaths match localab2f1c6; checkoutdisabled."
+      ],
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--test",
+            "tests/verify_bigint_buffer.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_bigint_browser.cjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_dependency_artifact.mjs"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ab2f1c65a999ee14dcaf497bab2efdd37d2d3c09"
+    },
+    {
+      "id": "SECURITY-CHECKPOINT-001",
+      "priority": 4,
+      "role": "triage",
+      "title": "Persist the reviewed dependency/preview checkpoint and Next16 runner checks",
+      "source": "Original persistent queue, actual exit evidence and independent review requirements",
+      "files": [
+        "release/queue.json",
+        "release/runner.py",
+        "release/README.md",
+        "release/OPERATIONS.md",
+        "release/MONITOR_ACCESS.md",
+        "release/VERIFICATION.md",
+        "release/SECURITY_DEPENDENCIES.md"
+      ],
+      "dependencies": [
+        "SECURITY-DEPS-001",
+        "RELEASE-GATE-002"
+      ],
+      "acceptance": [
+        "Record zero-critical candidate, exact source and remaining gates without claiming production readiness",
+        "Generate Next16 types before future TypeScript checks and preserve Webpack builds",
+        "Run offline runner/PostgreSQL lifetime regressions; retain real logs/exits",
+        "Independent read-only review before commit; preserve conditional production permission and original checkout"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally after offline checks and independent Sol read-only review. Authoritative state VERIFIED after checkpoint commit; do not duplicate coding.",
+      "evidence": [
+        "Candidate critical fixes and local gate already verified; hosted quota and production rollout remain open.",
+        "11 offline tests pass; queue schema/dependencies and diff checks pass. Review approved rollback correction and exact source/protection evidence; no production deployment.",
+        "WSL enabled service entered activating on distro startup during checkpoint locks; no cloud worker ran. Disabled and stopped the owned user service for release HOLD, then verified inactive. Resume requires re-enable after blocker resolution; paused state retained."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "95363fa464313a25b111d702ff3129ec59a19301"
+    }
+  ],
+  "status_semantics": {
+    "status": "Initial execution fallback only, including guards against duplicate external coding. External state.json is authoritative.",
+    "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
+    "checkpoint_commit": "Reviewed task commit from external state, if any."
+  },
+  "checkpoint_at": "2026-12-26T19:15:16.881511+00:00"
+}

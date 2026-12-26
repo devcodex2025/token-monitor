@@ -7,15 +7,16 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { mint: string } }
+  { params }: { params: Promise<{ mint: string }> }
 ) {
-  if (!canonicalSolanaAddress(params.mint)) {
+  const { mint } = await params;
+  if (!canonicalSolanaAddress(mint)) {
     return NextResponse.json({ error: 'Invalid Solana mint address' }, { status: 400 });
   }
 
   try {
     const stockResult = await discoverTokenizedStocks();
-    const asset = getStockByMint(stockResult.assets, params.mint);
+    const asset = getStockByMint(stockResult.assets, mint);
     if (!asset) {
       return NextResponse.json(
         { error: 'Mint is not in the currently verified stock registry' },
@@ -27,7 +28,7 @@ export async function GET(
       '';
     const verified = await getVerifiedSmartMoneyWallets(heliusApiKey);
     return NextResponse.json({
-      mintAddress: params.mint,
+      mintAddress: mint,
       trackedWalletCount: verified.wallets.length,
       currentHolders: null,
       recentPurchases: null,

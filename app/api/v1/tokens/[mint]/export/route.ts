@@ -19,9 +19,9 @@ const ERROR_HEADERS = {
 
 export async function GET(
   request: NextRequest,
-  context: { params: { mint: string } }
+  context: { params: Promise<{ mint: string }> }
 ) {
-  const mint = context.params.mint?.trim();
+  const mint = (await context.params).mint?.trim();
   if (!mint || !validateSolanaAddress(mint)) {
     return NextResponse.json(
       { error: 'Invalid Solana token mint address.' },

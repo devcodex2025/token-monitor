@@ -10,18 +10,18 @@ const coins = [
   { id: 'ethereum', name: 'Ethereum', symbol: 'ETH' },
   { id: 'solana', name: 'Solana', symbol: 'SOL' },
 ];
-type Props = { params: { coin: string } };
+type Props = { params: Promise<{ coin: string }> };
 function getCoin(id: string) {
   return coins.find((c) => c.id === id) ?? notFound();
 }
-export function generateMetadata({ params }: Props) {
+export async function generateMetadata({ params }: Props) {
   return {
-    title: getCoin(params.coin).name + ' price chart in USD | Token Monitor',
+    title: getCoin((await params).coin).name + ' price chart in USD | Token Monitor',
     robots: { index: false, follow: true },
   };
 }
 export default async function CoinPage({ params }: Props) {
-  const coin = getCoin(params.coin);
+  const coin = getCoin((await params).coin);
   const [quotes, history] = await Promise.all([
     marketOverview().catch(() => []),
     marketHistory(coin.id).catch(() => []),

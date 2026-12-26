@@ -6,13 +6,14 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(
   _request: NextRequest,
-  { params }: { params: { id: string; orderId: string } }
+  { params }: { params: Promise<{ id: string; orderId: string }> }
 ) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  const portfolio = await getPortfolioById(params.id, user.id);
+  const { id: portfolioId, orderId } = await params;
+  const portfolio = await getPortfolioById(portfolioId, user.id);
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
@@ -20,7 +21,7 @@ export async function POST(
   const now = Date.now();
   const outcome = await db.transaction(async () => {
     const order = await db.prepare(`SELECT id, status, reserved_cash_cents AS "reservedCashCents"
-      FROM token_monitor.demo_portfolio_orders WHERE id = ? AND portfolio_id = ?`).get(params.orderId, portfolio.id) as
+      FROM token_monitor.demo_portfolio_orders WHERE id = ? AND portfolio_id = ?`).get(orderId, portfolio.id) as
       { id: string; status: string; reservedCashCents: string } | undefined;
     if (!order) return 'missing';
     if (order.status !== 'pending') return 'closed';
@@ -36,6 +37,6 @@ export async function POST(
   if (outcome !== 'cancelled') return NextResponse.json({ error: 'Order is no longer pending' }, { status: 409 });
   return NextResponse.json({
     cancelled: true,
-    orderId: params.orderId,
+    orderId,
   });
 }

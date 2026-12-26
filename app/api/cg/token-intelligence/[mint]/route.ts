@@ -15,9 +15,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(
   req: NextRequest,
-  context: { params: { mint: string } }
+  context: { params: Promise<{ mint: string }> }
 ) {
-  const mint = context.params.mint?.trim();
+  const mint = (await context.params).mint?.trim();
   if (!mint) {
     return NextResponse.json({ error: 'Token mint is required' }, { status: 400 });
   }

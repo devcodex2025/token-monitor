@@ -4,8 +4,9 @@ import { chromium } from 'playwright-core';
 export async function verifyRadarBrowser(origin, path, addresses) {
   const browser = await chromium.launch({ executablePath:process.env.TEST_CHROME_PATH, headless:true });
   try {
-    for (const width of [390,1365]) {
+    for (const [width, theme] of [390,1365].flatMap(size => ['standard','orange'].map(value => [size,value]))) {
       const page = await browser.newPage({ viewport:{ width, height:900 }, permissions:['clipboard-read','clipboard-write'] });
+      await page.addInitScript(value => localStorage.setItem('tm-theme', value), theme);
       page.setDefaultTimeout(12000);
       const errors = [];
       page.on('pageerror', error => { console.error(page.url(), error.message.slice(0,35)); errors.push(error.message); });
@@ -29,12 +30,13 @@ export async function verifyRadarBrowser(origin, path, addresses) {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 1, name + ' overflow ' + overflow);
         assert.deepEqual(errors,[],name);
-        if (process.env.TEST_CAPTURE_DIR) await page.screenshot({ path:process.env.TEST_CAPTURE_DIR + '/' + name + '-' + width + '.png' });
-        console.log('Chrome', width, name);
+        if (process.env.TEST_CAPTURE_DIR) await page.screenshot({ path:process.env.TEST_CAPTURE_DIR + '/' + name + '-' + width + '-' + theme + '.png' });
+        console.log('Chrome', width, theme, name);
       };
       const visible = text => page.getByText(text,{ exact:false }).first().waitFor();
       const click = name => page.getByRole('button',{ name }).first().click();
       await open('/early-radar');
+      await page.locator(`html[data-theme="${theme}"]`).waitFor({ state:'attached' });
       await visible('Scan snapshot & holdings');
       await visible('TEST2 · 3/4');
       await click(/Strict Signals/);

@@ -5,6 +5,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function Page({ params }: { params: any }) {
-  return <Client params={params} />;
+export default async function Page({ params }: { params: Promise<{ mintAddress: string }> }) {
+  return <Client params={await params} />;
 }

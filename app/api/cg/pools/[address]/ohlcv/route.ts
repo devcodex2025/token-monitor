@@ -3,6 +3,7 @@ import { cgRequest } from '@/lib/cgHttp';
 
 export const dynamic = 'force-dynamic';
 
-export function GET(request: NextRequest, { params }: { params: { address: string } }) {
-  return cgRequest(request, 'ohlcv', params.address);
+export async function GET(request: NextRequest, { params }: { params: Promise<{ address: string }> }) {
+  const { address } = await params;
+  return cgRequest(request, 'ohlcv', address);
 }

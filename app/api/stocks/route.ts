@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
         if (error instanceof EmptyStockDirectory) return discoverTokenizedStocks();
         throw error;
       });
-    if (refresh && result.assets.length > 0) revalidateTag(stockDirectoryTag);
+    if (refresh && result.assets.length > 0) revalidateTag(stockDirectoryTag, { expire: 0 });
     let assets = result.assets.filter((asset) => {
       if (
         search &&

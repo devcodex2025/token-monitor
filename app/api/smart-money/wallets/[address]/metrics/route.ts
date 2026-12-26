@@ -32,11 +32,12 @@ async function getLeaderboardHtml(): Promise<string> {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { address: string } }
+  { params }: { params: Promise<{ address: string }> }
 ) {
+  const { address } = await params;
   try {
     const verified = await getSmartMoneyDirectory(getHeliusApiKeyFromRequest(request));
-    const wallet = verified.wallets.find((candidate) => candidate.address === params.address);
+    const wallet = verified.wallets.find((candidate) => candidate.address === address);
     if (!wallet) {
       return NextResponse.json(
         { error: 'Wallet is not in the currently verified public-label seed list' },

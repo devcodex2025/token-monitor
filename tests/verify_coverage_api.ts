@@ -11,7 +11,7 @@ process.env.TOKEN_MONITOR_DATA_DIR = dir;
 const { GET } = await import('../app/api/v1/tokens/[mint]/coverage/route');
 const { recordTokenObservations } = await import('../lib/observationDb');
 const mint = 'So11111111111111111111111111111111111111112';
-const query = (q: string) => GET(new NextRequest('http://localhost/api/v1/tokens/' + mint + '/coverage?' + q), { params: { mint } });
+const query = (q: string) => GET(new NextRequest('http://localhost/api/v1/tokens/' + mint + '/coverage?' + q), { params: Promise.resolve({ mint }) });
 try {
   for (const bad of ['days=0', 'days=366', 'days=2.5', 'from=-1', 'maxGapMs=1000']) {
     assert.equal((await query(bad)).status, 400);
