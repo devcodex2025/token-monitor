@@ -11,9 +11,27 @@ from uuid import uuid4
 
 
 def main():
-    docker = ["docker"]
-    if platform.system() == "Windows":
-        docker = ["wsl.exe", "--distribution", "Ubuntu", "--", "docker"]
+    if platform.system() != "Windows":
+        return run_fixture(["docker"])
+
+    wsl = ["wsl.exe", "--distribution", "Ubuntu"]
+    # Keep a WSL process active while the Windows test runs outside the distro.
+    keepalive = subprocess.Popen(
+        [*wsl, "--exec", "cat"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    try:
+        return run_fixture([*wsl, "--", "docker"])
+    finally:
+        # communicate closes stdin, so cat exits on EOF.
+        try:
+            keepalive.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            keepalive.kill()
+            keepalive.wait(timeout=5)
+
+
+def run_fixture(docker):
     identifier = sha256(str(Path.cwd().resolve()).encode()).hexdigest()[:24]
     name = "token-monitor-release-" + identifier
     label = "org.token-monitor.disposable-test"
