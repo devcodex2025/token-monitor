@@ -20,6 +20,9 @@ The missing source-side preview build guard is now implemented and verified in `
 
 ## Current scoped evidence
 
+Hosted MARKET-001 partial observation: protected READY source d11b62a returned directory200 (20public-label/identity-unverified wallets), first-wallet metrics200 with explicit Subglow/Kolscan attribution, and latest activity200 (59raw transactions,0matching activities,1page).90d metrics remain null. Sanitized external receipt: smart-money-hosted-availability-current.json. This does not certify source-reported financial figures, current local patches or full hosted responsive/error acceptance; MARKET-001 remains BLOCKED.
+
+
 SMART-MONEY-ERROR-SAFETY-20261227 — Протестовано; Виконано (VERIFIED). Four API routes now return fixed error text and safe structured logs instead of raw upstream messages. Baseline test exposed a synthetic URL/key marker (exit1);11mocked RPC/network/429/no-data scenarios now pass (exit0). Existing parser tests, TypeScript and diff checks exit0; independent read-only review passed. Real provider coverage, completeness and financial metrics remain unverified. Commit hash is in the external receipt.
 
 
@@ -52,7 +55,7 @@ The original checkout is preserved. Verification source lives in the isolated `r
 | PREVIEW-SCOPE-REPAIR-20261227 | Original scopes restored; sensitive Development placeholders cannot be renamed, and future release-branch builds require separate test credentials. |
 | MARKET-001 | Current candidate full real-provider acceptance, Smart Money coverage and provider failure states. Helius Free uses history; enhanced subscription is unsupported and unnecessary for the chosen policy. |
 | MONITOR-MANUAL-STOP-20261227 | Fresh manual Stop browser run is blocked: automatic approval review rejected separate local server startup with only “blocked by policy”; no bypass. Automatic quota stop was observed on the hosted source. |
-| MONITOR-QUOTA-001 | MARKET-001 and PREVIEW-004; local implementation children are verified. |
+| MONITOR-QUOTA-001 | MARKET-001 remains open; PREVIEW-004 hosted quota and local implementation children are VERIFIED. |
 | ACCOUNT-DEMO-RELEASE-001 | Current hosted account/ownership/UI acceptance and environment-scope repair. Local populated charts and HTTP import now pass. |
 | PREVIEW-001 | Conversion receipt, monitoring delivery and complete rollback/authentication rehearsal. |
 | SIGNAL-002 | Approved continuously running worker/provider and a real seven-day observation. |
