@@ -1938,6 +1938,39 @@
         "Latest exact next.config.mjs staged on C: node node_modules/next/dist/bin/next build --webpack exit0. Existing27standalone trace omissions remain separate packaging limitation.",
         "Independent read-only review: no concrete defects, git diff --check exit0. Build/config boundary does not independently prove runtime credential availability or standalone runtime isolation."
       ]
+    },
+    {
+      "id": "PREVIEW-CANDIDATE-20261227",
+      "priority": 4,
+      "title": "Publish reviewed account source to protected isolated preview with approved nonsecret policy",
+      "source": "User approved protected test deployment and release branch preview variables; PREVIEW-004",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-ISOLATION-GUARD-20261227",
+        "ACCOUNT-SUMMARY-TRANSITION-20261227"
+      ],
+      "acceptance": [
+        "Copy only approved900000/3000/history/worker0 branch-scoped preview policy",
+        "Fast-forward push only release/account-dashboard-refresh after tests; preserve main and original checkout",
+        "Exact reviewed Git source reaches READY with protected preview and build isolation guard",
+        "Read-only billing/auth smoke and production baseline unchanged; record external secret-scope discrepancy honestly"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Vercel create_project_env created exactly4plain preview variables onrelease/account-dashboard-refresh:900000/3000/history/worker0;failed=[];production and secrets untouched.",
+        "git fetch origin release/account-dashboard-refresh exit0;14local ahead0remote ahead. git push origin HEAD:refs/heads/release/account-dashboard-refresh exit0,6f4a80d->4baf4ae. Main untouched.",
+        "Exact Git SHA4baf4ae8352002ae8a566df4ac21ae154829ee4b auto-created preview deploymentdpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA, currentlyBUILDING. Do not restart while handle remains live.",
+        "Vercel CLI48.12.0 installed (version exit0), whoami exit1 reports no saved credentials. No login attempt/token retrieval/retry. Use existing authenticated connector; deployment handle remainsBUILDING.",
+        "Deploymentdpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA READY, exact source4baf4ae8352002ae8a566df4ac21ae154829ee4b. Config build guard accepted approved isolated DB and worker0.",
+        "Protected deployment fetch: /api/billing200 enabledfalse; /api/auth/providers200 google+wallet with stablepreviewcallback; anonymous /api/demo-portfolios401 AUTH_REQUIRED. No real funds or provider transactions.",
+        "Stable OAuth preview alias reassigned fromdpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 todpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA; mapping reread and stable/api/billing200 enabledfalse. Previous alias target retained for rollback.",
+        "Production baseline reread after alias update:61d04448dfba6fa69deadb1363450fff5ff8a9ec/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S READY unchanged. Environment-secret copy discrepancy remains external blocker; not certified resolved."
+      ]
     }
   ],
   "status_semantics": {

@@ -8,13 +8,13 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 | P1 | 8 | 1 |
 | P2 | 12 | 2 |
 | P3 | 4 | 0 |
-| P4 | 6 | 2 |
+| P4 | 7 | 2 |
 | P5 | 0 | 1 |
-| Total | 42 | 6 |
+| Total | 43 | 6 |
 
 The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
-**Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Existing protected account preview is READY at `6f4a80d`, deployment `dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266`. Recent local commits are not deployed. Existing conditional production authorization remains valid after all release gates pass.
+**Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Current protected account preview is READY at exact source `4baf4ae8352002ae8a566df4ac21ae154829ee4b`, deployment `dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA`. Stable Google preview alias now points to it; prior target `dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266` is retained for rollback. Protected billing/providers/anonymous ownership smoke passed; checkout remains disabled. Existing conditional production authorization remains valid after all release gates pass.
 
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
@@ -45,7 +45,7 @@ The original checkout is preserved. Verification source lives in the isolated `r
 | SIGNAL-002 | Approved continuously running worker/provider and a real seven-day observation. |
 | DEPENDENCIES-001 | Validated holder/issuance feeds, licensed benchmarks, approved external delivery and AI dependencies. |
 
-Preview env metadata was rechecked: four original write-only secrets remain scoped to `release/account-dashboard-refresh`, with four empty Development placeholders from the earlier unsuccessful copy. This is a known configuration discrepancy, not a verified copy. Do not widen preview secret scope or overwrite unknown values. Helius has a global existing key and a preview-auth-specific override; no value was revealed or changed. Quota policy currently has a preview-auth override, not a release-branch override. Production variables were not changed.
+Preview env metadata was rechecked: four original write-only secrets remain scoped to `release/account-dashboard-refresh`, with four empty Development placeholders from the earlier unsuccessful copy. This is a known configuration discrepancy, not a verified copy. Do not widen preview secret scope or overwrite unknown values. Helius has a global existing key and a preview-auth-specific override; no value was revealed or changed. The approved900000/3000/history/worker0 nonsecret policy is now copied narrowly to the release branch; secrets were not copied or changed. Production variables were not changed.
 
 Next recommended work: resolve the precise preview configuration, then run hosted provider/quota acceptance against the reviewed source. No provider upgrade, credit purchase or new service is approved.
 
