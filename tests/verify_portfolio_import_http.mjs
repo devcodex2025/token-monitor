@@ -224,15 +224,17 @@ try {
   console.log('Portfolio import HTTP integration passed for auth, sizing, market data, replay, rollback and 50 assets.');
 
   if (process.env.TEST_CHROME_PATH) {
-    const browserUser = new Client();
-    await browserUser.signIn(true);
-    const portfolio = await browserUser.create('stocks');
     const { verifyImportInBrowser } = await import('./verify_portfolio_import_browser.mjs');
-    await verifyImportInBrowser(origin, browserUser.cookies, { nvda: mint(1), aapl: mint(2) });
-    const browserTrades = await trades(browserUser, portfolio);
-    assert.equal(browserTrades.length, 3);
-    assert.equal(browserTrades.reduce((sum, trade) => sum + BigInt(trade.netValueCents), 0n), 75_000n);
-    console.log('Browser end-to-end passed for staged files, preview, and full and partial confirmations.');
+    for (const width of [390, 1365]) for (const theme of ['standard', 'orange']) {
+      const browserUser = new Client();
+      await browserUser.signIn(true);
+      const portfolio = await browserUser.create('stocks');
+      await verifyImportInBrowser(origin, browserUser.cookies, { nvda: mint(1), aapl: mint(2), width, theme });
+      const browserTrades = await trades(browserUser, portfolio);
+      assert.equal(browserTrades.length, 3);
+      assert.equal(browserTrades.reduce((sum, trade) => sum + BigInt(trade.netValueCents), 0n), 75_000n);
+      console.log(`Browser import passed: ${width}px/${theme}, persisted receipt, staged files, full/partial confirmations.`);
+    }
   }
 } catch (error) {
   process.exitCode = 1;

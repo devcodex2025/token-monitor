@@ -1795,7 +1795,9 @@
       "source": "Actual optional import browser failure during release gate",
       "files": [
         "tests/verify_portfolio_import_browser.mjs",
-        "components/PortfolioJsonImport.tsx"
+        "components/PortfolioJsonImport.tsx",
+        "components/DemoPortfolioModule.tsx",
+        "tests/verify_portfolio_import_http.mjs"
       ],
       "dependencies": [
         "ACCOUNT-IMPORT-REGRESSION-20261227"
@@ -1805,15 +1807,22 @@
         "Diagnose response and visible form state",
         "Minimal fix, unit/HTTP/browser checks, independent review and scoped commit"
       ],
-      "status": "BLOCKED",
-      "checkpoint_status": "BLOCKED",
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
       "attempts": 2,
       "evidence": [
         "Two local disposable PostgreSQL runs with TEST_CHROME_PATH fail the Import success assertion at verify_portfolio_import_browser.mjs:145 after HTTP integration passes. No product fix applied.",
         "Browser failure is distinct from passing HTTP import; parent release is not VERIFIED. Temporary diagnostic edit reverted.",
         "No further retries in this task without a new diagnosis; inspect saved response/UI state with a focused diagnostic task.",
-        "Build environment: D drive full; exact source staged on C. C build passes but standalone trace warnings require separate packaging check."
-      ]
+        "Build environment: D drive full; exact source staged on C. C build passes but standalone trace warnings require separate packaging check.",
+        "Diagnostic run: exit 1, import form returned to empty $1000 state while holdings included purchased 37.5 NVDA; established product state-reset cause rather than provider/transaction failure.",
+        "node --import tsx tests/verify_portfolio_import.ts: exit 0; allocation, fixed-point calculations, both asset types, legacy quantities and bounded parsing.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false: exit 0.",
+        "C staged source with exact three-file patch: node node_modules/next/dist/bin/next build --webpack: exit 0; existing 27 out-of-root standalone trace warnings remain a packaging limitation.",
+        "TEST_CHROME_PATH configured; python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs: exit 0; disposable PostgreSQL, auth/market/replay/rollback/50 assets and four browser cases (390/1365 x standard/orange). Receipt and $500 budget survive holdings refresh; no page overflow; 3 trades total $750 synthetic per browser identity.",
+        "Independent read-only review: no concrete defects; identity guard preserved; git diff --check exit 0. Same-context two-user browser switching remains a separate release criterion."
+      ],
+      "resolution": "Focused diagnostic reproduced a successful DB import followed by a remounted empty form. Split identity/type reset from same-account revision loading so the receipt and budget survive refresh."
     }
   ],
   "status_semantics": {
@@ -1821,7 +1830,7 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-26T19:15:16.881511+00:00",
+  "checkpoint_at": "2026-12-27",
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",
