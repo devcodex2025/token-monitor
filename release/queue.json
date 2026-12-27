@@ -2344,6 +2344,34 @@
         "Виконано (VERIFIED): focused error mapping only. MARKET-001 broader hosted provider/UI acceptance remains BLOCKED. Commit hash recorded in external metadata-rpc-error-current.json after commit."
       ],
       "checkpoint_commit": null
+    },
+    {
+      "id": "METADATA-CONFIG-ERROR-20261227",
+      "priority": 1,
+      "title": "Report missing metadata credentials as configuration failure rather than quota exhaustion",
+      "source": "MARKET-001 accurate provider failures; app/api/token-info/route.ts missing-key inspection",
+      "files": [
+        "app/api/token-info/route.ts",
+        "tests/verify_token_info_providers.ts"
+      ],
+      "dependencies": [
+        "METADATA-RPC-ERROR-20261227"
+      ],
+      "acceptance": [
+        "Baseline missing key must reproduce inaccurate quota error",
+        "Missing server key returns503 with accurate configuration message and existing needsApiKey hint",
+        "No Helius request on missing-key branch; existing provider tests and TypeScript pass",
+        "Independent read-only review before commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_token_info_providers.ts — baseline exit1 (500 !=503); after fix exit0. Asserts accurate config message, needsApiKey true and no Helius call. Provider I/O mocked.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Independent read-only review found no concrete defects. Existing Monitor consumer handles all non-OK metadata responses equally; this is API semantics only, no UI-message acceptance claim.",
+        "Виконано (VERIFIED). Local commit hash recorded in external metadata-config-error-current.json. MARKET-001 remains BLOCKED pending full hosted acceptance."
+      ],
+      "checkpoint_commit": null
     }
   ],
   "status_semantics": {

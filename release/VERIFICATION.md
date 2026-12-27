@@ -5,12 +5,12 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 | Priority | VERIFIED | BLOCKED |
 |---|---:|---:|
 | P0 | 14 | 2 |
-| P1 | 9 | 1 |
+| P1 | 10 | 1 |
 | P2 | 14 | 2 |
 | P3 | 6 | 1 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 51 | 8 |
+| Total | 52 | 8 |
 
 The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is a ninth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -19,6 +19,9 @@ The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANN
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+METADATA-CONFIG-ERROR-20261227 — Протестовано; Виконано (VERIFIED). Missing Helius credentials now return truthful configuration-unavailable503 instead of fabricated rate-limit500. Baseline regression exit1; after fix targeted tests, TypeScript and diff checks exit0. No Helius request when key is absent. Independent review passed. API-only acceptance: existing Monitor UI does not render this metadata error text. Commit hash is in the external receipt.
+
 
 METADATA-RPC-ERROR-20261227 — Протестовано; Виконано (VERIFIED). A mocked HTTP200 Helius JSON-RPC rejection reproduced incorrect404 (test exit1); focused fix returns sanitized502. Targeted provider regression, TypeScript and diff checks exit0; independent read-only review passed. CoinGecko fallback and empty-result404 remain covered. This is not real-provider acceptance or exhaustive RPC classification. Local commit hash is recorded in the external receipt.
 

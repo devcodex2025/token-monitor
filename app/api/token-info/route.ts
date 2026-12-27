@@ -30,11 +30,10 @@ export async function GET(req: NextRequest) {
 
   const apiKey = getHeliusApiKeyFromRequest(req) || process.env.HELIUS_API_KEY;
   if (!apiKey) {
-    const usingUserKey = Boolean(getHeliusApiKeyFromRequest(req));
-    const message = usingUserKey 
-      ? 'Helius API key not configured' 
-      : 'Server rate limit exceeded. Please provide your own Helius API key to continue.';
-    return NextResponse.json({ error: message, needsApiKey: !usingUserKey }, { status: 500 });
+    return NextResponse.json({
+      error: 'Token metadata provider is not configured. Please provide your own Helius API key to continue.',
+      needsApiKey: true,
+    }, { status: 503 });
   }
 
   try {

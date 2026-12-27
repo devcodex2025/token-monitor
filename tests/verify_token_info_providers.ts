@@ -38,6 +38,15 @@ try {
   clearCoinGeckoCache();
   heliusPayload = {};
   assert.equal((await call()).status, 404, 'missing result remains distinct from RPC failure');
+  clearCoinGeckoCache();
+  const callsBeforeMissingKey = heliusCalls;
+  delete process.env.HELIUS_API_KEY;
+  const unconfigured = await call();
+  assert.equal(unconfigured.status, 503, 'missing credentials are provider unavailability');
+  assert.match(unconfigured.body.error, /not configured/i);
+  assert.doesNotMatch(unconfigured.body.error, /rate limit|exceeded/i);
+  assert.equal(unconfigured.body.needsApiKey, true);
+  assert.equal(heliusCalls, callsBeforeMissingKey, 'missing credentials must not call Helius');
   assert.equal((await GET(new NextRequest('http://localhost/api/token-info?address=invalid'))).status, 400);
   console.log('CoinGecko metadata mapping, partial-data fallback and provider-error checks passed');
 } finally { axios.get = get; axios.post = post; fs.rmSync(dir, { recursive: true, force: true }); }
