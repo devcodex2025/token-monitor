@@ -1626,6 +1626,32 @@
       ],
       "checkpoint_status": "VERIFIED",
       "checkpoint_commit": "95363fa464313a25b111d702ff3129ec59a19301"
+    },
+    {
+      "id": "MONITOR-REGRESSION-20261227",
+      "priority": 0,
+      "title": "Verify current shared Monitor authorization and quota regressions",
+      "source": "release/PRODUCT_ROADMAP.md priority 1; user requires tests and commit per completed task",
+      "files": [
+        "tests/verify_monitor_access.ts",
+        "tests/verify_monitor_history_quota.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MONITOR-HISTORY-QUOTA-001"
+      ],
+      "acceptance": [
+        "Existing access, isolated PostgreSQL quota and Helius cache/cooldown suites exit 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Source 9ec5841; node --import tsx --test tests/verify_monitor_access.ts: exit 0, 14 tests passed",
+        "python -B release/local_postgres.py node --import tsx --test tests/verify_monitor_history_quota.ts: exit 0; disposable WSL Docker PostgreSQL cleaned up",
+        "node --import tsx tests/verify_helius_history.ts: exit 0; cache isolation, timestamps, cursor validation and rate-limit cooldown passed",
+        "Fixtures only: real provider acceptance MARKET-001 and hosted quota PREVIEW-004 remain BLOCKED."
+      ]
     }
   ],
   "status_semantics": {
