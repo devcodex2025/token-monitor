@@ -18,7 +18,7 @@ export default function AssetLogo({
   const [failed, setFailed] = useState<string[]>([]);
   const image = [src, fallback].find(
     (url) =>
-      url && !failed.includes(url) && (url.startsWith('https://') || url.startsWith('/api/stocks/logo/')),
+      url && !failed.includes(url) && (url.startsWith('https://') || url.startsWith('/api/stocks/logo/') || url === '/logos/solana-logomark.png'),
   );
   return image ? (
     image.startsWith('/') ? (

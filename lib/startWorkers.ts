@@ -56,7 +56,7 @@ export function startWorkers() {
     const timer = setInterval(() => { void runWarmup(); }, 3.5 * 60 * 1000);
     timer.unref();
   }
-  if (!globalForWorkers.__demoPortfolioOrderWorkerStarted) {
+  if (process.env.DEMO_ORDER_WORKER_ENABLED === '1' && !globalForWorkers.__demoPortfolioOrderWorkerStarted) {
     globalForWorkers.__demoPortfolioOrderWorkerStarted = true;
     let running = false;
     const timer = setInterval(async () => {

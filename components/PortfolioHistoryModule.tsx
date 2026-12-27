@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { PreloaderPanel } from '@/components/Preloader';
+import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
 
 interface PortfolioTrade {
   id: string;
+  assetMint: string;
   assetName: string;
   assetSymbol: string;
   side: 'buy' | 'sell';
@@ -42,7 +44,7 @@ function quantity(value: string): string {
     const fraction = (units % scale).toString().padStart(8, '0').replace(/0+$/, '');
     return fraction ? `${whole}.${fraction}` : whole.toString();
   } catch {
-    return '0';
+    return 'N/A';
   }
 }
 
@@ -51,24 +53,29 @@ export default function PortfolioHistoryModule({
 }: {
   type: 'stocks' | 'crypto';
 }) {
-  const { status } = useSession();
+  const { status, data: session } = useSession();
+  const userId = session?.user?.id;
+  const [loadedUser, setLoadedUser] = useState<string | undefined>();
   const [portfolioId, setPortfolioId] = useState<string | null>(null);
   const [trades, setTrades] = useState<PortfolioTrade[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const images = usePortfolioImages(type, trades.map(trade => trade.assetMint));
   const [side, setSide] = useState<'all' | 'buy' | 'sell'>('all');
 
   useEffect(() => {
-    if (status !== 'authenticated') {
+    setTrades([]); setPortfolioId(null); setLoadedUser(undefined);
+    const controller = new AbortController();
+    if (status !== 'authenticated' || !userId) {
       setLoading(status === 'loading');
-      return;
+      return () => controller.abort();
     }
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
         const portfolioResponse = await fetch('/api/demo-portfolios', {
-          cache: 'no-store',
+          cache: 'no-store', signal: controller.signal,
         });
         const portfolioPayload = await portfolioResponse.json();
         if (!portfolioResponse.ok) throw new Error(portfolioPayload.error || 'Unable to load portfolio');
@@ -77,23 +84,29 @@ export default function PortfolioHistoryModule({
             item.portfolioType === type
         ) as { id: string } | undefined;
         if (!portfolio) throw new Error('Initialize the demo portfolio before viewing history');
+        if (controller.signal.aborted) return;
         setPortfolioId(portfolio.id);
         const sideParam = side === 'all' ? '' : `&side=${side}`;
         const tradesResponse = await fetch(
           `/api/demo-portfolios/${portfolio.id}/trades?limit=200${sideParam}`,
-          { cache: 'no-store' }
+          { cache: 'no-store', signal: controller.signal }
         );
         const tradesPayload = await tradesResponse.json();
         if (!tradesResponse.ok) throw new Error(tradesPayload.error || 'Unable to load trade history');
-        setTrades(tradesPayload.trades || []);
+        if (!controller.signal.aborted) setTrades(tradesPayload.trades || []);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unable to load trade history');
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Unable to load trade history');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) { setLoadedUser(userId); setLoading(false); }
       }
     };
     void load();
-  }, [status, type, side]);
+    return () => controller.abort();
+  }, [status, userId, type, side]);
+
+  if (status === 'authenticated' && !userId) {
+    return <main className="min-h-screen p-4 md:p-6"><p role="alert" className="rounded-md border border-terminal-border bg-terminal-panel p-4 text-sm text-terminal-secondary">Your session is missing an account ID. Sign out and sign in again to access your demo portfolio.</p></main>;
+  }
 
   if (status === 'unauthenticated') {
     return (
@@ -141,7 +154,7 @@ export default function PortfolioHistoryModule({
         </div>
         {error && <div role="alert" className="rounded-md border border-[#713842] bg-[#24151a] p-3 text-sm text-[#f4a6a6]">{error}</div>}
         <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
-          {loading ? (
+          {loading || (status === 'authenticated' && loadedUser !== userId) ? (
             <div className="p-4">
               <PreloaderPanel
                 state="working"
@@ -155,8 +168,9 @@ export default function PortfolioHistoryModule({
           ) : trades.length === 0 ? (
             <div className="p-10 text-center text-sm text-terminal-muted">No executed trades in this portfolio session.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1050px] text-left text-xs">
+            <div><p className="px-4 pt-3 text-xs text-terminal-muted sm:hidden">Scroll horizontally to see all trade columns.</p><div className="overflow-x-auto" role="region" aria-label="Trade history table; scroll horizontally for all columns" tabIndex={0}>
+              <table className="w-full min-w-[1050px] text-left text-xs tabular-nums">
+                <caption className="sr-only">Executed demo trades</caption>
                 <thead className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
                   <tr>
                     <th className="p-3">Executed</th>
@@ -176,8 +190,7 @@ export default function PortfolioHistoryModule({
                     <tr key={trade.id} className="border-b border-terminal-border/60">
                       <td className="p-3 text-terminal-muted">{new Date(trade.executedAt).toLocaleString()}</td>
                       <td className="p-3">
-                        <div className="font-semibold text-white">{trade.assetName}</div>
-                        <div className="mt-1 text-terminal-muted">{trade.assetSymbol}</div>
+                        <div className="flex items-center gap-2"><PortfolioAssetLogo type={type} mint={trade.assetMint} symbol={trade.assetSymbol} images={images} /><div><div className="font-semibold text-white">{trade.assetName}</div><div className="mt-1 text-terminal-muted">{trade.assetSymbol}</div></div></div>
                       </td>
                       <td className={`p-3 font-semibold ${trade.side === 'buy' ? 'text-[#63d7a0]' : 'text-[#f28f8f]'}`}>{trade.side.toUpperCase()}</td>
                       <td className="p-3 text-right font-mono text-terminal-secondary">{quantity(trade.quantityUnits)}</td>
@@ -191,7 +204,7 @@ export default function PortfolioHistoryModule({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div></div>
           )}
         </section>
       </div>

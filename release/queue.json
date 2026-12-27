@@ -1633,5 +1633,317 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-26T19:15:16.881511+00:00"
+  "checkpoint_at": "2026-12-26T19:15:16.881511+00:00",
+  "planned_features": [
+    {
+      "id": "ACCOUNT-DEMO-001",
+      "title": "\u041a\u0430\u0431\u0456\u043d\u0435\u0442 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430 \u0442\u0430 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e \u044f\u043a \u043e\u0434\u043d\u0430 production-ready \u0444\u0456\u0447\u0430",
+      "priority": 2,
+      "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+      "files": [
+        "app/account",
+        "app/account/page.tsx",
+        "app/account/settings/page.tsx",
+        "app/api/account",
+        "app/api/demo-portfolios",
+        "app/api/demo-portfolios/process-orders/route.ts",
+        "app/portfolios",
+        "components/AccountSignIn.tsx",
+        "components/DemoPortfolioModule.tsx",
+        "components/PortfolioAnalyticsModule.tsx",
+        "components/PortfolioHistoryModule.tsx",
+        "components/PortfolioJsonImport.tsx",
+        "components/PortfolioSummary.tsx",
+        "lib/authDb.ts",
+        "lib/entitlements.ts",
+        "lib/getAuthenticatedUser.ts",
+        "lib/portfolioAccounting.ts",
+        "lib/portfolioDb.ts",
+        "lib/portfolioMetrics.ts",
+        "lib/portfolioOrderProcessor.ts",
+        "lib/portfolioQuotes.ts",
+        "lib/portfolioTrading.ts",
+        "lib/startWorkers.ts",
+        "release/ACCOUNT_DEMO_AUDIT.md",
+        "release/ACCOUNT_DEMO_PLAN.md",
+        "server.ts",
+        "tests/verify_demo_portfolios.ts",
+        "tests/verify_deployed_app.mjs",
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_personal_ownership.ts",
+        "tests/verify_portfolio_import_browser.mjs",
+        "tests/verify_portfolio_orders.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "\u0423\u0432\u0435\u0441\u044c \u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u0438\u0439 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0446\u044c\u043a\u0438\u0439 \u0441\u0446\u0435\u043d\u0430\u0440\u0456\u0439 \u043f\u0440\u0438\u0432\u0430\u0442\u043d\u0438\u0439, \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u0438\u0439, \u043a\u043e\u0440\u0435\u043a\u0442\u043d\u0438\u0439 \u0456 \u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u0438\u0439 \u043f\u043e\u0442\u043e\u0447\u043d\u0438\u043c\u0438 end-to-end \u0434\u043e\u043a\u0430\u0437\u0430\u043c\u0438",
+        "\u0423\u0441\u0456 \u0434\u043e\u0447\u0456\u0440\u043d\u0456 acceptance tests \u0432\u0438\u043a\u043e\u043d\u0430\u043d\u0456; \u0436\u043e\u0434\u043d\u0438\u0445 \u0440\u0435\u0430\u043b\u044c\u043d\u0438\u0445 \u043a\u043e\u0448\u0442\u0456\u0432, \u0432\u0438\u0433\u0430\u0434\u0430\u043d\u0438\u0445 \u043a\u043e\u0442\u0438\u0440\u043e\u0432\u043e\u043a \u0447\u0438 \u043d\u043e\u0432\u0438\u0445 \u043f\u043b\u0430\u0442\u043d\u0438\u0445 \u0437\u0430\u043b\u0435\u0436\u043d\u043e\u0441\u0442\u0435\u0439 \u0431\u0435\u0437 \u0441\u0445\u0432\u0430\u043b\u0435\u043d\u043d\u044f"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "User requested adding this feature to the plan. No coding workers started and no new implementation is claimed.",
+        "2026-12-27: local 30-command gate and isolated hosted wallet/profile/portfolio/privacy checks passed. Manual orders selected by user. See release/ACCOUNT_DEMO_AUDIT.md. Interactive Google acceptance remains pending; no scheduler configured."
+      ],
+      "plan": "release/ACCOUNT_DEMO_PLAN.md",
+      "execution": "Planning only. Promote focused tasks with reproduction and executable checks before running.",
+      "tasks": [
+        {
+          "id": "ACCOUNT-DEMO-AUDIT-001",
+          "title": "\u0417\u0456\u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043a\u0430\u0431\u0456\u043d\u0435\u0442 \u0456 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e \u0437 \u043a\u043e\u0434\u043e\u043c, \u0432\u0438\u043c\u043e\u0433\u0430\u043c\u0438 \u0442\u0430 \u0442\u0435\u0441\u0442\u0430\u043c\u0438",
+          "priority": 2,
+          "role": "triage",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "app/account",
+            "app/portfolios",
+            "components/DemoPortfolioModule.tsx",
+            "lib/portfolioDb.ts",
+            "release/ACCOUNT_DEMO_AUDIT.md"
+          ],
+          "dependencies": [
+            "AUTH-002",
+            "AUTH-004",
+            "PERSONAL-001",
+            "ENT-001",
+            "TRACKER-001"
+          ],
+          "acceptance": [
+            "\u0421\u043a\u043b\u0430\u0441\u0442\u0438 \u043a\u0430\u0440\u0442\u0443 \u043f\u043e\u0432\u043d\u043e\u0433\u043e \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0446\u044c\u043a\u043e\u0433\u043e \u0441\u0446\u0435\u043d\u0430\u0440\u0456\u044e \u0437 \u0434\u0436\u0435\u0440\u0435\u043b\u0430\u043c\u0438 \u0443 \u043a\u043e\u0434\u0456 \u0442\u0430 \u0444\u0430\u043a\u0442\u0438\u0447\u043d\u0438\u043c \u043f\u043e\u043a\u0440\u0438\u0442\u0442\u044f\u043c \u0442\u0435\u0441\u0442\u0456\u0432",
+            "\u0412\u0456\u0434\u0442\u0432\u043e\u0440\u0438\u0442\u0438 \u043a\u043e\u043d\u043a\u0440\u0435\u0442\u043d\u0456 \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0438, \u043f\u043e\u0447\u0438\u043d\u0430\u044e\u0447\u0438 \u0437 Account Settings; \u0432\u0456\u0434\u043e\u043a\u0440\u0435\u043c\u0438\u0442\u0438 \u0433\u043e\u0442\u043e\u0432\u0456 \u0447\u0430\u0441\u0442\u0438\u043d\u0438 \u0432\u0456\u0434 \u043d\u0435\u0432\u0438\u043a\u043e\u043d\u0430\u043d\u0438\u0445 \u0432\u0438\u043c\u043e\u0433",
+            "\u0412\u0438\u0437\u043d\u0430\u0447\u0438\u0442\u0438 \u043a\u043e\u043d\u0442\u0440\u0430\u043a\u0442\u0438 \u043c\u0456\u043d\u0456\u043c\u0430\u043b\u044c\u043d\u0438\u0445 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c \u043f\u0440\u043e\u0444\u0456\u043b\u044e \u0442\u0430 \u043f\u0435\u0440\u0448\u0435 \u043c\u0430\u043b\u0435 \u0432\u0438\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043d\u044f; \u043a\u043e\u0436\u0435\u043d \u043d\u0435\u0437\u0430\u043b\u0435\u0436\u043d\u0438\u0439 \u0434\u0435\u0444\u0435\u043a\u0442 \u2014 \u043e\u043a\u0440\u0435\u043c\u0438\u0439 task/worktree"
+          ],
+          "existing_tests": [
+            "tests/verify_google_callbacks.ts",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_personal_ownership.ts",
+            "tests/verify_demo_portfolios.ts"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Source d5ab71b: app/account/settings/page.tsx returns UnavailableFeature; account dashboard and portfolio modules already exist. No new feature-level audit executed."
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-PROFILE-001",
+          "title": "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0441\u0435\u0440\u0432\u0435\u0440\u043d\u0438\u0439 \u043a\u043e\u043d\u0442\u0440\u0430\u043a\u0442 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c \u043f\u0440\u043e\u0444\u0456\u043b\u044e \u0442\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u0443",
+          "priority": 2,
+          "role": "implementation",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "lib/authDb.ts",
+            "lib/getAuthenticatedUser.ts",
+            "lib/entitlements.ts",
+            "app/api/account",
+            "tests/verify_personal_ownership.ts"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-AUDIT-001"
+          ],
+          "acceptance": [
+            "\u041f\u0456\u0434\u0442\u0440\u0438\u043c\u0443\u0432\u0430\u043d\u0456 audit-\u043f\u043e\u043b\u044f\u043c\u0438 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u0447\u0438\u0442\u0430\u044e\u0442\u044c\u0441\u044f \u0439 \u043e\u043d\u043e\u0432\u043b\u044e\u044e\u0442\u044c\u0441\u044f \u043b\u0438\u0448\u0435 \u0432\u043b\u0430\u0441\u043d\u0438\u043a\u043e\u043c \u0456\u0437 \u0441\u0435\u0440\u0432\u0435\u0440\u043d\u043e\u044e \u0432\u0430\u043b\u0456\u0434\u0430\u0446\u0456\u0454\u044e",
+            "OAuth/Solana identity \u043d\u0435 \u0437\u043c\u0456\u043d\u044e\u044e\u0442\u044c\u0441\u044f \u0447\u0435\u0440\u0435\u0437 \u0434\u043e\u0432\u0456\u043b\u044c\u043d\u0438\u0439 payload; anonymous/cross-account mutation \u0432\u0456\u0434\u0445\u0438\u043b\u044f\u0454\u0442\u044c\u0441\u044f",
+            "\u041f\u0440\u043e\u0444\u0456\u043b\u044c \u0456 membership \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u044e\u0442\u044c\u0441\u044f \u043f\u0456\u0441\u043b\u044f reload/relogin; Free/Standard/Premium/expiry/downgrade \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u0430\u044e\u0442\u044c \u0441\u0435\u0440\u0432\u0435\u0440\u043d\u0438\u043c \u0434\u0430\u043d\u0438\u043c",
+            "Reproduce\u2192minimal scoped fix\u2192targeted tests+TypeScript\u2192independent review; \u043d\u0435 \u0441\u0442\u0432\u043e\u0440\u044e\u0432\u0430\u0442\u0438 \u043d\u043e\u0432\u0438\u0439 endpoint, \u044f\u043a\u0449\u043e \u0447\u0438\u043d\u043d\u0438\u0439 \u043a\u043e\u043d\u0442\u0440\u0430\u043a\u0442 \u0434\u043e\u0441\u0442\u0430\u0442\u043d\u0456\u0439"
+          ],
+          "existing_tests": [
+            "tests/verify_google_callbacks.ts",
+            "tests/verify_wallet_auth_and_favorites.ts",
+            "tests/verify_personal_ownership.ts",
+            "tests/verify_plans.ts"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Existing auth/ownership/membership evidence is a baseline, not proof of new settings API. Exact API paths are selected during audit."
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-CABINET-001",
+          "title": "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0456\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u043a\u0430\u0431\u0456\u043d\u0435\u0442\u0443 \u0442\u0430 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c",
+          "priority": 3,
+          "role": "ui",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "app/account/page.tsx",
+            "app/account/settings/page.tsx",
+            "components/AccountSignIn.tsx",
+            "components/PortfolioSummary.tsx",
+            "tests/verify_local_http_sessions.mjs"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-PROFILE-001"
+          ],
+          "acceptance": [
+            "\u0417\u0430\u043c\u0456\u043d\u0438\u0442\u0438 \u0432\u0456\u0434\u043e\u043c\u0443 settings-\u0437\u0430\u0433\u043b\u0443\u0448\u043a\u0443 \u043f\u0456\u0434\u0442\u0440\u0438\u043c\u0443\u0432\u0430\u043d\u0438\u043c \u0456\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u043e\u043c; \u043f\u0440\u043e\u0444\u0456\u043b\u044c, \u0442\u0430\u0440\u0438\u0444, \u0441\u0442\u0440\u043e\u043a \u0434\u0456\u0457, logout \u0456 \u043f\u0435\u0440\u0435\u0445\u043e\u0434\u0438 \u043f\u0440\u0430\u0446\u044e\u044e\u0442\u044c",
+            "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f/\u043f\u043e\u043c\u0438\u043b\u043a\u0438/reload/session expiry \u043c\u0430\u044e\u0442\u044c \u0447\u0435\u0441\u043d\u0438\u0439 \u0441\u0442\u0430\u043d; \u0434\u0430\u043d\u0456 \u0430\u043a\u0430\u0443\u043d\u0442\u0456\u0432 \u043d\u0435 \u0437\u043c\u0456\u0448\u0443\u044e\u0442\u044c\u0441\u044f",
+            "390/1365px \u0456 standard/orange; keyboard focus, loading/empty/error \u0442\u0430 \u0432\u0456\u0434\u0441\u0443\u0442\u043d\u0456\u0441\u0442\u044c overflow",
+            "\u0414\u0430\u0448\u0431\u043e\u0440\u0434 \u0443\u0437\u0433\u043e\u0434\u0436\u0435\u043d\u0438\u0439 \u0456\u0437 \u0440\u0435\u0430\u043b\u044c\u043d\u0438\u043c\u0438 owned portfolio balances/positions; \u043d\u0435\u0432\u0456\u0434\u043e\u043c\u0456 \u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f \u043d\u0435 \u043f\u0456\u0434\u043c\u0456\u043d\u044e\u044e\u0442\u044c\u0441\u044f \u043d\u0443\u043b\u0435\u043c"
+          ],
+          "existing_tests": [
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_radar_browser.mjs"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Dashboard already renders profile/avatar-or-initials, membership and portfolio cards. Full updated cabinet UX not accepted yet."
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-LEDGER-001",
+          "title": "\u0414\u043e\u0432\u0435\u0441\u0442\u0438 \u043e\u0431\u043b\u0456\u043a \u0456 \u043a\u043e\u0442\u0438\u0440\u043e\u0432\u043a\u0438 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e \u0434\u043e \u043f\u043e\u0432\u043d\u043e\u0433\u043e acceptance",
+          "priority": 2,
+          "role": "implementation",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "lib/portfolioAccounting.ts",
+            "lib/portfolioTrading.ts",
+            "lib/portfolioDb.ts",
+            "lib/portfolioQuotes.ts",
+            "lib/portfolioMetrics.ts",
+            "app/api/demo-portfolios",
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_portfolio_orders.ts"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-AUDIT-001"
+          ],
+          "acceptance": [
+            "Crypto/stocks creation, virtual cash, positions, buy/sell, order cancellation, fees per current contract, history/PnL/export/reset agree",
+            "\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u0456 \u043a\u043e\u0448\u0442\u0438/\u0430\u043a\u0442\u0438\u0432\u0438, \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u0456 \u0442\u0430 \u043a\u043e\u043d\u043a\u0443\u0440\u0435\u043d\u0442\u043d\u0456 \u0437\u0430\u043f\u0438\u0442\u0438 \u043d\u0435 \u0441\u0442\u0432\u043e\u0440\u044e\u044e\u0442\u044c \u043f\u043e\u0434\u0432\u0456\u0439\u043d\u043e\u0433\u043e \u0432\u0438\u043a\u043e\u043d\u0430\u043d\u043d\u044f \u0447\u0438 \u043d\u0435\u043f\u0440\u0430\u0432\u0438\u043b\u044c\u043d\u043e\u0433\u043e \u0431\u0430\u043b\u0430\u043d\u0441\u0443",
+            "Quote source/time/freshness required; stale/unavailable/429/error outcomes reject execution without fabricated prices",
+            "DB tests only disposable local/test PostgreSQL; no real transactions; each discovered defect gets a focused child fix and independent review"
+          ],
+          "existing_tests": [
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_portfolio_orders.ts",
+            "tests/verify_portfolio_metrics.ts",
+            "tests/verify_quote_freshness.ts",
+            "tests/verify_portfolio_import.ts",
+            "tests/verify_personal_ownership.ts"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Existing ledger/order/import/freshness suites are available for reuse. End-to-end feature acceptance remains planned."
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-PORTFOLIO-UI-001",
+          "title": "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0432\u0435\u0441\u044c UI-\u0441\u0446\u0435\u043d\u0430\u0440\u0456\u0439 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e",
+          "priority": 3,
+          "role": "ui",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "components/DemoPortfolioModule.tsx",
+            "components/PortfolioAnalyticsModule.tsx",
+            "components/PortfolioHistoryModule.tsx",
+            "components/PortfolioJsonImport.tsx",
+            "app/portfolios",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_portfolio_import_browser.mjs"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-CABINET-001",
+            "ACCOUNT-DEMO-LEDGER-001"
+          ],
+          "acceptance": [
+            "\u0412\u0445\u0456\u0434\u2192\u043a\u0430\u0431\u0456\u043d\u0435\u0442\u2192\u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043d\u044f crypto/stocks\u2192quote\u2192\u0434\u0435\u043c\u043e-\u0443\u0433\u043e\u0434\u0430\u2192positions/orders\u2192history/analytics\u2192reload/relogin \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f",
+            "DEMO/PAPER TRADING labels, server-confirmed outcomes, duplicate-submit protection, confirmed reset; import/export consistent with tariff",
+            "Both widths/themes plus keyboard, loading/empty/error/stale/provider-unavailable states; no horizontal overflow",
+            "Reuse existing browser infrastructure and fixtures; avoid repo-wide UI redesign"
+          ],
+          "existing_tests": [
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_radar_browser.mjs",
+            "tests/verify_portfolio_import_http.mjs",
+            "tests/verify_portfolio_import_browser.mjs"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Portfolio, analytics, history and import modules already exist; exact remaining UI defects determined by audit."
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-ORDERS-001",
+          "title": "\u041f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0438 \u043d\u0430\u0434\u0456\u0439\u043d\u0435 \u0432\u0438\u043a\u043e\u043d\u0430\u043d\u043d\u044f \u0432\u0456\u0434\u043a\u043b\u0430\u0434\u0435\u043d\u0438\u0445 \u0434\u0435\u043c\u043e-\u043e\u0440\u0434\u0435\u0440\u0456\u0432",
+          "priority": 2,
+          "role": "implementation",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "lib/portfolioOrderProcessor.ts",
+            "lib/startWorkers.ts",
+            "app/api/demo-portfolios/process-orders/route.ts",
+            "server.ts",
+            "tests/verify_portfolio_orders.ts"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-LEDGER-001"
+          ],
+          "acceptance": [
+            "Limit/stop-loss/take-profit execute only on validated conditions and fresh available quotes; repeated processing is idempotent",
+            "\u041f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0438 actual serverless/worker trigger behavior with a closed browser and process recovery within existing approved services/quotas",
+            "\u042f\u043a\u0449\u043e reliable background mode \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0438\u0439, \u0437\u0430\u0444\u0456\u043a\u0441\u0443\u0432\u0430\u0442\u0438 dependency \u0456 \u0447\u0435\u0441\u043d\u0443 UI-\u043f\u043e\u0432\u0435\u0434\u0456\u043d\u043a\u0443; \u043d\u0435 \u043e\u0431\u0456\u0446\u044f\u0442\u043824/7 \u0430\u0431\u043e \u043a\u0443\u043f\u0443\u0432\u0430\u0442\u0438 \u0441\u0435\u0440\u0432\u0456\u0441",
+            "Targeted tests, TypeScript, exact commands/exits and independent review before commit"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_orders.ts",
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_quote_freshness.ts"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Order processor and trigger route exist. Continuous unattended execution for this complete production feature is not established by route presence."
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-RELEASE-001",
+          "title": "\u041f\u0440\u043e\u0432\u0435\u0441\u0442\u0438 \u0444\u0456\u043d\u0430\u043b\u044c\u043d\u0438\u0439 gate \u0456 production rollout \u0454\u0434\u0438\u043d\u043e\u0457 \u0444\u0456\u0447\u0456",
+          "priority": 4,
+          "role": "verification",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "app/account",
+            "app/portfolios",
+            "app/api/demo-portfolios",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_personal_ownership.ts",
+            "tests/verify_deployed_app.mjs",
+            "release/ACCOUNT_DEMO_PLAN.md"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-CABINET-001",
+            "ACCOUNT-DEMO-PORTFOLIO-UI-001",
+            "ACCOUNT-DEMO-ORDERS-001"
+          ],
+          "acceptance": [
+            "All child requirements satisfied by current source evidence, reused/targeted suites and TypeScript; no unverified placeholder presented as complete",
+            "Full actual session flow in isolated preview: Google/wallet, two accounts, ownership, virtual trades, persistence, plan/expiry/import boundaries",
+            "390/1365px both themes, unavailable-provider paths, mocked billing and local/test PostgreSQL; no real funds",
+            "Independent read-only review then scoped commits, protected preview, authorized production rollout and read-only smoke; preserve user/payment data for rollback",
+            "Mark parent VERIFIED only when all acceptance tests and exact command exits/source/evidence are recorded; otherwise document blockers"
+          ],
+          "existing_tests": [
+            "tests/verify_google_callbacks.ts",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_portfolio_orders.ts",
+            "tests/verify_portfolio_import_http.mjs",
+            "tests/verify_deployed_app.mjs"
+          ],
+          "status": "PLANNED",
+          "evidence": [
+            "Planning only. Existing production baseline d5ab71b and previous tests do not verify the new full feature scope."
+          ]
+        }
+      ],
+      "completion_gate": "ACCOUNT-DEMO-RELEASE-001",
+      "completion_requires": [
+        "ACCOUNT-DEMO-AUDIT-001",
+        "ACCOUNT-DEMO-PROFILE-001",
+        "ACCOUNT-DEMO-CABINET-001",
+        "ACCOUNT-DEMO-LEDGER-001",
+        "ACCOUNT-DEMO-PORTFOLIO-UI-001",
+        "ACCOUNT-DEMO-ORDERS-001",
+        "ACCOUNT-DEMO-RELEASE-001"
+      ]
+    }
+  ]
 }
