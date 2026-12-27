@@ -1676,6 +1676,29 @@
         "2026-12-27T04:32:49Z: local configured key, limit=1, HTTP 200, count=1, signature and timestamp present; key and transaction details omitted",
         "External receipt helius-bounded-history-current.json. This verifies method access only; MARKET-001 full coverage and PREVIEW-004 remain open."
       ]
+    },
+    {
+      "id": "ACCOUNT-HTTP-REGRESSION-20261227",
+      "priority": 2,
+      "title": "Verify current isolated account HTTP sessions and ownership",
+      "source": "PRODUCT_ROADMAP priority 2; ACCOUNT-DEMO-RELEASE-001",
+      "files": [
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_http_sessions.ts"
+      ],
+      "dependencies": [
+        "ACCOUNT-DEMO-PROFILE-001"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL HTTP session suite exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Exact application source 204f536 staged using git archive on C: because D: build failed ENOSPC; npm run build exit 0. Standalone tracing warnings present: this receipt is not standalone packaging acceptance.",
+        "python -B release/local_postgres.py node --import tsx tests/verify_local_http_sessions.mjs: exit 0. Wallet sign-in, two-user ownership, favorites, follows, portfolio creation/reset/history/export passed; concurrent reset conflicts checked.",
+        "Disposable PostgreSQL runner cleaned up. Application source unchanged; release parent remains open."
+      ]
     }
   ],
   "status_semantics": {
