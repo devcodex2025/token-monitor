@@ -1745,6 +1745,30 @@
         "node tests/verify_account_demo_browser.mjs: exit 0; 8 crypto holdings/history cases plus stock logo/metadata and missing-ID recovery checks.",
         "Tables intentionally scroll inside keyboard-accessible regions; document overflow false. New account holdings donut and >=2 snapshot P&L remain outside this suite."
       ]
+    },
+    {
+      "id": "BILLING-HTTP-REGRESSION-20261227",
+      "priority": 0,
+      "title": "Verify mocked billing and entitlement HTTP regressions",
+      "source": "Mandatory P0 gate; PRODUCT_ROADMAP priority 1",
+      "files": [
+        "tests/verify_billing_http.mjs"
+      ],
+      "dependencies": [
+        "BILL-001",
+        "ENT-001"
+      ],
+      "acceptance": [
+        "Isolated mocked billing HTTP suite exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Application source 204f536 unchanged",
+        "python -B release/local_postgres.py node --import tsx tests/verify_billing_http.mjs: exit 0. Price contract, four transfer totals, stale prices, legacy settlement, replay, access, expiry and import gates passed.",
+        "Only mocked chain transactions and disposable local PostgreSQL; no real funds moved.",
+        "Read-only preview checks: /api/billing 200 enabled=false; /api/auth/providers 200 matching Google callback; anonymous /api/demo-portfolios 401."
+      ]
     }
   ],
   "status_semantics": {
