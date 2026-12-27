@@ -6,11 +6,11 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 |---|---:|---:|
 | P0 | 13 | 0 |
 | P1 | 8 | 1 |
-| P2 | 12 | 2 |
-| P3 | 4 | 0 |
-| P4 | 7 | 2 |
+| P2 | 13 | 2 |
+| P3 | 4 | 1 |
+| P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 44 | 6 |
+| Total | 46 | 6 |
 
 The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -22,7 +22,7 @@ The missing source-side preview build guard is now implemented and verified in `
 
 | Scope | Evidence and limits |
 |---|---|
-| Monitor access, shared quotas and failure cleanup | Current access14tests and disposable PostgreSQL distributed quota suite exit0; history cache/cursor/cooldown suite exit0. A bounded real Helius history request returned HTTP200 and one dated transaction. This proves method access, not full market coverage or hosted quota admission. |
+| Monitor access, shared quotas and failure cleanup | Current access14tests and disposable PostgreSQL distributed quota suite exit0; history cache/cursor/cooldown suite exit0. A bounded real Helius history request returned HTTP200 and one dated transaction. Current protected source 4baf4ae also passed hosted quota admission/exhaustion: Free/account/shared denials, one real history reservation100credits with visible provider response, automatic terminal stop. Cleanup restored grant0/synthetic0, retaining actual100credits. Full market coverage remains unverified. |
 | Hosted Google and settings | Current candidate clean Google signout/relogin passed with the approved test account. Custom name survived reload and relogin; exact original provider-default override restored and reloaded. Account/profile/callback local tests and TypeScript exit 0. Full hosted two-user isolation remains separate. |
 | Authentication and ownership | Current local Google callback mapping, personal ownership and demo order suites exit0 in disposable PostgreSQL. Actual local HTTP wallet sessions/two-user ownership/reset/export checks exit0. Hosted two-account release acceptance remains open. |
 | Payment and entitlements | Isolated mocked billing HTTP suite exit0: pricing, transfers, settlement/replay, expiry and access. No real funds moved. |
@@ -39,7 +39,7 @@ The original checkout is preserved. Verification source lives in the isolated `r
 | Gate | Remaining dependency |
 |---|---|
 | MARKET-001 | Current candidate full real-provider acceptance, Smart Money coverage and provider failure states. Helius Free uses history; enhanced subscription is unsupported and unnecessary for the chosen policy. |
-| PREVIEW-004 | Exact current source,900000rolling31day/shared and3000rolling24h/account policy, real hosted admission/exhaustion and cleanup on isolated preview. |
+| MONITOR-MANUAL-STOP-20261227 | Fresh manual Stop browser run is blocked: automatic approval review rejected separate local server startup with only “blocked by policy”; no bypass. Automatic quota stop was observed on the hosted source. |
 | MONITOR-QUOTA-001 | MARKET-001 and PREVIEW-004; local implementation children are verified. |
 | ACCOUNT-DEMO-RELEASE-001 | Current hosted account/ownership/UI acceptance and environment-scope repair. Local populated charts and HTTP import now pass. |
 | PREVIEW-001 | Conversion receipt, monitoring delivery and complete rollback/authentication rehearsal. |
@@ -48,7 +48,7 @@ The original checkout is preserved. Verification source lives in the isolated `r
 
 Preview env metadata was rechecked: four original write-only secrets remain scoped to `release/account-dashboard-refresh`, with four empty Development placeholders from the earlier unsuccessful copy. This is a known configuration discrepancy, not a verified copy. Do not widen preview secret scope or overwrite unknown values. Helius has a global existing key and a preview-auth-specific override; no value was revealed or changed. The approved900000/3000/history/worker0 nonsecret policy is now copied narrowly to the release branch; secrets were not copied or changed. Production variables were not changed.
 
-Next recommended work: resolve the precise preview configuration, then run hosted provider/quota acceptance against the reviewed source. No provider upgrade, credit purchase or new service is approved.
+PREVIEW-004 is now VERIFIED; its missing-key blocker is superseded by the current hosted evidence. Next recommended work: repair original secret scopes/placeholders and finish MARKET-001 coverage/failure acceptance. Fresh manual Stop is separately blocked by automatic approval review. No provider upgrade, credit purchase or new service is approved.
 
 ## Model usage and rollback
 

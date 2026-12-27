@@ -1421,15 +1421,17 @@
         "Approved900000rolling31day budget and3000account/day, history transport apply only to preview; RLS/runtime role checked",
         "Hosted session/access/quota checks and production baseline recorded"
       ],
-      "status": "BLOCKED",
-      "blocker": "Updated high-remediation source11308ad isREADY in isolatedpreview. Checkoutdisabled and actual hostedwallet/access states verified. Missingproviderkey precedes quota admission; hosted quota exhaustion/admission and realprovideracceptance remain open. Local quota/RLS tests pass separately.",
+      "status": "VERIFIED",
       "evidence": [
         "preview-quota-migration.json: applied only to isolated projectpyqvwryeucvjcbfmczyd; runtime read/insert permitted, direct update/client read denied,2RLS tables.",
         "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7.",
         "hosted-security-monitor-probe-resume.json: anonymous/Free/Standard/Premium/grant/expired/downgraded/removed; security-preview-resume-receipt.json: cleanup counts zero, temporary access revoked, production unchanged.",
-        "high-preview-deployment.json and hosted-high-monitor-probe.json preserve current source/protection/checkout/session checks; temporary fixture cleanup counts zero."
+        "high-preview-deployment.json and hosted-high-monitor-probe.json preserve current source/protection/checkout/session checks; temporary fixture cleanup counts zero.",
+        "Current exact source 4baf4ae8352002ae8a566df4ac21ae154829ee4b is READY as dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA with enforced preview isolation guard, disabled checkout, branch-scoped 900000/3000/history/worker0. Stable Google callback alias points to this deployment.",
+        "AUTH-HOSTED-PROFILE-20261227 verifies current Google session/custom profile relogin; HOSTED-MONITOR-QUOTA-20261227 verifies actual hosted Free/account/shared denial, one bounded real history reservation, cleanup and RLS/runtime permissions. Missing-provider-key blocker is superseded for this source.",
+        "Independent read-only evidence review supports this scoped hosted gate. MARKET-001 and dependent MONITOR-QUOTA-001 remain BLOCKED; no production-readiness claim."
       ],
-      "checkpoint_status": "BLOCKED",
+      "checkpoint_status": "VERIFIED",
       "checkpoint_commit": null
     },
     {
@@ -2002,6 +2004,66 @@
         "node node_modules/typescript/bin/tsc --noEmit --incremental false exit 0.",
         "Independent read-only evidence review: scoped hosted Google/custom-name claim is supported; full account release and hosted two-user isolation remain unverified. git diff --check exit 0."
       ]
+    },
+    {
+      "id": "HOSTED-MONITOR-QUOTA-20261227",
+      "priority": 2,
+      "title": "Verify hosted Free/paid quota denial and a bounded real history admission",
+      "source": "PREVIEW-004 and MONITOR-QUOTA-001; approved isolated preview and900000credit budget",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227",
+        "AUTH-HOSTED-PROFILE-20261227"
+      ],
+      "acceptance": [
+        "Free shared-key request denied with no reservation",
+        "Temporarily grant approved test user; synthetic account/shared usage denies without new reservation",
+        "Leave only100credit server allowance, observe real history admission/provider response, automatic terminal stop after quota denial and cleanup",
+        "Remove exact synthetic rows/grant; preserve actual consumed-credit row; production unchanged",
+        "Current quota unit tests and TypeScript pass; independent evidence review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Read-only inspection of isolated test schema and approved Google identity: no premium grant, usage0rows/0credits, gate unleased/available. No production database query.",
+        "Supabase SQL schema inspection initially referenced a nonexistent profile_display_name column and failed read-only; corrected query uses actual schema metadata and no speculative profile field.",
+        "Fixture manifest persisted before writes; maximum real provider allowance100credits; no schema/security-policy change planned.",
+        "Current protected preview UI: authenticated Free user with no personal Helius key sees paid-plan denial; shared-history ledger remains 0 rows. Public metadata may call Helius separately and is outside this history ledger.",
+        "Temporary grant and one synthetic account row of 3000 credits: UI account-quota denial, actual history rows remained 0. Added exact shared synthetic row of 897000 credits: UI shared-quota denial at total 900000, actual history rows remained 0.",
+        "Removed shared fixture and reduced account fixture to 2900. Real Helius history populated 33 visible transactions and an update timestamp. Next request hit account quota and UI became Inactive. DB: exactly 1 actual history row / 100 credits, gate lease false.",
+        "Manual Stop was not reached before terminal quota denial in this bounded real test. Raw separate local Next-server launch was rejected by automatic approval policy (blocked by policy; no detailed reason, no process/exit code). No bypass attempted. Automatic terminal stop is observed; fresh manual Stop browser execution is separately blocked.",
+        "Cleanup SQL removed only matching synthetic UUID/fingerprint row and exact grant reason. Readback: temporary grants 0, synthetic rows 0, retained actual rows 1 / 100 credits, gate unleased. Dedicated test user preserved.",
+        "Isolated preview permissions readback: both quota tables RLS true; token_monitor_app exists, no bypassRLS/superuser; anon/authenticated cannot SELECT usage; runtime INSERT true, direct usage UPDATE false, gate lease column UPDATE true.",
+        "node --import tsx --test tests/verify_monitor_access.ts exit 0 (14 tests). python -B release/local_postgres.py node --import tsx --test tests/verify_monitor_history_quota.ts exit 0 (disposable DB; zero-upstream-denial and concurrency/lease failure fixtures). TypeScript --noEmit --incremental false exit 0.",
+        "Production deployment reread after hosted test: dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S / 61d04448dfba6fa69deadb1363450fff5ff8a9ec READY unchanged. No real funds or new services.",
+        "Independent read-only review supports scoped quota VERIFIED and PREVIEW-004 acceptance; manual Stop tracked separately BLOCKED. Bounded provider response does not certify market coverage or financial metric accuracy."
+      ]
+    },
+    {
+      "id": "MONITOR-MANUAL-STOP-20261227",
+      "priority": 3,
+      "title": "Recheck manual Stop in current local browser fixtures",
+      "source": "Original Monitor worker reliability and UI gate; actual hosted bounded test ended automatically before manual Stop",
+      "files": [
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Current built source at 390/1365px and both themes supports manual Stop and cancels cooldown/polling without provider calls"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 1,
+      "blocker": "Automatic approval review rejected starting the separate local Next.js server; reason only blocked by policy. No bypass or approval request attempted. Existing historical fixture Stop evidence remains valid only for its recorded source.",
+      "evidence": [
+        "Raw startup was denied before a process handle or exit code existed. Current hosted real test verified automatic terminal stop, not a manual click."
+      ]
     }
   ],
   "status_semantics": {
@@ -2009,7 +2071,7 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-27",
+  "checkpoint_at": "2026-12-27T07:37:24.813110+00:00",
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",
