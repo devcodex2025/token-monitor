@@ -2147,6 +2147,53 @@
       },
       "completion_label": "Виконано",
       "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/ai-commerce-promo-plan-current.json"
+    },
+    {
+      "id": "FOOTER-MONOCHROME-20261227",
+      "priority": 3,
+      "title": "Use a neutral monochrome treatment for all footer service icons",
+      "source": "User correction: footer icons must have one tone, not brand colours",
+      "files": [
+        "app/commerce.css",
+        "tests/verify_site_footer.mjs"
+      ],
+      "dependencies": [
+        "FOOTER-COMMUNITY-20261227"
+      ],
+      "acceptance": [
+        "All seven footer service icon wrappers enforce grayscale in both themes",
+        "Keep logo detail, local asset loading, Discord destination and visible keyboard focus",
+        "390/1365px standard/orange checks and TypeScript pass; independent review and local commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Baseline extended footer browser test exit 1: monochrome assertion fails on existing colourful icons.",
+        "Current footer regression/browser matrix exit 0; seven icon wrappers grayscale in both themes, all local assets decoded. Captures logs/footer-monochrome; desktop orange visually reviewed.",
+        "TypeScript exit 0; independent read-only review found no defects, git diff --check exit 0. Only service icon wrappers changed; brand landscape/text retain existing design."
+      ],
+      "verification": {
+        "label": "Протестовано",
+        "status": "PASSED",
+        "checks": [
+          {
+            "command": "TEST_CHROME_PATH configured; node --import tsx tests/verify_site_footer.mjs",
+            "exit": 0,
+            "cases": "390/1365px standard/orange; all7icons grayscale, loaded logos, no overflow, focus visible"
+          },
+          {
+            "command": "node node_modules/typescript/bin/tsc --noEmit --incremental false",
+            "exit": 0
+          },
+          {
+            "command": "git diff --check",
+            "exit": 0
+          }
+        ]
+      },
+      "completion_label": "Виконано",
+      "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/footer-monochrome-current.json"
     }
   ],
   "status_semantics": {
@@ -2154,7 +2201,7 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-27T07:58:34.840668+00:00",
+  "checkpoint_at": "2026-12-27T08:00:45.964478+00:00",
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",

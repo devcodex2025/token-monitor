@@ -50,6 +50,9 @@ if (process.env.TEST_CHROME_PATH) {
         await image.evaluate(img => img.decode());
         assert.ok(await image.evaluate(img => img.complete && img.naturalWidth > 0), 'local icon decoded');
       }
+      const iconFilters = await footer.locator('.tm-service-icon').evaluateAll(icons => icons.map(icon => getComputedStyle(icon).filter));
+      assert.equal(iconFilters.length, 7);
+      assert.ok(iconFilters.every(filter => filter.includes('grayscale(1)')), 'all footer service icons stay monochrome in both themes');
       assert.equal(await footer.locator('.tm-service-icon img').count(), 6);
       assert.equal(await footer.getByRole('link', { name: 'Photon', exact: true }).locator('svg').count(), 1);
       const discordLink = footer.getByRole('link', { name: 'Discord', exact: true });

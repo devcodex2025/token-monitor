@@ -309,6 +309,7 @@
   max-width: 100%;
 }
 .tm-service-icon {
+  filter: grayscale(1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
