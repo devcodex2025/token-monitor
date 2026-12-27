@@ -4,13 +4,13 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 
 | Priority | VERIFIED | BLOCKED |
 |---|---:|---:|
-| P0 | 12 | 0 |
+| P0 | 13 | 0 |
 | P1 | 8 | 1 |
 | P2 | 12 | 2 |
 | P3 | 4 | 0 |
 | P4 | 7 | 2 |
 | P5 | 0 | 1 |
-| Total | 43 | 6 |
+| Total | 44 | 6 |
 
 The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -23,6 +23,7 @@ The missing source-side preview build guard is now implemented and verified in `
 | Scope | Evidence and limits |
 |---|---|
 | Monitor access, shared quotas and failure cleanup | Current access14tests and disposable PostgreSQL distributed quota suite exit0; history cache/cursor/cooldown suite exit0. A bounded real Helius history request returned HTTP200 and one dated transaction. This proves method access, not full market coverage or hosted quota admission. |
+| Hosted Google and settings | Current candidate clean Google signout/relogin passed with the approved test account. Custom name survived reload and relogin; exact original provider-default override restored and reloaded. Account/profile/callback local tests and TypeScript exit 0. Full hosted two-user isolation remains separate. |
 | Authentication and ownership | Current local Google callback mapping, personal ownership and demo order suites exit0 in disposable PostgreSQL. Actual local HTTP wallet sessions/two-user ownership/reset/export checks exit0. Hosted two-account release acceptance remains open. |
 | Payment and entitlements | Isolated mocked billing HTTP suite exit0: pricing, transfers, settlement/replay, expiry and access. No real funds moved. |
 | Portfolio import | `ff7f164` fixes lost success receipt after holdings refresh. Unit/import HTTP and four390/1365px standard/orange browser cases exit0, including full/partial import, synthetic totals, preserved receipt and budget. Independent review found no concrete defects. |

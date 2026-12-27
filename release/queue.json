@@ -1971,6 +1971,37 @@
         "Stable OAuth preview alias reassigned fromdpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 todpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA; mapping reread and stable/api/billing200 enabledfalse. Previous alias target retained for rollback.",
         "Production baseline reread after alias update:61d04448dfba6fa69deadb1363450fff5ff8a9ec/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S READY unchanged. Environment-secret copy discrepancy remains external blocker; not certified resolved."
       ]
+    },
+    {
+      "id": "AUTH-HOSTED-PROFILE-20261227",
+      "priority": 0,
+      "title": "Verify Google relogin and custom profile persistence on current protected preview",
+      "source": "ACCOUNT-DEMO-RELEASE-001 hosted Google/settings acceptance; user approved the dedicated test Google account",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Existing approved test Google identity opens current preview settings",
+        "Custom display name persists after save/reload and clean signout/Google relogin",
+        "Restore exact original provider-default override and verify after reload",
+        "Current isolated profile/callback unit checks and TypeScript pass; preserve production"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "CUA Chrome current stable preview at source 4baf4ae: existing session confirmed approved test identity, provider google. Temporary custom name Token Monitor Preview QA saved, success notice observed and value survived reload.",
+        "Clean signout removed personal workspace; selected only approved test Google account in chooser. OAuth returned to current preview, custom name visible in SSR account and settings after relogin.",
+        "Reset to provider name succeeded; reload confirmed original empty override restored exactly. Temporary browser tab closed. No portfolio data or production account changed.",
+        "python -B release/local_postgres.py node --import tsx tests/verify_account_profile.ts exit0;7tests including ownership, origin/alias guards, provider refresh/reset, expiry/downgrade and generic storage error.",
+        "python -B release/local_postgres.py node --import tsx tests/verify_google_callbacks.ts exit0;stable subject/JWT/session mapping.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false exit 0.",
+        "Independent read-only evidence review: scoped hosted Google/custom-name claim is supported; full account release and hosted two-user isolation remain unverified. git diff --check exit 0."
+      ]
     }
   ],
   "status_semantics": {
