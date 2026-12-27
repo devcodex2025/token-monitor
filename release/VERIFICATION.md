@@ -20,6 +20,9 @@ The missing source-side preview build guard is now implemented and verified in `
 
 ## Current scoped evidence
 
+RUNNER-STATE-ADOPTION-20261227 (external operations task) — Протестовано; Виконано (VERIFIED). Fresh reviewed plan82e65ea applied29terminal transitions under both locks (exit0). Exact content-addressed backup, unchanged globals/pause/old attempts/counters and58VERIFIED(including pilot)/7BLOCKED/0READY/0RUNNING verified. Runner.load preserved all adopted items; only existing non-adopted BLOCKED evidence/reason refresh in memory. An initial overbroad equality assertion exit1 is retained with diagnosis; corrected invariants exit0 and independent post-review confirmed results. Service inactive(exit3)/disabled(exit1), no cloud calls. External runner-state-adoption-current.json records plan/backup/local evidence commit; report.md refreshed with historical-pause annotation. Main table counts exclude pilot and this separate operations receipt.
+
+
 RUNNER-CHECKPOINT-SYNC-20261227 — Протестовано; Виконано (VERIFIED). New offline plan/apply utility pins identity/HEAD/state/queue, accepts committed terminal checkpoints, uses both existing locks and exact backup, preserves pause/retries/attempts. Runner.load no longer resets explicitly adopted empty-attempt checkpoints.8new tests and6existing runner tests exit0; TypeScript/diff checks exit0. Independent review passed. Actual28-transition dry-run left state unchanged; real adoption requires a fresh reviewed plan after commit. No service/cloud calls. External runner-checkpoint-sync-current.json records local commit.
 
 
@@ -57,7 +60,7 @@ METADATA-RPC-ERROR-20261227 — Протестовано; Виконано (VERI
 | Build and TypeScript | Latest product patch production build exit0 in fully C-staged source; explicit TypeScript exit0 after each scoped task. The dependency junction leaves27out-of-root standalone trace omissions: this is not proof of a portable standalone package. D drive remains nearly full. |
 | Runner and supervision |11offline tests exit0: authentication/usage pauses, structured reset, duplicate lock, crash/descendant cleanup and PostgreSQL fixture guards. Real temporary systemd service exits77, restarts once and resumes its checkpoint, final exit0. No cloud/model calls needed. |
 
-The original checkout is preserved. Verification source lives in the isolated `release/account-dashboard-refresh` worktree; external receipts remain in `D:/Projects/TokenMonitor-release-state`. Main release service is inactive/dead and disabled at the documented HOLD. The external runner state belongs to D:/Projects/TokenMonitor-release, now source-synchronized by fast-forward. Do not load it against the account worktree, silently rewrite its identity, or resume before reconciling reviewed checkpoints and HOLD dependencies. [Operations and start/stop/pause/resume/status commands](README.md#linux-supervision) remain available.
+The original checkout is preserved. Verification source lives in the isolated `release/account-dashboard-refresh` worktree; external receipts remain in `D:/Projects/TokenMonitor-release-state`. Main release service is inactive/dead and disabled at the documented HOLD. The external runner state belongs to D:/Projects/TokenMonitor-release, now source-synchronized by fast-forward. Do not load it against the account worktree or silently rewrite its identity. Reviewed terminal checkpoints are now explicitly adopted with backup; keep the existing pause until HOLD dependencies are resolved. [Operations and start/stop/pause/resume/status commands](README.md#linux-supervision) remain available.
 
 ## Open gates
 
