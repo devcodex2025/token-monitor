@@ -7,10 +7,10 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 | P0 | 13 | 0 |
 | P1 | 8 | 1 |
 | P2 | 13 | 2 |
-| P3 | 4 | 1 |
+| P3 | 5 | 1 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 46 | 6 |
+| Total | 47 | 6 |
 
 The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -28,6 +28,7 @@ The missing source-side preview build guard is now implemented and verified in `
 | Payment and entitlements | Isolated mocked billing HTTP suite exit0: pricing, transfers, settlement/replay, expiry and access. No real funds moved. |
 | Portfolio import | `ff7f164` fixes lost success receipt after holdings refresh. Unit/import HTTP and four390/1365px standard/orange browser cases exit0, including full/partial import, synthetic totals, preserved receipt and budget. Independent review found no concrete defects. |
 | Populated account allocation and P&L | `4453e77`: actual local SSR `/account` uses owned positions and three persisted synthetic valuations. Four390/1365px standard/orange cases exit0: held-stock shares, keyboard interaction, cash/positions mode, positive/negative P&L paths,24h/7d data table, no page overflow/runtime errors. Immediate-count test race diagnosed and corrected with state-based waiting. Does not certify logos/tooltips or real-provider valuations. |
+| Footer community links | Exact user Discord invite and locally bundled service icons added. Targeted regression, TypeScript and isolated SSR/footer CSS browser matrix 390/1365px x both themes exit 0; icons decode, focus visible, no overflow. Final short-link destination and unchanged landscape hydration excluded. |
 | Other account UI | Existing settings and demo table/history browser fixtures exit0 across390/1365px and both themes. Separate metadata/logo assertions passed earlier. |
 | Build and TypeScript | Latest product patch production build exit0 in fully C-staged source; explicit TypeScript exit0 after each scoped task. The dependency junction leaves27out-of-root standalone trace omissions: this is not proof of a portable standalone package. D drive remains nearly full. |
 | Runner and supervision |11offline tests exit0: authentication/usage pauses, structured reset, duplicate lock, crash/descendant cleanup and PostgreSQL fixture guards. Real temporary systemd service exits77, restarts once and resumes its checkpoint, final exit0. No cloud/model calls needed. |

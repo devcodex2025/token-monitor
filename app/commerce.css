@@ -301,6 +301,34 @@
   padding: 5px 0;
   text-decoration: none;
 }
+.tm-footer .tm-service-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+}
+.tm-service-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+.tm-service-icon img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.tm-service-icon .tm-icon,
+.tm-service-icon svg {width: 18px; height: 18px}
+.tm-service-icon--github img {filter: brightness(0) invert(1)}
+.tm-footer .tm-service-link:focus-visible {
+  outline: 2px solid var(--fire);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
 .tm-footer a:hover,
 .tm-footer .tm-word span {
   color: var(--fire);

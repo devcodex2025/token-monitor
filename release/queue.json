@@ -2064,6 +2064,37 @@
       "evidence": [
         "Raw startup was denied before a process handle or exit code existed. Current hosted real test verified automatic terminal stop, not a manual click."
       ]
+    },
+    {
+      "id": "FOOTER-COMMUNITY-20261227",
+      "priority": 3,
+      "title": "Add requested Discord invite and locally bundled footer service icons",
+      "source": "User additional task: Discord https://t.co/NJfEyNLELJ and footer service icons",
+      "files": [
+        "components/SiteFooter.tsx",
+        "app/commerce.css",
+        "public/logos/services",
+        "tests/verify_site_footer.mjs"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Exact Discord href appears once in footer",
+        "Service links have decorative icons and safe new-tab attributes; no runtime external icon dependency",
+        "390px/1365px and standard/orange themes have loaded icons and no overflow",
+        "Targeted regression and TypeScript pass; independent review and scoped commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Baseline node --import tsx tests/verify_site_footer.mjs exit 1: expected Discord invite absent.",
+        "Official public favicon assets downloaded locally for Discord/GitHub/Axiom/Solscan/CoinGecko; reused existing Bags asset. Photon official icon unavailable, uses existing HeroIcon activity. No new package or service integration.",
+        "Supplied t.co link returned 403 to automated requests; exact user URL preserved, final invite destination not independently verified.",
+        "node --import tsx tests/verify_site_footer.mjs exit 0; exact invite once, seven service links, decorative icons, safe external attributes, all image files local.",
+        "With TEST_CHROME_PATH and TEST_CAPTURE_DIR: same test exit 0; isolated SSR/footer CSS matrix 390/1365px x standard/orange. Six images decoded, Photon SVG present, keyboard focus visible, no page overflow. Captures in external logs/footer-community.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false exit 0.",
+        "Independent read-only review: no concrete defects; git diff --check exit 0. Scope excludes FooterLandscape hydration/animation and final short-link destination."
+      ]
     }
   ],
   "status_semantics": {
@@ -2071,7 +2102,7 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-27T07:37:24.813110+00:00",
+  "checkpoint_at": "2026-12-27T07:48:25.154608+00:00",
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",
