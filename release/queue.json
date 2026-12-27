@@ -1787,6 +1787,33 @@
       "evidence": [
         "node --import tsx tests/verify_quote_freshness.ts: exit 0 at application source 204f536. Per-asset provider timestamps, dated on-chain fallback and 50-position batching passed with synthetic provider fixtures."
       ]
+    },
+    {
+      "id": "ACCOUNT-IMPORT-BROWSER-20261227",
+      "priority": 2,
+      "title": "Resolve browser import confirmation acceptance failure",
+      "source": "Actual optional import browser failure during release gate",
+      "files": [
+        "tests/verify_portfolio_import_browser.mjs",
+        "components/PortfolioJsonImport.tsx"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Reproduce Import success timeout",
+        "Diagnose response and visible form state",
+        "Minimal fix, unit/HTTP/browser checks, independent review and scoped commit"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 2,
+      "evidence": [
+        "Two local disposable PostgreSQL runs with TEST_CHROME_PATH fail the Import success assertion at verify_portfolio_import_browser.mjs:145 after HTTP integration passes. No product fix applied.",
+        "Browser failure is distinct from passing HTTP import; parent release is not VERIFIED. Temporary diagnostic edit reverted.",
+        "No further retries in this task without a new diagnosis; inspect saved response/UI state with a focused diagnostic task.",
+        "Build environment: D drive full; exact source staged on C. C build passes but standalone trace warnings require separate packaging check."
+      ]
     }
   ],
   "status_semantics": {
