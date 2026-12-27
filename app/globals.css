@@ -38,6 +38,10 @@
 }
 
 @layer components {
+  .tm-search-input-row input::placeholder {
+    text-align: center;
+  }
+
   .terminal-panel {
     @apply bg-terminal-panel border border-terminal-border rounded-lg shadow-xl;
   }
