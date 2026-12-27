@@ -20,13 +20,15 @@ export async function GET(
     .toUpperCase()
     .replace(/[^A-Z0-9.-]/g, '')
     .slice(0, 16);
+  // Issuer filenames use an uppercase underlying ticker and a lowercase x.
+  const issuerTicker = ticker.endsWith('X') ? `${ticker.slice(0, -1)}x` : ticker;
   if (!ticker) {
     return new NextResponse(FALLBACK_SVG('STOCK'), {
       headers: { 'content-type': 'image/svg+xml' },
     });
   }
 
-  const url = `https://xstocks-metadata.backed.fi/logos/tokens/${encodeURIComponent(ticker)}.png`;
+  const url = `https://xstocks-metadata.backed.fi/logos/tokens/${encodeURIComponent(issuerTicker)}.png`;
   try {
     const response = await fetch(url, {
       cache: 'no-store',
