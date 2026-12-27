@@ -2,7 +2,7 @@
 
 import { PieChart } from '@/components/bklit/charts/pie-chart';
 import { PieSlice } from '@/components/bklit/charts/pie-slice';
-import AssetLogo from '@/components/AssetLogo';
+import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
 import type { PortfolioPosition } from '@/lib/portfolioDb';
 
 const colors = ['var(--bright)', '#72a7ef', '#b7a0e6', '#f5c877', '#76bac1', 'rgb(var(--tm-secondary))'];
@@ -19,24 +19,26 @@ interface Props {
   cashBalanceCents: string;
   positions: PortfolioPosition[];
   snapshots: Snapshot[];
+  portfolioType: 'stocks' | 'crypto';
 }
 
-export default function PortfolioSummary({ cashBalanceCents, positions, snapshots }: Props) {
+export default function PortfolioSummary({ cashBalanceCents, positions, snapshots, portfolioType }: Props) {
+  const images = usePortfolioImages(portfolioType, positions.map(position => position.assetMint));
   const latest = snapshots[0];
   const previous = snapshots[1];
   const cashCents = Number(latest?.cashBalanceCents ?? cashBalanceCents);
-  const positionsValueCents = Number(latest?.positionsValueCents ?? '0');
-  const total = cashCents + positionsValueCents;
-  const slices = [
+  const positionsValueCents = latest ? Number(latest.positionsValueCents) : positions.length === 0 ? 0 : null;
+  const total = positionsValueCents === null ? null : cashCents + positionsValueCents;
+  const slices = total === null ? [] : [
     { label: 'Cash', value: cashCents },
-    { label: 'Positions', value: positionsValueCents },
+    { label: 'Positions', value: positionsValueCents ?? 0 },
   ].filter((s) => s.value > 0);
   const totalSlices = slices.reduce((sum, s) => sum + s.value, 0) || 1;
 
-  const latestValue = Number(latest?.portfolioValueCents ?? cashCents);
+  const latestValue = latest ? Number(latest.portfolioValueCents) : null;
   const previousValue = previous ? Number(previous.portfolioValueCents) : null;
-  const changeCents = previousValue != null ? latestValue - previousValue : null;
-  const changePct = previousValue != null && previousValue > 0 ? (changeCents! / previousValue) * 100 : null;
+  const changeCents = previousValue != null && latestValue != null ? latestValue - previousValue : null;
+  const changePct = changeCents != null && previousValue != null && previousValue > 0 ? (changeCents! / previousValue) * 100 : null;
 
   return (
     <div className="space-y-3">
@@ -47,10 +49,10 @@ export default function PortfolioSummary({ cashBalanceCents, positions, snapshot
           </PieChart>
         </div>
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-semibold text-white tabular-nums">{cash.format(total / 100)}</p>
+          <p className="text-sm font-semibold text-white tabular-nums">{total === null ? 'N/A' : cash.format(total / 100)}</p>
           {changeCents != null && (
             <p className={`text-xs tabular-nums ${changeCents >= 0 ? 'text-terminal-link' : 'text-red-400'}`}>
-              {changeCents >= 0 ? '+' : ''}{cash.format(changeCents / 100)} ({changePct?.toFixed(1)}%)
+              {changeCents >= 0 ? '+' : ''}{cash.format(changeCents / 100)} {changePct != null && ` (${changePct.toFixed(1)}%)`}
             </p>
           )}
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-terminal-muted">
@@ -67,7 +69,7 @@ export default function PortfolioSummary({ cashBalanceCents, positions, snapshot
         <ul className="flex flex-wrap items-center gap-2" aria-label="Held positions">
           {positions.slice(0, 8).map((position) => (
             <li key={position.id} className="flex items-center gap-1.5 rounded-md border border-terminal-border bg-terminal-side px-2 py-1" title={position.assetName}>
-              <AssetLogo src={null} symbol={position.assetSymbol} size={20} fallback={`/api/stocks/logo/${encodeURIComponent(position.assetSymbol)}`} />
+              <PortfolioAssetLogo type={portfolioType} mint={position.assetMint} symbol={position.assetSymbol} size={20} images={images} />
               <span className="text-xs font-medium text-terminal-secondary">{position.assetSymbol}</span>
             </li>
           ))}

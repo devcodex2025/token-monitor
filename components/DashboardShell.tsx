@@ -283,7 +283,7 @@ export default function DashboardShell({ children, title }: { children: ReactNod
 
         {children}
         <RelatedLinks path={pathname} />
-        <SiteFooter />
+        {!(pathname === '/account' || pathname.startsWith('/account/') || pathname === '/portfolios' || pathname.startsWith('/portfolios/')) && <SiteFooter />}
       </div>
 
       <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />

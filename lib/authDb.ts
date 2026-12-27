@@ -9,12 +9,19 @@ export interface AuthUser {
   email: string | null;
   walletAddress: string | null;
   displayName: string | null;
+  profileName: string | null;
+  providerDisplayName: string | null;
   avatarUrl: string | null;
   createdAt: number;
   updatedAt: number;
 }
 
 function getDatabase() { return postgres; }
+
+const authUserColumns = `id, provider, provider_subject AS "providerSubject", email,
+  wallet_address AS "walletAddress", COALESCE(profile_name, display_name) AS "displayName",
+  profile_name AS "profileName", display_name AS "providerDisplayName", avatar_url AS "avatarUrl",
+  created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 export async function upsertAuthUser(params: {
   provider: 'google' | 'solana';
@@ -41,10 +48,7 @@ export async function upsertAuthUser(params: {
       display_name = COALESCE(excluded.display_name, auth_users.display_name),
       avatar_url = COALESCE(excluded.avatar_url, auth_users.avatar_url),
       updated_at = excluded.updated_at
-    RETURNING id, provider, provider_subject AS "providerSubject", email,
-      wallet_address AS "walletAddress", display_name AS "displayName",
-      avatar_url AS "avatarUrl",
-      created_at AS "createdAt", updated_at AS "updatedAt"
+    RETURNING ${authUserColumns}
   `).get({
     id,
     provider: params.provider,
@@ -61,26 +65,11 @@ export async function upsertAuthUser(params: {
 
 export async function getAuthUserById(id: string): Promise<AuthUser | null> {
   const row = await getDatabase().prepare(`
-    SELECT id, provider, provider_subject AS "providerSubject", email,
-      wallet_address AS "walletAddress", display_name AS "displayName",
-      avatar_url AS "avatarUrl",
-      created_at AS "createdAt", updated_at AS "updatedAt"
+    SELECT ${authUserColumns}
     FROM token_monitor.auth_users
     WHERE id = ?
-  `).get(id) as
-    | {
-        id: string;
-        provider: 'google' | 'solana';
-        providerSubject: string;
-        email: string | null;
-        walletAddress: string | null;
-        displayName: string | null;
-        avatarUrl: string | null;
-        createdAt: number;
-        updatedAt: number;
-      }
-    | undefined;
-  return row || null;
+  `).get(id) as AuthUser | undefined;
+  return row ?? null;
 }
 
 export async function getAuthUserByProvider(
@@ -88,26 +77,21 @@ export async function getAuthUserByProvider(
   providerSubject: string
 ): Promise<AuthUser | null> {
   const row = await getDatabase().prepare(`
-    SELECT id, provider, provider_subject AS "providerSubject", email,
-      wallet_address AS "walletAddress", display_name AS "displayName",
-      avatar_url AS "avatarUrl",
-      created_at AS "createdAt", updated_at AS "updatedAt"
+    SELECT ${authUserColumns}
     FROM token_monitor.auth_users
     WHERE provider = ? AND provider_subject = ?
-  `).get(provider, providerSubject) as
-    | {
-        id: string;
-        provider: 'google' | 'solana';
-        providerSubject: string;
-        email: string | null;
-        walletAddress: string | null;
-        displayName: string | null;
-        avatarUrl: string | null;
-        createdAt: number;
-        updatedAt: number;
-      }
-    | undefined;
-  return row || null;
+  `).get(provider, providerSubject) as AuthUser | undefined;
+  return row ?? null;
+}
+
+export async function updateAuthUserProfileName(userId: string, profileName: string | null): Promise<AuthUser | null> {
+  const row = await getDatabase().prepare(`
+    UPDATE token_monitor.auth_users
+    SET profile_name = ?, updated_at = ?
+    WHERE id = ?
+    RETURNING ${authUserColumns}
+  `).get(profileName, Date.now(), userId) as AuthUser | undefined;
+  return row ?? null;
 }
 
 export async function createWalletNonce(walletAddress: string): Promise<{
