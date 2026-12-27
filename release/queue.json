@@ -1911,6 +1911,33 @@
         "Main user service inspected: inactive/dead, disabled, ExecMainStatus0; no unattended cloud workers started.",
         "Vercel read-only deployment metadata rechecked: production61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S READY; existing account preview6f4a80d/dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 READY. No deployment mutation."
       ]
+    },
+    {
+      "id": "PREVIEW-ISOLATION-GUARD-20261227",
+      "priority": 0,
+      "title": "Enforce the approved isolated preview boundary during config loading",
+      "source": "Original P0 user-data isolation and approved isolated preview; existing dashboard build-guard claim lacked code evidence",
+      "files": [
+        "next.config.mjs",
+        "tests/verify_preview_isolation.mjs"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Baseline reproduces missing isolation/production DB/checkout/worker misconfiguration acceptance",
+        "Config rejects unsafe preview settings without displaying credentials",
+        "Accept approved direct/pooler test DB; local and production behavior unchanged",
+        "Unit tests, TypeScript, production build and independent read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Baseline node --test tests/verify_preview_isolation.mjs exit1:7unsafe-preview cases incorrectly accepted; two positive/local-production cases passed. No DB or upstream calls.",
+        "node --test tests/verify_preview_isolation.mjs exit0;12tests, including pg query host/user overrides and malformed encoded identity. No connections or credentials output.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "Latest exact next.config.mjs staged on C: node node_modules/next/dist/bin/next build --webpack exit0. Existing27standalone trace omissions remain separate packaging limitation.",
+        "Independent read-only review: no concrete defects, git diff --check exit0. Build/config boundary does not independently prove runtime credential availability or standalone runtime isolation."
+      ]
     }
   ],
   "status_semantics": {

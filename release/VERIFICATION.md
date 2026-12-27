@@ -4,17 +4,19 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 
 | Priority | VERIFIED | BLOCKED |
 |---|---:|---:|
-| P0 | 11 | 0 |
+| P0 | 12 | 0 |
 | P1 | 8 | 1 |
 | P2 | 12 | 2 |
 | P3 | 4 | 0 |
 | P4 | 6 | 2 |
 | P5 | 0 | 1 |
-| Total | 41 | 6 |
+| Total | 42 | 6 |
 
 The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
 **Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Existing protected account preview is READY at `6f4a80d`, deployment `dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266`. Recent local commits are not deployed. Existing conditional production authorization remains valid after all release gates pass.
+
+The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
 
