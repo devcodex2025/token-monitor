@@ -6,11 +6,11 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 |---|---:|---:|
 | P0 | 15 | 2 |
 | P1 | 11 | 1 |
-| P2 | 14 | 2 |
+| P2 | 15 | 2 |
 | P3 | 7 | 0 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 55 | 7 |
+| Total | 56 | 7 |
 
 The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is an eighth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -19,6 +19,9 @@ The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANN
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+INTEGRATION-CHECKPOINT-SYNC-20261227 — Протестовано; Виконано (VERIFIED). Owned release/production-ready worktree fast-forwarded from d1b07d0 to reviewed source342361a;6offline runner tests exit0. Persisted state SHA256 unchanged; service remains inactive(exit3)/disabled(exit1). Independent read-only review passed. Final docs checkpoint/readback is recorded in external integration-checkpoint-sync-current.json. Original user checkout unchanged by these operations. This is source synchronization, not state reconciliation or permission to resume cloud work.
+
 
 SMART-MONEY-UI-STATES-20261227 — Протестовано; Виконано (VERIFIED). Source-equivalent client artifact replay passed16scenarios at390/1365px in both themes:directory failure,activity429,recorded successful empty activity,unavailable CoinGecko fallback. Source/identity warnings and Not reported metrics stay visible; failures do not masquerade as empty data. No runtime errors/page overflow. Retry presence only (not click/recovery). Browser/TypeScript/diff/scoped source checks exit0; independent review passed. No listener/provider network. External smart-money-ui-states-current.json records fixture hash/commit. This does not verify current hosted API patches, financial accuracy or completeness; MARKET-001 remains BLOCKED.
 
@@ -51,7 +54,7 @@ METADATA-RPC-ERROR-20261227 — Протестовано; Виконано (VERI
 | Build and TypeScript | Latest product patch production build exit0 in fully C-staged source; explicit TypeScript exit0 after each scoped task. The dependency junction leaves27out-of-root standalone trace omissions: this is not proof of a portable standalone package. D drive remains nearly full. |
 | Runner and supervision |11offline tests exit0: authentication/usage pauses, structured reset, duplicate lock, crash/descendant cleanup and PostgreSQL fixture guards. Real temporary systemd service exits77, restarts once and resumes its checkpoint, final exit0. No cloud/model calls needed. |
 
-The original checkout is preserved. Verification source lives in the isolated `release/account-dashboard-refresh` worktree; external receipts remain in `D:/Projects/TokenMonitor-release-state`. Main release service is inactive/dead and disabled at the documented HOLD. The old external runner state belongs to another integration path; do not resume it against this worktree or silently rewrite that identity. [Operations and start/stop/pause/resume/status commands](README.md#linux-supervision) remain available.
+The original checkout is preserved. Verification source lives in the isolated `release/account-dashboard-refresh` worktree; external receipts remain in `D:/Projects/TokenMonitor-release-state`. Main release service is inactive/dead and disabled at the documented HOLD. The external runner state belongs to D:/Projects/TokenMonitor-release, now source-synchronized by fast-forward. Do not load it against the account worktree, silently rewrite its identity, or resume before reconciling reviewed checkpoints and HOLD dependencies. [Operations and start/stop/pause/resume/status commands](README.md#linux-supervision) remain available.
 
 ## Open gates
 

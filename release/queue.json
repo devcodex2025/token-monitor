@@ -2441,6 +2441,33 @@
         "Виконано (VERIFIED): responsive client provider-state gate only. MARKET-001 full release acceptance remains BLOCKED. Local commit hash in external smart-money-ui-states-current.json."
       ],
       "checkpoint_commit": null
+    },
+    {
+      "id": "INTEGRATION-CHECKPOINT-SYNC-20261227",
+      "priority": 2,
+      "title": "Fast-forward owned integration checkout to reviewed release source while preserving paused runner state",
+      "source": "Original phase1 isolated integration; phases2/6 resumable supervised pipeline; source/state audit",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Integration worktree clean and HEAD ancestor of reviewed source before fast-forward",
+        "Use ff-only; do not touch original user checkout, rewrite branches or start service",
+        "Offline runner tests pass and existing persisted state hash unchanged",
+        "Service remains inactive and disabled; record exact source hashes and command exits; independent review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: integration status clean, git merge-base --is-ancestor d1b07d0 342361a — exit0; git -C D:/Projects/TokenMonitor-release merge --ff-only342361a — exit0. Owned release/production-ready updated only; original user checkout untouched.",
+        "Протестовано: python -B release/test_runner.py — exit0,6offline tests (lock/crash/pilot/auth/quota). No cloud/model calls.",
+        "Протестовано: state.json SHA256 unchanged before/after; integration HEAD342361a and clean status asserted. systemctl --user is-active token-monitor-release.service returned inactive exit3; is-enabled returned disabled exit1 (expected HOLD). git diff --check — exit0.",
+        "Independent read-only review supports scoped checkout sync; final docs-only fast-forward/readback and commit hash recorded in external integration-checkpoint-sync-current.json.",
+        "Виконано (VERIFIED): integration source synchronization only. Existing state identity/pause/counters retained; runner state reconciliation and deliberate resume remain separate. No push, deployment, service start or secret changes."
+      ],
+      "checkpoint_commit": null
     }
   ],
   "status_semantics": {
