@@ -1652,6 +1652,30 @@
         "node --import tsx tests/verify_helius_history.ts: exit 0; cache isolation, timestamps, cursor validation and rate-limit cooldown passed",
         "Fixtures only: real provider acceptance MARKET-001 and hosted quota PREVIEW-004 remain BLOCKED."
       ]
+    },
+    {
+      "id": "HELIUS-HISTORY-PROBE-20261227",
+      "priority": 1,
+      "title": "Bounded real Helius history acceptance",
+      "source": "PRODUCT_ROADMAP priority 1",
+      "files": [
+        "lib/helius.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "MONITOR-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Existing Helius unit suite passes",
+        "One bounded real history request returns transaction signature and timestamp"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Helius unit suite exit 0 at source 204f536",
+        "2026-12-27T04:32:49Z: local configured key, limit=1, HTTP 200, count=1, signature and timestamp present; key and transaction details omitted",
+        "External receipt helius-bounded-history-current.json. This verifies method access only; MARKET-001 full coverage and PREVIEW-004 remain open."
+      ]
     }
   ],
   "status_semantics": {
