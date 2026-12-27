@@ -4,6 +4,10 @@ Persistent requirement tracker. Statuses: NOT_IMPLEMENTED, PARTIALLY_IMPLEMENTED
 
 Release verification snapshot for 2026-12-26. The clean build, TypeScript and all 109 route entries passed. The [verification record](release/VERIFICATION.md) lists the environment and evidence for each release task.
 
+## Актуальний порядок робіт
+
+Реалізовані функції, межі перевірки та порядок завершення за користю для продукту: [PRODUCT_ROADMAP.md](release/PRODUCT_ROADMAP.md). Account settings, логотипи, holdings allocation і Bklit P&L реалізовані; UI-гілка ще очікує фінального gate та rollout.
+
 ## Routing and platform
 - REQ-01: App Router pages exist (109 entry points) — VERIFIED — tests/verify_route_inventory.mjs — docs/ROUTES.md
 - REQ-02: TypeScript type check — VERIFIED — npx tsc --noEmit

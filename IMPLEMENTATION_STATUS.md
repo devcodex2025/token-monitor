@@ -1,6 +1,6 @@
 # Implementation status
 
-Last reviewed 2026-12-22. Local verification and production rollout are tracked separately.
+Historical baseline reviewed 2026-12-22. Current implementation and product priority update: [PRODUCT_ROADMAP.md](release/PRODUCT_ROADMAP.md). Account display-name settings, asset logos, individual holdings allocation and Bklit P&L are implemented; current UI release gate remains open. Local disposable PostgreSQL is available through WSL Docker. Local verification and production rollout are tracked separately.
 
 | Feature | Status and concrete limitation |
 |---|---|

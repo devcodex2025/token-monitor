@@ -441,7 +441,7 @@
       "id": "PERSONAL-001",
       "priority": 2,
       "title": "Verify local ownership, portfolio orders, and in-app alert rules",
-      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10\u0432\u0402\u201c11",
+      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10вЂ“11",
       "files": [],
       "dependencies": [
         "AUTH-002"
@@ -559,7 +559,7 @@
       "priority": 3,
       "build": true,
       "title": "Verify mocked billing HTTP and pricing in both themes and viewport sizes",
-      "source": "docs/UI_UX_SPECIFICATION.md sections 2\u0432\u0402\u201c4, 12\u0432\u0402\u201c14; pricing acceptance criteria",
+      "source": "docs/UI_UX_SPECIFICATION.md sections 2вЂ“4, 12вЂ“14; pricing acceptance criteria",
       "files": [],
       "dependencies": [
         "BILL-001"
@@ -668,7 +668,7 @@
       "id": "DEPENDENCIES-001",
       "priority": 5,
       "title": "Validate deferred feature dependencies",
-      "source": "FEATURE_MATRIX.md REQ-30\u0432\u0402\u201c35; IMPLEMENTATION_STATUS.md",
+      "source": "FEATURE_MATRIX.md REQ-30вЂ“35; IMPLEMENTATION_STATUS.md",
       "files": [
         "app/analytics/launchpads/page.tsx",
         "app/analytics/narratives/page.tsx",
@@ -965,7 +965,7 @@
       "id": "RADAR-002",
       "priority": 1,
       "title": "Verify Radar and Smart Money fallback interfaces in both themes",
-      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6\u0432\u0402\u201c8",
+      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6вЂ“8",
       "files": [],
       "inspection_files": [
         "tests/verify_radar_http.mjs",
@@ -1637,7 +1637,7 @@
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",
-      "title": "\u041a\u0430\u0431\u0456\u043d\u0435\u0442 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430 \u0442\u0430 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e \u044f\u043a \u043e\u0434\u043d\u0430 production-ready \u0444\u0456\u0447\u0430",
+      "title": "Кабінет користувача та демо-портфоліо як одна production-ready фіча",
       "priority": 2,
       "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
       "files": [
@@ -1676,8 +1676,8 @@
       ],
       "dependencies": [],
       "acceptance": [
-        "\u0423\u0432\u0435\u0441\u044c \u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u0438\u0439 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0446\u044c\u043a\u0438\u0439 \u0441\u0446\u0435\u043d\u0430\u0440\u0456\u0439 \u043f\u0440\u0438\u0432\u0430\u0442\u043d\u0438\u0439, \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u0438\u0439, \u043a\u043e\u0440\u0435\u043a\u0442\u043d\u0438\u0439 \u0456 \u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u0438\u0439 \u043f\u043e\u0442\u043e\u0447\u043d\u0438\u043c\u0438 end-to-end \u0434\u043e\u043a\u0430\u0437\u0430\u043c\u0438",
-        "\u0423\u0441\u0456 \u0434\u043e\u0447\u0456\u0440\u043d\u0456 acceptance tests \u0432\u0438\u043a\u043e\u043d\u0430\u043d\u0456; \u0436\u043e\u0434\u043d\u0438\u0445 \u0440\u0435\u0430\u043b\u044c\u043d\u0438\u0445 \u043a\u043e\u0448\u0442\u0456\u0432, \u0432\u0438\u0433\u0430\u0434\u0430\u043d\u0438\u0445 \u043a\u043e\u0442\u0438\u0440\u043e\u0432\u043e\u043a \u0447\u0438 \u043d\u043e\u0432\u0438\u0445 \u043f\u043b\u0430\u0442\u043d\u0438\u0445 \u0437\u0430\u043b\u0435\u0436\u043d\u043e\u0441\u0442\u0435\u0439 \u0431\u0435\u0437 \u0441\u0445\u0432\u0430\u043b\u0435\u043d\u043d\u044f"
+        "Увесь вертикальний користувацький сценарій приватний, збережений, коректний і підтверджений поточними end-to-end доказами",
+        "Усі дочірні acceptance tests виконані; жодних реальних коштів, вигаданих котировок чи нових платних залежностей без схвалення"
       ],
       "status": "IN_PROGRESS",
       "evidence": [
@@ -1689,7 +1689,7 @@
       "tasks": [
         {
           "id": "ACCOUNT-DEMO-AUDIT-001",
-          "title": "\u0417\u0456\u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043a\u0430\u0431\u0456\u043d\u0435\u0442 \u0456 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e \u0437 \u043a\u043e\u0434\u043e\u043c, \u0432\u0438\u043c\u043e\u0433\u0430\u043c\u0438 \u0442\u0430 \u0442\u0435\u0441\u0442\u0430\u043c\u0438",
+          "title": "Зіставити кабінет і демо-портфоліо з кодом, вимогами та тестами",
           "priority": 2,
           "role": "triage",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1708,9 +1708,9 @@
             "TRACKER-001"
           ],
           "acceptance": [
-            "\u0421\u043a\u043b\u0430\u0441\u0442\u0438 \u043a\u0430\u0440\u0442\u0443 \u043f\u043e\u0432\u043d\u043e\u0433\u043e \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0446\u044c\u043a\u043e\u0433\u043e \u0441\u0446\u0435\u043d\u0430\u0440\u0456\u044e \u0437 \u0434\u0436\u0435\u0440\u0435\u043b\u0430\u043c\u0438 \u0443 \u043a\u043e\u0434\u0456 \u0442\u0430 \u0444\u0430\u043a\u0442\u0438\u0447\u043d\u0438\u043c \u043f\u043e\u043a\u0440\u0438\u0442\u0442\u044f\u043c \u0442\u0435\u0441\u0442\u0456\u0432",
-            "\u0412\u0456\u0434\u0442\u0432\u043e\u0440\u0438\u0442\u0438 \u043a\u043e\u043d\u043a\u0440\u0435\u0442\u043d\u0456 \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0438, \u043f\u043e\u0447\u0438\u043d\u0430\u044e\u0447\u0438 \u0437 Account Settings; \u0432\u0456\u0434\u043e\u043a\u0440\u0435\u043c\u0438\u0442\u0438 \u0433\u043e\u0442\u043e\u0432\u0456 \u0447\u0430\u0441\u0442\u0438\u043d\u0438 \u0432\u0456\u0434 \u043d\u0435\u0432\u0438\u043a\u043e\u043d\u0430\u043d\u0438\u0445 \u0432\u0438\u043c\u043e\u0433",
-            "\u0412\u0438\u0437\u043d\u0430\u0447\u0438\u0442\u0438 \u043a\u043e\u043d\u0442\u0440\u0430\u043a\u0442\u0438 \u043c\u0456\u043d\u0456\u043c\u0430\u043b\u044c\u043d\u0438\u0445 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c \u043f\u0440\u043e\u0444\u0456\u043b\u044e \u0442\u0430 \u043f\u0435\u0440\u0448\u0435 \u043c\u0430\u043b\u0435 \u0432\u0438\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043d\u044f; \u043a\u043e\u0436\u0435\u043d \u043d\u0435\u0437\u0430\u043b\u0435\u0436\u043d\u0438\u0439 \u0434\u0435\u0444\u0435\u043a\u0442 \u2014 \u043e\u043a\u0440\u0435\u043c\u0438\u0439 task/worktree"
+            "Скласти карту повного користувацького сценарію з джерелами у коді та фактичним покриттям тестів",
+            "Відтворити конкретні пропуски, починаючи з Account Settings; відокремити готові частини від невиконаних вимог",
+            "Визначити контракти мінімальних налаштувань профілю та перше мале виправлення; кожен незалежний дефект — окремий task/worktree"
           ],
           "existing_tests": [
             "tests/verify_google_callbacks.ts",
@@ -1718,14 +1718,14 @@
             "tests/verify_personal_ownership.ts",
             "tests/verify_demo_portfolios.ts"
           ],
-          "status": "PLANNED",
+          "status": "VERIFIED",
           "evidence": [
-            "Source d5ab71b: app/account/settings/page.tsx returns UnavailableFeature; account dashboard and portfolio modules already exist. No new feature-level audit executed."
+            "release/ACCOUNT_DEMO_AUDIT.md; read-only baseline source and 528px overflow receipt"
           ]
         },
         {
           "id": "ACCOUNT-DEMO-PROFILE-001",
-          "title": "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0441\u0435\u0440\u0432\u0435\u0440\u043d\u0438\u0439 \u043a\u043e\u043d\u0442\u0440\u0430\u043a\u0442 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c \u043f\u0440\u043e\u0444\u0456\u043b\u044e \u0442\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u0443",
+          "title": "Завершити серверний контракт налаштувань профілю та доступу",
           "priority": 2,
           "role": "implementation",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1740,10 +1740,10 @@
             "ACCOUNT-DEMO-AUDIT-001"
           ],
           "acceptance": [
-            "\u041f\u0456\u0434\u0442\u0440\u0438\u043c\u0443\u0432\u0430\u043d\u0456 audit-\u043f\u043e\u043b\u044f\u043c\u0438 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u0447\u0438\u0442\u0430\u044e\u0442\u044c\u0441\u044f \u0439 \u043e\u043d\u043e\u0432\u043b\u044e\u044e\u0442\u044c\u0441\u044f \u043b\u0438\u0448\u0435 \u0432\u043b\u0430\u0441\u043d\u0438\u043a\u043e\u043c \u0456\u0437 \u0441\u0435\u0440\u0432\u0435\u0440\u043d\u043e\u044e \u0432\u0430\u043b\u0456\u0434\u0430\u0446\u0456\u0454\u044e",
-            "OAuth/Solana identity \u043d\u0435 \u0437\u043c\u0456\u043d\u044e\u044e\u0442\u044c\u0441\u044f \u0447\u0435\u0440\u0435\u0437 \u0434\u043e\u0432\u0456\u043b\u044c\u043d\u0438\u0439 payload; anonymous/cross-account mutation \u0432\u0456\u0434\u0445\u0438\u043b\u044f\u0454\u0442\u044c\u0441\u044f",
-            "\u041f\u0440\u043e\u0444\u0456\u043b\u044c \u0456 membership \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u044e\u0442\u044c\u0441\u044f \u043f\u0456\u0441\u043b\u044f reload/relogin; Free/Standard/Premium/expiry/downgrade \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u0430\u044e\u0442\u044c \u0441\u0435\u0440\u0432\u0435\u0440\u043d\u0438\u043c \u0434\u0430\u043d\u0438\u043c",
-            "Reproduce\u2192minimal scoped fix\u2192targeted tests+TypeScript\u2192independent review; \u043d\u0435 \u0441\u0442\u0432\u043e\u0440\u044e\u0432\u0430\u0442\u0438 \u043d\u043e\u0432\u0438\u0439 endpoint, \u044f\u043a\u0449\u043e \u0447\u0438\u043d\u043d\u0438\u0439 \u043a\u043e\u043d\u0442\u0440\u0430\u043a\u0442 \u0434\u043e\u0441\u0442\u0430\u0442\u043d\u0456\u0439"
+            "Підтримувані audit-полями налаштування читаються й оновлюються лише власником із серверною валідацією",
+            "OAuth/Solana identity не змінюються через довільний payload; anonymous/cross-account mutation відхиляється",
+            "Профіль і membership зберігаються після reload/relogin; Free/Standard/Premium/expiry/downgrade відповідають серверним даним",
+            "Reproduce→minimal scoped fix→targeted tests+TypeScript→independent review; не створювати новий endpoint, якщо чинний контракт достатній"
           ],
           "existing_tests": [
             "tests/verify_google_callbacks.ts",
@@ -1751,14 +1751,14 @@
             "tests/verify_personal_ownership.ts",
             "tests/verify_plans.ts"
           ],
-          "status": "PLANNED",
+          "status": "VERIFIED",
           "evidence": [
-            "Existing auth/ownership/membership evidence is a baseline, not proof of new settings API. Exact API paths are selected during audit."
+            "e8d14ff; profile API/Google callbacks/ownership/wallet/plans tests, profile Unicode tests, hosted mobile save/reload; migrations and runtime grants verified"
           ]
         },
         {
           "id": "ACCOUNT-DEMO-CABINET-001",
-          "title": "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0456\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u043a\u0430\u0431\u0456\u043d\u0435\u0442\u0443 \u0442\u0430 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c",
+          "title": "Завершити інтерфейс кабінету та налаштувань",
           "priority": 3,
           "role": "ui",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1773,23 +1773,23 @@
             "ACCOUNT-DEMO-PROFILE-001"
           ],
           "acceptance": [
-            "\u0417\u0430\u043c\u0456\u043d\u0438\u0442\u0438 \u0432\u0456\u0434\u043e\u043c\u0443 settings-\u0437\u0430\u0433\u043b\u0443\u0448\u043a\u0443 \u043f\u0456\u0434\u0442\u0440\u0438\u043c\u0443\u0432\u0430\u043d\u0438\u043c \u0456\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u043e\u043c; \u043f\u0440\u043e\u0444\u0456\u043b\u044c, \u0442\u0430\u0440\u0438\u0444, \u0441\u0442\u0440\u043e\u043a \u0434\u0456\u0457, logout \u0456 \u043f\u0435\u0440\u0435\u0445\u043e\u0434\u0438 \u043f\u0440\u0430\u0446\u044e\u044e\u0442\u044c",
-            "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f/\u043f\u043e\u043c\u0438\u043b\u043a\u0438/reload/session expiry \u043c\u0430\u044e\u0442\u044c \u0447\u0435\u0441\u043d\u0438\u0439 \u0441\u0442\u0430\u043d; \u0434\u0430\u043d\u0456 \u0430\u043a\u0430\u0443\u043d\u0442\u0456\u0432 \u043d\u0435 \u0437\u043c\u0456\u0448\u0443\u044e\u0442\u044c\u0441\u044f",
-            "390/1365px \u0456 standard/orange; keyboard focus, loading/empty/error \u0442\u0430 \u0432\u0456\u0434\u0441\u0443\u0442\u043d\u0456\u0441\u0442\u044c overflow",
-            "\u0414\u0430\u0448\u0431\u043e\u0440\u0434 \u0443\u0437\u0433\u043e\u0434\u0436\u0435\u043d\u0438\u0439 \u0456\u0437 \u0440\u0435\u0430\u043b\u044c\u043d\u0438\u043c\u0438 owned portfolio balances/positions; \u043d\u0435\u0432\u0456\u0434\u043e\u043c\u0456 \u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f \u043d\u0435 \u043f\u0456\u0434\u043c\u0456\u043d\u044e\u044e\u0442\u044c\u0441\u044f \u043d\u0443\u043b\u0435\u043c"
+            "Замінити відому settings-заглушку підтримуваним інтерфейсом; профіль, тариф, строк дії, logout і переходи працюють",
+            "Збереження/помилки/reload/session expiry мають чесний стан; дані акаунтів не змішуються",
+            "390/1365px і standard/orange; keyboard focus, loading/empty/error та відсутність overflow",
+            "Дашборд узгоджений із реальними owned portfolio balances/positions; невідомі значення не підмінюються нулем"
           ],
           "existing_tests": [
             "tests/verify_local_http_sessions.mjs",
             "tests/verify_radar_browser.mjs"
           ],
-          "status": "PLANNED",
+          "status": "VERIFIED",
           "evidence": [
-            "Dashboard already renders profile/avatar-or-initials, membership and portfolio cards. Full updated cabinet UX not accepted yet."
+            "9736c7d; settings 4 width/theme cases; hosted browser profile save/reload/account SSR passed"
           ]
         },
         {
           "id": "ACCOUNT-DEMO-LEDGER-001",
-          "title": "\u0414\u043e\u0432\u0435\u0441\u0442\u0438 \u043e\u0431\u043b\u0456\u043a \u0456 \u043a\u043e\u0442\u0438\u0440\u043e\u0432\u043a\u0438 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e \u0434\u043e \u043f\u043e\u0432\u043d\u043e\u0433\u043e acceptance",
+          "title": "Довести облік і котировки демо-портфоліо до повного acceptance",
           "priority": 2,
           "role": "implementation",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1808,7 +1808,7 @@
           ],
           "acceptance": [
             "Crypto/stocks creation, virtual cash, positions, buy/sell, order cancellation, fees per current contract, history/PnL/export/reset agree",
-            "\u041d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043d\u0456 \u043a\u043e\u0448\u0442\u0438/\u0430\u043a\u0442\u0438\u0432\u0438, \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u0456 \u0442\u0430 \u043a\u043e\u043d\u043a\u0443\u0440\u0435\u043d\u0442\u043d\u0456 \u0437\u0430\u043f\u0438\u0442\u0438 \u043d\u0435 \u0441\u0442\u0432\u043e\u0440\u044e\u044e\u0442\u044c \u043f\u043e\u0434\u0432\u0456\u0439\u043d\u043e\u0433\u043e \u0432\u0438\u043a\u043e\u043d\u0430\u043d\u043d\u044f \u0447\u0438 \u043d\u0435\u043f\u0440\u0430\u0432\u0438\u043b\u044c\u043d\u043e\u0433\u043e \u0431\u0430\u043b\u0430\u043d\u0441\u0443",
+            "Недостатні кошти/активи, повторні та конкурентні запити не створюють подвійного виконання чи неправильного балансу",
             "Quote source/time/freshness required; stale/unavailable/429/error outcomes reject execution without fabricated prices",
             "DB tests only disposable local/test PostgreSQL; no real transactions; each discovered defect gets a focused child fix and independent review"
           ],
@@ -1820,14 +1820,14 @@
             "tests/verify_portfolio_import.ts",
             "tests/verify_personal_ownership.ts"
           ],
-          "status": "PLANNED",
+          "status": "VERIFIED",
           "evidence": [
-            "Existing ledger/order/import/freshness suites are available for reuse. End-to-end feature acceptance remains planned."
+            "Existing 5 accounting/order/metrics/freshness/import suites exit0; actual HTTP cash conservation, persisted positions, privacy and unavailable quote passed"
           ]
         },
         {
           "id": "ACCOUNT-DEMO-PORTFOLIO-UI-001",
-          "title": "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0432\u0435\u0441\u044c UI-\u0441\u0446\u0435\u043d\u0430\u0440\u0456\u0439 \u0434\u0435\u043c\u043e-\u043f\u043e\u0440\u0442\u0444\u043e\u043b\u0456\u043e",
+          "title": "Завершити весь UI-сценарій демо-портфоліо",
           "priority": 3,
           "role": "ui",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1845,7 +1845,7 @@
             "ACCOUNT-DEMO-LEDGER-001"
           ],
           "acceptance": [
-            "\u0412\u0445\u0456\u0434\u2192\u043a\u0430\u0431\u0456\u043d\u0435\u0442\u2192\u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043d\u044f crypto/stocks\u2192quote\u2192\u0434\u0435\u043c\u043e-\u0443\u0433\u043e\u0434\u0430\u2192positions/orders\u2192history/analytics\u2192reload/relogin \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f",
+            "Вхід→кабінет→створення crypto/stocks→quote→демо-угода→positions/orders→history/analytics→reload/relogin збереження",
             "DEMO/PAPER TRADING labels, server-confirmed outcomes, duplicate-submit protection, confirmed reset; import/export consistent with tariff",
             "Both widths/themes plus keyboard, loading/empty/error/stale/provider-unavailable states; no horizontal overflow",
             "Reuse existing browser infrastructure and fixtures; avoid repo-wide UI redesign"
@@ -1856,14 +1856,14 @@
             "tests/verify_portfolio_import_http.mjs",
             "tests/verify_portfolio_import_browser.mjs"
           ],
-          "status": "PLANNED",
+          "status": "VERIFIED",
           "evidence": [
-            "Portfolio, analytics, history and import modules already exist; exact remaining UI defects determined by audit."
+            "865a2e4; portfolio 8 width/theme/history cases and extra stock/missing-session tests; actual HTTP create/trade/history/analytics/export/reset passed"
           ]
         },
         {
           "id": "ACCOUNT-DEMO-ORDERS-001",
-          "title": "\u041f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0438 \u043d\u0430\u0434\u0456\u0439\u043d\u0435 \u0432\u0438\u043a\u043e\u043d\u0430\u043d\u043d\u044f \u0432\u0456\u0434\u043a\u043b\u0430\u0434\u0435\u043d\u0438\u0445 \u0434\u0435\u043c\u043e-\u043e\u0440\u0434\u0435\u0440\u0456\u0432",
+          "title": "Підтвердити надійне виконання відкладених демо-ордерів",
           "priority": 2,
           "role": "implementation",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1879,8 +1879,8 @@
           ],
           "acceptance": [
             "Limit/stop-loss/take-profit execute only on validated conditions and fresh available quotes; repeated processing is idempotent",
-            "\u041f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0438 actual serverless/worker trigger behavior with a closed browser and process recovery within existing approved services/quotas",
-            "\u042f\u043a\u0449\u043e reliable background mode \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u0438\u0439, \u0437\u0430\u0444\u0456\u043a\u0441\u0443\u0432\u0430\u0442\u0438 dependency \u0456 \u0447\u0435\u0441\u043d\u0443 UI-\u043f\u043e\u0432\u0435\u0434\u0456\u043d\u043a\u0443; \u043d\u0435 \u043e\u0431\u0456\u0446\u044f\u0442\u043824/7 \u0430\u0431\u043e \u043a\u0443\u043f\u0443\u0432\u0430\u0442\u0438 \u0441\u0435\u0440\u0432\u0456\u0441",
+            "Підтвердити actual serverless/worker trigger behavior with a closed browser and process recovery within existing approved services/quotas",
+            "Якщо reliable background mode недоступний, зафіксувати dependency і чесну UI-поведінку; не обіцяти24/7 або купувати сервіс",
             "Targeted tests, TypeScript, exact commands/exits and independent review before commit"
           ],
           "existing_tests": [
@@ -1888,14 +1888,14 @@
             "tests/verify_demo_portfolios.ts",
             "tests/verify_quote_freshness.ts"
           ],
-          "status": "PLANNED",
+          "status": "VERIFIED",
           "evidence": [
-            "Order processor and trigger route exist. Continuous unattended execution for this complete production feature is not established by route presence."
+            "12d3230; explicit user decision manual only; unit/DB tests exit0 and actual browser click/POST/expiry passed"
           ]
         },
         {
           "id": "ACCOUNT-DEMO-RELEASE-001",
-          "title": "\u041f\u0440\u043e\u0432\u0435\u0441\u0442\u0438 \u0444\u0456\u043d\u0430\u043b\u044c\u043d\u0438\u0439 gate \u0456 production rollout \u0454\u0434\u0438\u043d\u043e\u0457 \u0444\u0456\u0447\u0456",
+          "title": "Провести фінальний gate і production rollout єдиної фічі",
           "priority": 4,
           "role": "verification",
           "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
@@ -1928,9 +1928,26 @@
             "tests/verify_portfolio_import_http.mjs",
             "tests/verify_deployed_app.mjs"
           ],
-          "status": "PLANNED",
+          "status": "BLOCKED",
           "evidence": [
-            "Planning only. Existing production baseline d5ab71b and previous tests do not verify the new full feature scope."
+            "Existing test evidence retained: account-release-gate.json; targeted HTTP rerun exit 0; isolated preview wallet acceptance passed.",
+            "2026-12-27 isolated preview OAuth: Vercel deployment dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 READY for commit 6f4a80d; stable preview alias assigned to it; /api/auth/providers returned Google and Solana Wallet providers.",
+            "Browser acceptance: signed out, started Google OAuth on stable preview alias, selected pre-approved tokenmonitor2026@gmail.com, callback returned to /account; /account/settings showed authenticated Google session and profile. Display-name save persisted after reload; test value was reset to provider default.",
+            "TypeScript prior command: node node_modules/typescript/bin/tsc --noEmit --incremental false; exit 0. Deployment build compiled and finished TypeScript successfully.",
+            "Still blocked on full release acceptance: second-account ownership, cross-account isolation, hosted demo trades/persistence, mobile/theme/error/provider cases and final production smoke remain unverified.",
+            "Environment-scope note: Vercel connector redacted sensitive values (decrypted=false), so values were branch-scoped to release/account-dashboard-refresh rather than duplicated. No Helius or production variables were touched; empty clones exist in development scope and require later cleanup if Vercel delete support is added.",
+            "npm run test:portfolios — exit 0; Demo portfolio decimal accounting checks passed.",
+            "npm run typecheck — exit 0; tsc --noEmit.",
+            "Local PostgreSQL prerequisite checked: TEST_DATABASE_URL unset, pg_isready/psql/docker unavailable, localhost:5432 closed. DB-backed suites were not run; no database was created or modified.",
+            "Manual preview responsive acceptance: /account and /account/settings at 390px standard theme; /portfolios/stocks at 390px standard and orange themes and 1365px standard and orange themes; document width stayed within viewport (390px mobile, 1355px content at 1365px). Theme and viewport reset afterward.",
+            "Vercel production read-only check: latest production deployment dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S is READY at commit 61d04448dfba6fa69deadb1363450fff5ff8a9ec and owns token-monitor-2.vercel.app; no production promotion/deploy performed in this run.",
+            "npx tsx --test tests/verify_google_config.ts — exit 0; 4/4 subtests passed.",
+            "Independent read-only review: git diff --check origin/main...HEAD clean; no concrete defects in inspected chart/logo/responsive paths; found no active preview account positions/history, so held-asset donut and P&L with >=2 persisted snapshots still lack hosted browser evidence. Existing account-demo browser fixture uses snapshots: [].",
+            "Vercel UI read-only confirmation: saved secrets are write-only; Copy to Clipboard disabled and editing textarea has no original secret value. The four sensitive env records are currently branch-scoped to release/account-dashboard-refresh; four blank development clones remain. No secret value was revealed. Deletion modal stated the operation is permanent, so no deletes were submitted.",
+            "2026-12-27 correction: existing WSL Ubuntu Docker 29.5.2 is available. Disposable loopback PostgreSQL runner successfully used; previous local DB unavailable blocker is resolved.",
+            "python -B release/local_postgres.py node --import tsx tests/verify_google_callbacks.ts — exit 0; stable Google identity and session mapping passed.",
+            "python -B release/local_postgres.py node --import tsx tests/verify_personal_ownership.ts — exit 0; two-user ownership passed.",
+            "python -B release/local_postgres.py node --import tsx tests/verify_portfolio_orders.ts — exit 0; idempotency, ownership and concurrent atomic orders passed. Each disposable container cleaned up by runner."
           ]
         }
       ],
@@ -1945,5 +1962,18 @@
         "ACCOUNT-DEMO-RELEASE-001"
       ]
     }
-  ]
+  ],
+  "product_priority_policy": {
+    "source": "User requested ordering by overall product utility; security remains mandatory",
+    "ordered_open_tasks": [
+      "MARKET-001",
+      "PREVIEW-004",
+      "MONITOR-QUOTA-001",
+      "ACCOUNT-DEMO-RELEASE-001",
+      "PREVIEW-001",
+      "SIGNAL-002",
+      "DEPENDENCIES-001"
+    ],
+    "note": "Dependencies and P0 safety gates take precedence. Existing runner status and priority fields retained; checkpoint_status is authoritative for previously reviewed tasks. See release/PRODUCT_ROADMAP.md."
+  }
 }
