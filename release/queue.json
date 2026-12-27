@@ -2411,6 +2411,36 @@
         "Виконано (VERIFIED): error-safety scope only. Real provider coverage/completeness and financial metrics remain outside this evidence. Local commit hash in external smart-money-error-safety-current.json."
       ],
       "checkpoint_commit": null
+    },
+    {
+      "id": "SMART-MONEY-UI-STATES-20261227",
+      "priority": 1,
+      "title": "Verify Smart Money provider errors, empty activity and source attribution in responsive client",
+      "source": "MARKET-001390/1365both themes provider error/no-data/source acceptance",
+      "files": [
+        "tests/verify_smart_money_browser_replay.mjs",
+        "tests/MONITOR_BROWSER_REPLAY.md"
+      ],
+      "dependencies": [
+        "SMART-MONEY-ERROR-SAFETY-20261227"
+      ],
+      "acceptance": [
+        "Replay source-equivalent deployed Smart Money HTML/JS/CSS without listener or provider requests",
+        "Check directory error,429activity and successful empty activity states at390/1365both themes",
+        "Keep attribution/identity limits visible; no fabricated market metrics",
+        "No runtime errors/page overflow; TypeScript and independent review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: TEST_SMART_MONEY_ASSET_FIXTURE=C:/Users/karbi/AppData/Local/TokenMonitor-release-build/smart-money-preview-browser-fixture.json TEST_CHROME_PATH=C:/Program Files/Google/Chrome/Application/chrome.exe node tests/verify_smart_money_browser_replay.mjs — exit0,16scenarios390/1365px standard/orange.",
+        "Four states:directory502,activity429,recorded actual empty59raw/0activities,Heliusmissingkey→CoinGecko503. Checks identity/source attribution, failure distinct from no-data, unavailable metrics Not reported, Retry presence (not click/recovery), no runtime errors or page overflow. All browser API mocked; no listener/network fallback.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0; scoped client source equivalence vs d11b62a — exit0. API sources differ by current local patches and are not certified as hosted by this test.",
+        "Fixture deployment dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P source d11b62a20b9da68e9cb6a3fa7ff2d6653f57af17; SHA256 FFA1AE65AE146B9D4D26AFCA3962BEE9DBC1445CF853F4E7B906E841F11C72DE. Anonymous document/static bodies and sanitized public directory/activity only; no credentials/headers.",
+        "Independent read-only review: no safety/correctness defects; keep client-only limits and Retry-presence scope explicit.",
+        "Виконано (VERIFIED): responsive client provider-state gate only. MARKET-001 full release acceptance remains BLOCKED. Local commit hash in external smart-money-ui-states-current.json."
+      ],
+      "checkpoint_commit": null
     }
   ],
   "status_semantics": {

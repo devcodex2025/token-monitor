@@ -5,12 +5,12 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 | Priority | VERIFIED | BLOCKED |
 |---|---:|---:|
 | P0 | 15 | 2 |
-| P1 | 10 | 1 |
+| P1 | 11 | 1 |
 | P2 | 14 | 2 |
 | P3 | 7 | 0 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 54 | 7 |
+| Total | 55 | 7 |
 
 The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is an eighth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -19,6 +19,9 @@ The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANN
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+SMART-MONEY-UI-STATES-20261227 — Протестовано; Виконано (VERIFIED). Source-equivalent client artifact replay passed16scenarios at390/1365px in both themes:directory failure,activity429,recorded successful empty activity,unavailable CoinGecko fallback. Source/identity warnings and Not reported metrics stay visible; failures do not masquerade as empty data. No runtime errors/page overflow. Retry presence only (not click/recovery). Browser/TypeScript/diff/scoped source checks exit0; independent review passed. No listener/provider network. External smart-money-ui-states-current.json records fixture hash/commit. This does not verify current hosted API patches, financial accuracy or completeness; MARKET-001 remains BLOCKED.
+
 
 MONITOR-MANUAL-STOP-20261227 — Протестовано; Виконано (VERIFIED). Source-equivalent deployed client HTML+20JS/CSS assets replayed through Playwright route fulfillment with no listener/network fallback.52recovery scenarios exit0 across390/1365px and standard/orange, including manual Stop cancelling cooldown/polling. TypeScript/diff/source-equivalence checks exit0; independent read-only review passed. Fixture SHA256 and local commit are in external monitor-manual-stop-current.json. The earlier raw server startup rejection remains historical evidence and was not retried. This does not certify hosted server APIs or providers.
 

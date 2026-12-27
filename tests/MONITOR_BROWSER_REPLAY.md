@@ -48,3 +48,21 @@ and shared history cursor progress in both themes at390/1365px.
 This verifies hydrated client behavior only. It does not verify hosted sessions,
 server APIs, real-provider data, provider quotas, pricing, or a fresh application
 build from the current full source. Keep those release gates separate.
+
+## Smart Money companion
+
+`verify_smart_money_browser_replay.mjs` uses the same external document/asset
+shape with `documentPath: "/smart-money"`, plus sanitized `directory` and
+`activity` JSON from the bounded public preview probes. The fixture must have
+20 directory entries and the recorded first-wallet empty activity response.
+Set `TEST_SMART_MONEY_ASSET_FIXTURE` and `TEST_CHROME_PATH`, then run:
+
+```powershell
+node tests/verify_smart_money_browser_replay.mjs
+```
+
+All browser API requests are fulfilled locally. The suite checks directory
+failure, activity429, the recorded empty activity, and unavailable fallback
+across390/1365px and both themes, including source/identity labels, no fabricated
+performance values, no page overflow and no runtime errors. It has the same
+client-only and no-network-fallback limits as the Monitor replay.
