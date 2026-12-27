@@ -1823,6 +1823,34 @@
         "Independent read-only review: no concrete defects; identity guard preserved; git diff --check exit 0. Same-context two-user browser switching remains a separate release criterion."
       ],
       "resolution": "Focused diagnostic reproduced a successful DB import followed by a remounted empty form. Split identity/type reset from same-account revision loading so the receipt and budget survive refresh."
+    },
+    {
+      "id": "ACCOUNT-SUMMARY-BROWSER-20261227",
+      "priority": 2,
+      "title": "Verify populated account allocation and profit/loss interactions",
+      "source": "User stock allocation/P&L requests and ACCOUNT-DEMO-RELEASE-001 acceptance",
+      "files": [
+        "tests/verify_account_summary_browser.mjs",
+        "tests/verify_portfolio_import_http.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-BROWSER-20261227"
+      ],
+      "acceptance": [
+        "Render actual server /account with owned positions and three persisted synthetic valuations",
+        "Verify holdings/balance slices, keyboard selection, P&L positive/negative paths and range/table interactions",
+        "390px/1365px and standard/orange themes, unit tests and TypeScript, read-only review"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 3,
+      "evidence": [
+        "Initial run exit1: selector counted header icon, not donut. First retry exit1: selected donut but counted transparent hitboxes as visible slices. Static PieSlice inspection identifies one transparent hitbox and one visible path per holding.",
+        "Final allowed retry exit1: corrected visible slice selector passes; 390px/standard owned stock holdings73.3/26.7, keyboard allocation, cash22.7/positions77.3 and both positive/negative P&L paths reached. All-period table3 rows passed; immediate24h row count still3. Other widths/themes NOT reached and NOT verified.",
+        "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "Unverified harness preserved outside repository in account-summary-http-diagnostic.patch and verify_account_summary_browser.diagnostic.mjs; existing verified import HTTP test restored unchanged. No application change in this task."
+      ],
+      "blocker": "Initial attempt plus two retries exhausted. Final run sees 3 P&L table rows immediately after selecting24h, expected2. Determine asynchronous chart transition versus range-filter defect before further acceptance retries."
     }
   ],
   "status_semantics": {
