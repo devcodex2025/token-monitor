@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import { SMART_MONEY_CANDIDATES } from '@/lib/smartMoney';
@@ -22,13 +23,11 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error(
       'Smart Money seed verification failed:',
-      error instanceof Error ? error.message : 'Unknown verification error'
+      safeErrorDetails(error)
     );
     return NextResponse.json(
       {
-        error: error instanceof Error
-          ? error.message
-          : 'Unable to verify Smart Money seed candidates',
+        error: 'Unable to verify Smart Money seed candidates',
       },
       { status: 502 }
     );

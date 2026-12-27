@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
@@ -287,10 +288,10 @@ export async function GET(
         : 502;
     console.error(
       'Smart Money activity request failed:',
-      error instanceof Error ? error.message : 'Unknown activity error'
+      safeErrorDetails(error)
     );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unable to retrieve wallet activity' },
+      { error: 'Unable to retrieve wallet activity' },
       { status }
     );
   }

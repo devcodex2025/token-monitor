@@ -2372,6 +2372,35 @@
         "Виконано (VERIFIED). Local commit hash recorded in external metadata-config-error-current.json. MARKET-001 remains BLOCKED pending full hosted acceptance."
       ],
       "checkpoint_commit": null
+    },
+    {
+      "id": "SMART-MONEY-ERROR-SAFETY-20261227",
+      "priority": 0,
+      "title": "Prevent upstream error/credential leakage in Smart Money API responses and logs",
+      "source": "P0 secret protection; MARKET-001 provider rejection and empty-state acceptance",
+      "files": [
+        "app/api/smart-money/wallets/route.ts",
+        "app/api/smart-money/wallets/[address]/metrics/route.ts",
+        "app/api/smart-money/wallets/[address]/activity/route.ts",
+        "app/api/smart-money/overlaps/route.ts",
+        "tests/verify_smart_money_provider_failures.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reproduce provider error marker leaking in API response or logs",
+        "All four routes sanitize unexpected error responses and logs",
+        "Preserve429 status and successful no-data responses for activity/overlaps",
+        "Only mocked provider I/O; targeted tests and TypeScript pass; independent review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_smart_money_provider_failures.ts — baseline exit1 (directory upstream secret escaped); after fix exit0,11scenarios across four API routes. All I/O mocked.",
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_smart_money.ts — exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0 (session71563 completed); git diff --check — exit0.",
+        "Independent read-only review found no concrete defects: constant response messages, safe logs, unchanged HTTP statuses, isolated fixture teardown.",
+        "Виконано (VERIFIED): error-safety scope only. Real provider coverage/completeness and financial metrics remain outside this evidence. Local commit hash in external smart-money-error-safety-current.json."
+      ],
+      "checkpoint_commit": null
     }
   ],
   "status_semantics": {
