@@ -2286,6 +2286,38 @@
           }
         ]
       }
+    },
+    {
+      "id": "PREVIEW-EMPTY-QUARANTINE-20261227",
+      "priority": 0,
+      "title": "Move unchanged known-empty placeholders out of Development without deleting or renaming",
+      "source": "Safe correction of automation-created empty env clones; PREVIEW-SCOPE-REPAIR-20261227",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md",
+        "release/OPERATIONS.md"
+      ],
+      "dependencies": [
+        "PREVIEW-ORIGINAL-SCOPE-RESTORE-20261227"
+      ],
+      "acceptance": [
+        "Confirm four placeholder IDs/keys/comments/type/timestamps unchanged; exact destination conflicts absent",
+        "Confirm release/quarantine-empty-env ref absent and never create/deploy it",
+        "One PATCH per clone sets target preview and exact gitBranch together; preserve key/type/value",
+        "Readback proves no original sensitive Development keys from these clones, originals preview-auth preserved, production metadata unchanged",
+        "Current protected preview smoke passes; metadata/guard checks and TypeScript pass; review and local commit",
+        "Preserve provisioning blocker: this is not a copy of original write-only credentials"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 1,
+      "evidence": [
+        "git ls-remote --heads origin refs/heads/release/quarantine-empty-env exit0, empty result; local git show-ref --verify --quiet exactref exit1 expected absent. No branch created.",
+        "Independent pre-action read-only review: safe for confirmed unchanged empty clones; update target+branch atomically, no fallback branch creation or all-preview scope.",
+        "First atomic target+gitBranch PATCH rejected: Branch release/quarantine-empty-env not found in connected Git repository. Per-action receipt persisted; no retry/fallback.",
+        "Post-failure metadata assertions passed: all4clones unchanged, original4scopes remain preview-auth, production metadata unchanged. No branch/deployment created. No implementation VERIFIED mark."
+      ],
+      "blocker": "Vercel400BAD_REQUEST requires the quarantine gitBranch to exist. No branch/deployment or wider scope created; exact first PATCH rejected, other clones not attempted. Removal still requires an available authorized deletion path."
     }
   ],
   "status_semantics": {
