@@ -1,6 +1,6 @@
 # Кабінет користувача та демо-портфоліо: одна завершена production-фіча
 
-Епік: `ACCOUNT-DEMO-001`, пріоритет P2. Додано на прохання користувача 2026-12-26. Статус: **PLANNED**; реалізація за цим новим планом ще не починалася. Базова production-версія: `d5ab71b`.
+Epic: `ACCOUNT-DEMO-001`, priority P2. Requested 2026-12-26. Status: **IN_PROGRESS**. Local verification and isolated hosted wallet acceptance passed. Current interactive Google round trip remains pending. Production baseline: `d5ab71b`.
 
 Наступний продуктовий етап після контрольної перевірки Live Monitor та його квот. Семиденне спостереження за сигналами може тривати паралельно після налаштування його провайдера/воркера. Роботи з безпеки, ізоляції даних та білінгу зберігають пріоритет P0.
 
@@ -56,3 +56,8 @@
 Планування не запускає coding workers. Перед перенесенням завдання з `planned_features` до виконавчої черги підготувати точний scope, reproduction, команди перевірок і ліміти спроб. Повторно використовуються поточні tests, runner та worktrees.
 
 Luna — інвентаризація й документація; Sol — профіль/API/ledger/воркери; Terra — UI та його read-only review. Astra — лише окремо схвалена ескалація. Початок з одного coding worker та одного crawler/test worker, максимум дві повторні спроби; auth/quota failures зберігають стан і зупиняють cloud calls.
+
+
+## Execution update - 2026-12-27
+
+The user selected manual pending-order checks. No scheduler is configured; closed-browser continuous execution is outside the agreed scope. Local verification, changes, exact commits, remaining hosted acceptance and rollback are documented in [ACCOUNT_DEMO_AUDIT.md](ACCOUNT_DEMO_AUDIT.md). The epic remains IN_PROGRESS until hosted acceptance is evidenced.

@@ -21,6 +21,7 @@ Run `node tests/verify_route_inventory.mjs` after building. Append `--write` to 
 | `/analytics/stocks/divergence` | GET | [source](../app/analytics/stocks/divergence/page.tsx) |
 | `/analytics/stocks` | GET | [source](../app/analytics/stocks/page.tsx) |
 | `/analytics/stocks/tradfi-defi` | GET | [source](../app/analytics/stocks/tradfi-defi/page.tsx) |
+| `/api/account/profile` | GET, PATCH | [source](../app/api/account/profile/route.ts) |
 | `/api/analytics/discovery` | GET | [source](../app/api/analytics/discovery/route.ts) |
 | `/api/auth/[...nextauth]` | GET, POST | [source](../app/api/auth/[...nextauth]/route.ts) |
 | `/api/auth/wallet-challenge` | POST | [source](../app/api/auth/wallet-challenge/route.ts) |
