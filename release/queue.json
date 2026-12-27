@@ -2194,6 +2194,98 @@
       },
       "completion_label": "Виконано",
       "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/footer-monochrome-current.json"
+    },
+    {
+      "id": "PREVIEW-SCOPE-REPAIR-20261227",
+      "priority": 0,
+      "title": "Restore original preview secret scopes and quarantine unchanged empty Development placeholders",
+      "source": "User approved copying needed isolated preview variables, not moving original scope; preserve existing workflow and fix prior automation discrepancy",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Fresh preconditions match original IDs/keys/targets/comments/timestamps before metadata-only changes",
+        "Restore four original sensitive records to preview-auth; no value/type/target changes",
+        "Rename four unchanged empty Development placeholders with unused prefix, never delete or overwrite credentials",
+        "Production env metadata unchanged; served preview remains READY, protected billing/auth smoke passes",
+        "Persist per-action receipt; offline runner/preview guard tests and independent review; local commit",
+        "Document remaining user reentry requirement for durable release-branch secret copies"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 1,
+      "evidence": [
+        "Fresh metadata read decrypt=false confirms all8expected records unchanged since earlier erroneous operation. No secret values requested or shown.",
+        "Current release preview remains dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P from d11b62a; this task changes future-build scopes, not that deployment snapshot.",
+        "Metadata-only PATCH restored gitBranch=preview-auth on four original IDs; no value/type/target provided. No scope broadened.",
+        "First placeholder rename returned an error; a bounded diagnostic retry confirmed Vercel400BAD_REQUEST: You cannot change the key of a Sensitive Environment Variable. No remaining rename attempts or type/value workaround.",
+        "Readback confirms four originals restored, all four Development clones unchanged, production metadata identical. Per-action receipt preview-scope-repair-current.json retained."
+      ],
+      "blocker": "Four original preview-auth scopes are restored. Vercel400BAD_REQUEST forbids renaming a Sensitive Environment Variable, so four Development placeholders remain unchanged. Their removal needs an authorized deletion path; persistent release-branch secret copies require direct user provisioning. No new release-branch build until provisioned."
+    },
+    {
+      "id": "PREVIEW-ORIGINAL-SCOPE-RESTORE-20261227",
+      "priority": 0,
+      "title": "Restore and verify the original four preview-auth secret scopes",
+      "source": "Correction of prior moved-not-copied operation; subset of PREVIEW-SCOPE-REPAIR-20261227",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Exact original IDs/keys/type/target checked and only original branch restored",
+        "Current protected preview billing/providers and production metadata checked",
+        "Record actual test exits, independent evidence review, local commit and external commit receipt"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Fresh metadata preconditions and destination conflict checks passed before any mutation. Original records now preview-auth; no secret was retrieved or modified.",
+        "Production env metadata ID/key/type/targets/updatedAt comparison identical; four Development placeholders retain exact earlier metadata.",
+        "Current stable preview /api/billing200 checkoutEnabled=false; /api/auth/providers200 google+wallet with expected callback. Existing READY snapshot continues to serve after config repair.",
+        "Production READY remains61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S.",
+        "node --test tests/verify_preview_isolation.mjs exit0 (12tests); python -B -m unittest discover -s release -v exit0 (11tests); TypeScript --noEmit --incremental false exit0.",
+        "git diff --quiet 4baf4ae HEAD -- lib app/api components/TokenMonitorApp.tsx components/AccountSettings.tsx components/PortfolioSummary.tsx components/PortfolioProfitLoss.tsx exit 0. Source-equivalence evidence only; not a rerun of full hosted suite.",
+        "Independent read-only post-action review supports narrow restoration VERIFIED; parent remains BLOCKED. No API/network actions by reviewer."
+      ],
+      "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/preview-original-scope-restore-current.json",
+      "completion_label": "Виконано",
+      "verification": {
+        "label": "Протестовано",
+        "status": "PASSED",
+        "checks": [
+          {
+            "command": "Vercel metadata-only PATCH/readback and production metadata equality assertion",
+            "exit": 0
+          },
+          {
+            "command": "node --test tests/verify_preview_isolation.mjs",
+            "exit": 0,
+            "tests": 12
+          },
+          {
+            "command": "python -B -m unittest discover -s release -v",
+            "exit": 0,
+            "tests": 11
+          },
+          {
+            "command": "node node_modules/typescript/bin/tsc --noEmit --incremental false",
+            "exit": 0
+          },
+          {
+            "command": "git diff --check",
+            "exit": 0
+          }
+        ]
+      }
     }
   ],
   "status_semantics": {
@@ -2201,7 +2293,7 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-27T08:00:45.964478+00:00",
+  "checkpoint_at": "2026-12-27T08:14:56.080060+00:00",
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",
