@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import SignInModal from '@/components/SignInModal';
 import { PreloaderPanel } from '@/components/Preloader';
 import PortfolioJsonImport from '@/components/PortfolioJsonImport';
 import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
+import type { OrderProcessorResult } from '@/lib/portfolioOrderProcessor';
 
 type PortfolioType = 'stocks' | 'crypto';
 
@@ -31,6 +32,8 @@ interface AssetOption {
   source: string;
   imageUrl?: string | null;
 }
+
+type OrderCheck = { state: 'checking' } | { state: 'done' | 'error'; message: string };
 
 function cents(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return 'N/A';
@@ -75,6 +78,8 @@ export default function DemoPortfolioModule({
   const [positions, setPositions] = useState<Array<Record<string, unknown>>>([]);
   const [trades, setTrades] = useState<Array<Record<string, unknown>>>([]);
   const [orders, setOrders] = useState<Array<Record<string, unknown>>>([]);
+  const [orderCheck, setOrderCheck] = useState<OrderCheck | null>(null);
+  const orderCheckRequest = useRef<AbortController | null>(null);
   const [orderType, setOrderType] = useState<'market' | 'limit' | 'stop_loss' | 'take_profit'>('market');
   const [conditionPrice, setConditionPrice] = useState('');
   const [quote, setQuote] = useState<{ priceUsd: string; priceUsdCents: string | null; quoteTimestamp: number; dataSource: string } | null>(null);
@@ -93,6 +98,14 @@ export default function DemoPortfolioModule({
 
   const [revision, setRevision] = useState(0);
   const [needsCreation, setNeedsCreation] = useState(false);
+
+  useLayoutEffect(() => {
+    setOrderCheck(null);
+    return () => {
+      orderCheckRequest.current?.abort();
+      orderCheckRequest.current = null;
+    };
+  }, [status, userId, type]);
 
   async function createPortfolio() {
     setSubmitting(true);
@@ -244,6 +257,39 @@ export default function DemoPortfolioModule({
       .finally(() => { if (!controller.signal.aborted) setQuoteLoading(false); });
     return () => controller.abort();
   }, [portfolio, selectedMint, status, loadedUser, userId]);
+
+  async function checkPendingOrders() {
+    if (!orders.length || submitting || orderCheckRequest.current) return;
+    const controller = new AbortController();
+    orderCheckRequest.current = controller;
+    setOrderCheck({ state: 'checking' });
+    const unavailable = 'Could not check pending orders. Try again.';
+    try {
+      const response = await fetch('/api/demo-portfolios/process-orders', {
+        method: 'POST', signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (response.status === 401) {
+        setOrderCheck({ state: 'error', message: 'Your session expired. Sign in again to check pending orders.' });
+        return;
+      }
+      if (!response.ok) {
+        setOrderCheck({ state: 'error', message: response.status === 503 ? 'Order checking is temporarily unavailable. Try again.' : unavailable });
+        return;
+      }
+
+      const result: OrderProcessorResult = await response.json();
+      if (controller.signal.aborted) return;
+      const summary = `${result.processed + result.expired} reviewed, ${result.filled} filled, ${result.expired} expired, ${result.rejected} rejected.`;
+      const message = result.errors.length ? `${summary} Some orders encountered an error. Review the pending list before checking again.` : summary;
+      setOrderCheck({ state: 'done', message });
+      setRevision(value => value + 1);
+    } catch {
+      if (!controller.signal.aborted) setOrderCheck({ state: 'error', message: unavailable });
+    } finally {
+      if (orderCheckRequest.current === controller) orderCheckRequest.current = null;
+    }
+  }
 
   const cancelOrder = async (id: string) => {
     if (!portfolio) return;
@@ -535,7 +581,25 @@ export default function DemoPortfolioModule({
         <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-5">
             <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
-              <div className="border-b border-terminal-border px-4 py-3 text-sm font-semibold text-white">Pending paper orders</div>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-terminal-border px-4 py-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-white">Pending paper orders</h2>
+                  <p className="mt-1 text-xs text-terminal-secondary">In manual mode, this button checks pending orders in both of your demo portfolios using current quotes.</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!orders.length || submitting || orderCheck?.state === 'checking'}
+                  onClick={checkPendingOrders}
+                  className="rounded-md border border-terminal-line px-3 py-2 text-xs font-semibold text-terminal-link disabled:opacity-50"
+                >
+                  {orderCheck?.state === 'checking' ? 'Checking orders…' : 'Check pending orders'}
+                </button>
+              </div>
+              {orderCheck && orderCheck.state !== 'checking' && (
+                <p role={orderCheck.state === 'error' ? 'alert' : 'status'} className={`border-b border-terminal-border px-4 py-3 text-xs ${orderCheck.state === 'error' ? 'text-red-300' : 'text-terminal-secondary'}`}>
+                  {orderCheck.message}
+                </p>
+              )}
               {!orders.length ? <p className="p-5 text-sm text-terminal-secondary">No pending orders.</p> : <ul className="divide-y divide-terminal-border">{orders.map((order) => <li key={String(order.id)} className="flex flex-wrap items-center justify-between gap-3 p-3 text-xs text-terminal-secondary"><span>{String(order.assetSymbol)} · {String(order.side)} · {String(order.orderType).replace('_', ' ')} · {formatQuantity(String(order.quantityUnits))} · {typeof order.limitPriceUsd === 'string' ? `$${order.limitPriceUsd}` : typeof order.stopPriceUsd === 'string' ? `$${order.stopPriceUsd}` : 'N/A'}</span><button type="button" disabled={submitting} onClick={() => void cancelOrder(String(order.id))} className="text-[#e47575]">Cancel order</button></li>)}</ul>}
             </section>
             <section className="overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
