@@ -13,7 +13,7 @@
 | Wallet Radar, Smart Money, overlaps | Основний UI/API реалізовано | Покриття провайдерів та достовірність attribution не повністю підтверджені |
 | Кабінет, display name, favorites/guest import, watchlists | Реалізовано; scoped account tasks VERIFIED | Фінальний release gate |
 | Crypto/stocks demo portfolios, ledger, market/pending orders, history, analytics, import/export/reset | Реалізовано; scoped tasks VERIFIED | Повний актуальний HTTP/hosted сценарій |
-| Логотипи активів, holdings donut, Bklit P&L | Реалізовано у release/account-dashboard-refresh, commit 6f4a80d | Заповнені графіки в браузері, merge/deploy |
+| Логотипи активів, holdings donut, Bklit P&L | Реалізовано у release/account-dashboard-refresh, commit 6f4a80d | Заповнені donut/P&L локально перевірені390/1365px в обох темах; hosted acceptance і merge/deploy |
 | Signal History, reports, CSV/share cards, embed builder | Реалізовано | Семиденне збирання та залежне від покриття приймання |
 | Price-above/below alerts | Правила і bounded checks реалізовано | Гарантована фонова робота та зовнішня доставка |
 | Critical/high dependency remediation | Попередній перевірений dependency graph без critical/high | Подальший моніторинг; moderate findings не оголошені усуненими |

@@ -1841,16 +1841,47 @@
         "Verify holdings/balance slices, keyboard selection, P&L positive/negative paths and range/table interactions",
         "390px/1365px and standard/orange themes, unit tests and TypeScript, read-only review"
       ],
-      "status": "BLOCKED",
-      "checkpoint_status": "BLOCKED",
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
       "attempts": 3,
       "evidence": [
         "Initial run exit1: selector counted header icon, not donut. First retry exit1: selected donut but counted transparent hitboxes as visible slices. Static PieSlice inspection identifies one transparent hitbox and one visible path per holding.",
         "Final allowed retry exit1: corrected visible slice selector passes; 390px/standard owned stock holdings73.3/26.7, keyboard allocation, cash22.7/positions77.3 and both positive/negative P&L paths reached. All-period table3 rows passed; immediate24h row count still3. Other widths/themes NOT reached and NOT verified.",
         "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
-        "Unverified harness preserved outside repository in account-summary-http-diagnostic.patch and verify_account_summary_browser.diagnostic.mjs; existing verified import HTTP test restored unchanged. No application change in this task."
+        "Unverified harness preserved outside repository in account-summary-http-diagnostic.patch and verify_account_summary_browser.diagnostic.mjs; existing verified import HTTP test restored unchanged. No application change in this task.",
+        "TEST_CHROME_PATH configured; python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs exit0. Disposable PostgreSQL; four owned SSR /account browser cases390/1365xstandard/orange. Each: NVDA73.3/AAPL26.7 visible slices, keyboard selection, balance22.7/77.3, positive/negative P&L paths, three all-period rows, two24h rows, three7d rows, no page overflow/client exceptions. Existing HTTP/import checks also passed.",
+        "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "No product patch for this task. Test now waits for third-row removal/visibility across React updates instead of immediate non-retrying count. Explicit synthetic valuations only; production not modified.",
+        "Independent read-only review found no concrete defects; git diff --check exit0. Scope excludes logos, tooltip and real-provider valuation accuracy."
+      ]
+    },
+    {
+      "id": "ACCOUNT-SUMMARY-TRANSITION-20261227",
+      "priority": 2,
+      "title": "Make chart range acceptance wait for settled table state",
+      "source": "Focused bounded transition diagnosis after ACCOUNT-SUMMARY-BROWSER-20261227",
+      "files": [
+        "tests/verify_account_summary_browser.mjs",
+        "tests/verify_portfolio_import_http.mjs"
       ],
-      "blocker": "Initial attempt plus two retries exhausted. Final run sees 3 P&L table rows immediately after selecting24h, expected2. Determine asynchronous chart transition versus range-filter defect before further acceptance retries."
+      "dependencies": [
+        "ACCOUNT-IMPORT-BROWSER-20261227"
+      ],
+      "acceptance": [
+        "Wait for actual third-row removal/restoration rather than immediate count after click",
+        "Pass full owned account chart/browser matrix390/1365px and standard/orange",
+        "Unit tests, TypeScript and independent read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Bounded focused diagnostic exit0: 390px/standard P&L rows2 at0/100/400/1000ms after24h selection, selected=true;7d restores3. Existing immediate-count failure is a race; no product change required.",
+        "TEST_CHROME_PATH configured; python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs exit0. Disposable PostgreSQL; four owned SSR /account browser cases390/1365xstandard/orange. Each: NVDA73.3/AAPL26.7 visible slices, keyboard selection, balance22.7/77.3, positive/negative P&L paths, three all-period rows, two24h rows, three7d rows, no page overflow/client exceptions. Existing HTTP/import checks also passed.",
+        "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "No product patch for this task. Test now waits for third-row removal/visibility across React updates instead of immediate non-retrying count. Explicit synthetic valuations only; production not modified.",
+        "Independent read-only review found no concrete defects; git diff --check exit0. Scope excludes logos, tooltip and real-provider valuation accuracy."
+      ]
     }
   ],
   "status_semantics": {
