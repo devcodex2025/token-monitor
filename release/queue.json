@@ -1769,6 +1769,24 @@
         "Only mocked chain transactions and disposable local PostgreSQL; no real funds moved.",
         "Read-only preview checks: /api/billing 200 enabled=false; /api/auth/providers 200 matching Google callback; anonymous /api/demo-portfolios 401."
       ]
+    },
+    {
+      "id": "QUOTE-FRESHNESS-REGRESSION-20261227",
+      "priority": 1,
+      "title": "Verify per-asset quote freshness and batching",
+      "source": "PRODUCT_ROADMAP trustworthy market data",
+      "files": [
+        "tests/verify_quote_freshness.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing quote freshness suite exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "node --import tsx tests/verify_quote_freshness.ts: exit 0 at application source 204f536. Per-asset provider timestamps, dated on-chain fallback and 50-position batching passed with synthetic provider fixtures."
+      ]
     }
   ],
   "status_semantics": {
