@@ -51,6 +51,12 @@ export async function GET(req: NextRequest) {
     );
     const rateLimit = extractRateLimit(response.headers || {});
 
+    // JSON-RPC failures can arrive with HTTP 200. They do not establish that
+    // the requested token is missing; never expose the upstream error payload.
+    if (response.data?.error) {
+      return NextResponse.json({ error: 'Token metadata provider unavailable' }, { status: 502 });
+    }
+
     if (response.data?.result) {
       const asset = response.data.result;
       const metadata = asset.content?.metadata;

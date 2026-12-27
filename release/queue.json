@@ -2318,6 +2318,32 @@
         "Post-failure metadata assertions passed: all4clones unchanged, original4scopes remain preview-auth, production metadata unchanged. No branch/deployment created. No implementation VERIFIED mark."
       ],
       "blocker": "Vercel400BAD_REQUEST requires the quarantine gitBranch to exist. No branch/deployment or wider scope created; exact first PATCH rejected, other clones not attempted. Removal still requires an available authorized deletion path."
+    },
+    {
+      "id": "METADATA-RPC-ERROR-20261227",
+      "priority": 1,
+      "title": "Distinguish Helius JSON-RPC rejection from missing token metadata",
+      "source": "MARKET-001 provider rejection/no-data acceptance; app/api/token-info/route.ts inspection",
+      "files": [
+        "app/api/token-info/route.ts",
+        "tests/verify_token_info_providers.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reproduce an HTTP-200 JSON-RPC error incorrectly mapped to404",
+        "Return sanitized502 for upstream RPC failure without metadata or provider secret leakage",
+        "Keep genuine missing-result404 and successful CoinGecko/Helius fallback behavior",
+        "Targeted tests and TypeScript pass; independent read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_token_info_providers.ts — baseline exit1 (404 !=502), after fix exit0. All provider I/O mocked; no live calls or credits.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Independent read-only review: no concrete defects; scoped HTTP200 JSON-RPC error502, no upstream payload leakage; existing fallback and empty-result404 retained. Not exhaustive RPC error-code classification.",
+        "Виконано (VERIFIED): focused error mapping only. MARKET-001 broader hosted provider/UI acceptance remains BLOCKED. Commit hash recorded in external metadata-rpc-error-current.json after commit."
+      ],
+      "checkpoint_commit": null
     }
   ],
   "status_semantics": {

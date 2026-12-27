@@ -11,11 +11,12 @@ process.env.HELIUS_API_KEY = 'test-helius';
 const mint = 'So11111111111111111111111111111111111111112';
 const get = axios.get; const post = axios.post;
 let partial = false; let providerFailure = false; let heliusCalls = 0;
+let heliusPayload: object | null = null;
 axios.get = (async () => {
   if (providerFailure) throw new Error('provider unavailable');
   return { data: { data: [{ type: 'token', id: `solana_${mint}`, attributes: { address: mint, name: 'Wrapped SOL', symbol: 'SOL', decimals: 9, image_url: partial ? null : 'https://example.org/token.png' } }], included: [] } };
 }) as typeof axios.get;
-axios.post = (async () => { heliusCalls++; return { data: { result: { content: { metadata: { name: 'Wrapped SOL', symbol: 'SOL' }, links: { image: 'https://example.org/helius.png' } }, token_info: { decimals: 9 } } }, headers: {} }; }) as typeof axios.post;
+axios.post = (async () => { heliusCalls++; return { data: heliusPayload ?? { result: { content: { metadata: { name: 'Wrapped SOL', symbol: 'SOL' }, links: { image: 'https://example.org/helius.png' } }, token_info: { decimals: 9 } } }, headers: {} }; }) as typeof axios.post;
 const { GET } = await import('../app/api/token-info/route');
 const { clearCoinGeckoCache } = await import('../lib/coingecko');
 const call = async () => { const response = await GET(new NextRequest(`http://localhost/api/token-info?address=${mint}`)); return { status: response.status, body: await response.json() }; };
@@ -28,6 +29,15 @@ try {
   assert.equal(fallback.body.source, 'helius'); assert.equal(fallback.body.image, 'https://example.org/helius.png'); assert.equal(heliusCalls, 1);
   clearCoinGeckoCache(); providerFailure = true;
   assert.equal((await call()).body.source, 'helius');
+  clearCoinGeckoCache();
+  heliusPayload = { error: { code: -32005, message: 'Upstream unavailable: api-key=private-test-value' } };
+  const rejected = await call();
+  assert.equal(rejected.status, 502, 'JSON-RPC rejection must not claim token is missing');
+  assert.deepEqual(rejected.body, { error: 'Token metadata provider unavailable' });
+  assert.ok(!JSON.stringify(rejected.body).includes('private-test-value'));
+  clearCoinGeckoCache();
+  heliusPayload = {};
+  assert.equal((await call()).status, 404, 'missing result remains distinct from RPC failure');
   assert.equal((await GET(new NextRequest('http://localhost/api/token-info?address=invalid'))).status, 400);
   console.log('CoinGecko metadata mapping, partial-data fallback and provider-error checks passed');
 } finally { axios.get = get; axios.post = post; fs.rmSync(dir, { recursive: true, force: true }); }
