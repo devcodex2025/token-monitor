@@ -117,7 +117,7 @@ class Runner:
                     "attempts": [], "failures": 0, "evidence": task["evidence"],
                     "commit": None, "commit_tree": None,
                 }
-            elif not self.state["tasks"][name]["attempts"]:
+            elif not self.state["tasks"][name]["attempts"] and not self.state["tasks"][name].get("reviewed_checkpoint"):
                 self.state["tasks"][name].update(status=task["status"], reason=task.get("blocker"),
                                                  evidence=task["evidence"])
 

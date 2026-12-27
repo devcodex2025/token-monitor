@@ -2468,6 +2468,35 @@
         "Виконано (VERIFIED): integration source synchronization only. Existing state identity/pause/counters retained; runner state reconciliation and deliberate resume remain separate. No push, deployment, service start or secret changes."
       ],
       "checkpoint_commit": null
+    },
+    {
+      "id": "RUNNER-CHECKPOINT-SYNC-20261227",
+      "priority": 2,
+      "title": "Add explicit offline adoption of reviewed terminal checkpoints without rerunning completed tasks",
+      "source": "Original phases2/6 persistent resumable queue; runner state lags independently verified work",
+      "files": [
+        "release/checkpoint_sync.py",
+        "release/test_checkpoint_sync.py",
+        "release/runner.py",
+        "release/README.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Dry-run only by default; plan pins integration identity, HEAD,queue hash and state hash",
+        "Only VERIFIED/BLOCKED checkpoints with committed queue evidence; verified commit must be reachable",
+        "Apply uses existing shared locks, rejects active work/stale plan, preserves pause/retries/attempts and backs up exact old state",
+        "Adopted empty-attempt checkpoints survive Runner.load; offline tests and independent review; no cloud/service start"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: python -B release/test_checkpoint_sync.py — baseline exit1 (Runner.load reset adopted VERIFIED to READY); final exit0,8tests including state/plan guards, backups, counters/pause preservation and verification commit history.",
+        "Протестовано: python -B release/test_runner.py — exit0,6existing runner tests. node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Actual read-only dry-run against owned integration5932349 — exit0,28terminal changes. First-parent plan equals prior reviewed mapping; no actual state change. New plan required after this code commit before apply.",
+        "Independent read-only review: no blocking safety defects; first-parent semantics and verification-history regressions addressed. Added queue-evidence docs-only regression also passed.",
+        "Виконано (VERIFIED): offline checkpoint adoption utility only; actual state adoption and service resume remain separate actions. No cloud calls. Commit hash in external runner-checkpoint-sync-current.json."
+      ],
+      "checkpoint_commit": null
     }
   ],
   "status_semantics": {

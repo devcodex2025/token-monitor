@@ -44,3 +44,26 @@ To load the installed environment from a WSL shell, run `set -a; . ~/.config/tok
 An explicit quota reset time suspends the worker until that time. An ambiguous or missing reset time requires manual resume. Sign-in errors pause the queue. Critical scope violations require review before it can resume. The runner performs at most two automatic retries after the initial failed attempt. A safety pause can be investigated using the recorded Git status and command logs.
 
 Run `python -B release/test_runner.py` for offline lock, crash, pilot-gate, authentication and quota tests. Run `sh release/test_systemd.sh` under Linux to verify the actual user manager restarts a fixture worker after exit 77.
+
+## Adopt independently reviewed checkpoints
+
+When interactive work has been verified and committed but the persisted runner
+state still has older statuses, use the offline checkpoint sync explicitly.
+It accepts only a clean matching integration checkout with terminal committed
+queue checkpoints. It never starts workers, clears a pause or resets attempts.
+Use a new external plan filename for each reconciliation:
+
+```text
+python -B release/checkpoint_sync.py --integration D:/Projects/TokenMonitor-release --state D:/Projects/TokenMonitor-release-state --plan D:/Projects/TokenMonitor-release-state/review-plan.json
+```
+
+Review every proposed status transition and its recorded verification commit.
+Verification commits follow the first-parent integration history, retaining the
+latest transition to VERIFIED instead of a later documentation-only commit.
+Then invoke the same command with `--apply`. The plan pins HEAD, queue/state
+hashes and identity; stale or modified plans are rejected. Apply takes both
+existing worker locks, saves an exact content-addressed backup and preserves
+the pause, retry counters, attempt history and quota/auth metadata. Subsequent
+`Runner.load` preserves explicitly adopted checkpoints with empty CLI histories.
+Run `python -B release/test_checkpoint_sync.py` for the offline regression suite.
+Reconciliation is separate from resolving release gates and resuming the service.

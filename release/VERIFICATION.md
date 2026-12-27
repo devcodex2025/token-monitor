@@ -6,11 +6,11 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 |---|---:|---:|
 | P0 | 15 | 2 |
 | P1 | 11 | 1 |
-| P2 | 15 | 2 |
+| P2 | 16 | 2 |
 | P3 | 7 | 0 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 56 | 7 |
+| Total | 57 | 7 |
 
 The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is an eighth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -19,6 +19,9 @@ The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANN
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+RUNNER-CHECKPOINT-SYNC-20261227 — Протестовано; Виконано (VERIFIED). New offline plan/apply utility pins identity/HEAD/state/queue, accepts committed terminal checkpoints, uses both existing locks and exact backup, preserves pause/retries/attempts. Runner.load no longer resets explicitly adopted empty-attempt checkpoints.8new tests and6existing runner tests exit0; TypeScript/diff checks exit0. Independent review passed. Actual28-transition dry-run left state unchanged; real adoption requires a fresh reviewed plan after commit. No service/cloud calls. External runner-checkpoint-sync-current.json records local commit.
+
 
 INTEGRATION-CHECKPOINT-SYNC-20261227 — Протестовано; Виконано (VERIFIED). Owned release/production-ready worktree fast-forwarded from d1b07d0 to reviewed source342361a;6offline runner tests exit0. Persisted state SHA256 unchanged; service remains inactive(exit3)/disabled(exit1). Independent read-only review passed. Final docs checkpoint/readback is recorded in external integration-checkpoint-sync-current.json. Original user checkout unchanged by these operations. This is source synchronization, not state reconciliation or permission to resume cloud work.
 
