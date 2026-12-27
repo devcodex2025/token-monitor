@@ -6,13 +6,13 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 |---|---:|---:|
 | P0 | 13 | 0 |
 | P1 | 8 | 1 |
-| P2 | 13 | 2 |
+| P2 | 14 | 2 |
 | P3 | 5 | 1 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 47 | 6 |
+| Total | 48 | 6 |
 
-The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
+The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
 **Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Current protected account preview is READY at exact source `4baf4ae8352002ae8a566df4ac21ae154829ee4b`, deployment `dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA`. Stable Google preview alias now points to it; prior target `dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266` is retained for rollback. Protected billing/providers/anonymous ownership smoke passed; checkout remains disabled. Existing conditional production authorization remains valid after all release gates pass.
 

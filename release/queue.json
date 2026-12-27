@@ -2095,6 +2095,58 @@
         "node node_modules/typescript/bin/tsc --noEmit --incremental false exit 0.",
         "Independent read-only review: no concrete defects; git diff --check exit 0. Scope excludes FooterLandscape hydration/animation and final short-link destination."
       ]
+    },
+    {
+      "id": "PLAN-AI-COMMERCE-PROMO-20261227",
+      "priority": 2,
+      "title": "Record the requested Skill/Jupiter/fee/devnet/promo backlog",
+      "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+      "files": [
+        "release/queue.json",
+        "release/PRODUCT_ROADMAP.md",
+        "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Ten focused planned tasks contain sources, files, dependencies, acceptance and evidence fields",
+        "TypeScript MVP, fee decisions, genuine devnet gate, optional Rust and exact promo brief recorded",
+        "No unimplemented feature marked VERIFIED or auto-executed; validate queue structure and offline runner tests",
+        "Independent read-only plan review and local commit; record commit externally"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Read-only code review: existing Jupiter billing quotes/deep links are not a fee-bearing portfolio buy executor; current import contract reused.",
+        "Current official Jupiter order/build docs checked; fee-bearing integration exists, target devnet Swap support remains unverified. No transaction/API-key creation or video-generation call.",
+        "Independent plan review identified missing portfolio-specific refresh gate; added PORTFOLIO-LIVE-TRACKING-001 and explicit promo/release dependencies, keeping all implementation PLANNED.",
+        "Final planning validation exit 0:10PLANNED implementation tasks, required fields, acyclic/resolvable dependencies, optional Rust excluded from MVP gate, explicit portfolio-refresh dependency and exact15s brief.",
+        "python -B -m unittest discover -s release -v exit 0;11offline tests. No LLM/provider transaction/video-generation calls.",
+        "Independent read-only plan review: missing tracking gate addressed; no remaining planning-scope findings.",
+        "One intermediate shell edit command failed PowerShell parsing before execution (exit 1); corrected quoting, final edit/validator exit 0. No partial product/configuration mutation."
+      ],
+      "verification": {
+        "label": "Протестовано",
+        "status": "PASSED",
+        "checks": [
+          {
+            "command": "Python JSON/schema/dependency/DAG/brief planning assertions",
+            "exit": 0
+          },
+          {
+            "command": "python -B -m unittest discover -s release -v",
+            "exit": 0,
+            "tests": 11
+          },
+          {
+            "command": "git diff --check",
+            "exit": 0
+          }
+        ]
+      },
+      "completion_label": "Виконано",
+      "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/ai-commerce-promo-plan-current.json"
     }
   ],
   "status_semantics": {
@@ -2102,7 +2154,7 @@
     "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
     "checkpoint_commit": "Reviewed task commit from external state, if any."
   },
-  "checkpoint_at": "2026-12-27T07:48:25.154608+00:00",
+  "checkpoint_at": "2026-12-27T07:58:34.840668+00:00",
   "planned_features": [
     {
       "id": "ACCOUNT-DEMO-001",
@@ -2429,6 +2481,298 @@
         "ACCOUNT-DEMO-PORTFOLIO-UI-001",
         "ACCOUNT-DEMO-ORDERS-001",
         "ACCOUNT-DEMO-RELEASE-001"
+      ]
+    },
+    {
+      "id": "AI-PORTFOLIO-COMMERCE-PROMO-001",
+      "title": "AI Skill, fee-bearing Jupiter buy and actual-UI15-second promo",
+      "priority": 2,
+      "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+      "plan": "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md",
+      "status": "PLANNED",
+      "execution": "Planning only. No cloud workers, installations, paid keys, fee-account creation, signing, swaps or video generation started. Promote focused tasks with reproduction and executable checks before running.",
+      "stack": "TypeScript MVP; optional later Rust ADR, no SDK-wide migration",
+      "dependencies": [],
+      "files": [
+        "skills/token-monitor-portfolio",
+        "components/PortfolioBuy.tsx",
+        "lib/jupiterCommerce.ts",
+        "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md"
+      ],
+      "acceptance": [
+        "Verified Skill/import for both portfolio types",
+        "Verified Jupiter buying and our disclosed fee without real-funds tests",
+        "Truthful actual-UI15-second promo after dependent release gates"
+      ],
+      "open_decisions": [
+        "fee basis points",
+        "recipient authority/wallet and token accounts",
+        "fee policy by subscription plan",
+        "actual Jupiter Swap devnet support and permitted test lane",
+        "explicit approval for any transactions/new costs"
+      ],
+      "tasks": [
+        {
+          "id": "AI-PORTFOLIO-SKILL-001",
+          "priority": 2,
+          "title": "Package a portfolio-building AI Skill with typed import output",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "skills/token-monitor-portfolio/SKILL.md",
+            "skills/token-monitor-portfolio/examples",
+            "lib/portfolioImportFormat.ts"
+          ],
+          "dependencies": [],
+          "acceptance": [
+            "Skill works in existing ChatGPT/Codex workflow without paid model API integration",
+            "Validated mint/weight output for crypto and tokenized stocks matches existing import limits",
+            "Reject unknown mints, invented prices and unsupported schema fields"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_import.ts"
+          ],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "AI-PORTFOLIO-IMPORT-001",
+          "priority": 2,
+          "title": "Verify Skill output through existing two-type portfolio import",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "components/PortfolioJsonImport.tsx",
+            "tests/verify_portfolio_import_http.mjs",
+            "tests/verify_portfolio_import_browser.mjs"
+          ],
+          "dependencies": [
+            "AI-PORTFOLIO-SKILL-001"
+          ],
+          "acceptance": [
+            "Skill sample files pass preview/confirm for both portfolio types",
+            "Invalid/partial/repeated imports and ownership tested",
+            "50-asset and current file-size limits reused"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_import.ts",
+            "tests/verify_portfolio_import_http.mjs"
+          ],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-FEASIBILITY-001",
+          "priority": 1,
+          "title": "Choose a supported Jupiter integration and testing lane",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "release/JUPITER_COMMERCE_ADR.md",
+            "lib/tmrQuote.ts",
+            "lib/plans.ts"
+          ],
+          "dependencies": [],
+          "acceptance": [
+            "Verify current /order+/execute versus /build fee and route requirements",
+            "Confirm free/existing API access and real devnet Swap availability; do not infer from Lend",
+            "Document fee economics, tokenized-stock eligibility, SDK/wallet compatibility and blockers"
+          ],
+          "existing_tests": [],
+          "role": "triage",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-QUOTE-FEES-001",
+          "priority": 0,
+          "title": "Implement validated quote and integrator-fee policy in TypeScript",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "lib/jupiterCommerce.ts",
+            "app/api/trading/quote/route.ts",
+            "lib/plans.ts"
+          ],
+          "dependencies": [
+            "JUPITER-FEASIBILITY-001"
+          ],
+          "acceptance": [
+            "Approved fee bps, recipient and fee-account/mint contract; unset configuration disables real buy",
+            "Fresh quote, exact integer amounts, decimals, min received, slippage, impact and all costs validated",
+            "Detect tampered/missing fee application; no separate app fee on failed swap",
+            "Rate, recipient and subscription interaction remain product decisions before activation"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-WALLET-BUY-001",
+          "priority": 0,
+          "title": "Build a wallet-approved single-asset Jupiter buy MVP",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "components/PortfolioBuy.tsx",
+            "lib/jupiterCommerce.ts",
+            "app/api/trading/execute/route.ts"
+          ],
+          "dependencies": [
+            "JUPITER-QUOTE-FEES-001"
+          ],
+          "acceptance": [
+            "TypeScript adapter preserves current app wallet workflow without repo-wide SDK migration",
+            "Validate/simulate exact transaction before explicit wallet confirmation; no server private keys",
+            "Cancellation, expired quote/blockhash, wrong wallet/cluster, duplicate submission, timeout and confirmation reconciliation tested",
+            "No mainnet send under this planning authorization"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-BASKET-BUY-001",
+          "priority": 1,
+          "title": "Buy selected crypto or tokenized-stock allocations through one UI action",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "components/PortfolioBuy.tsx",
+            "lib/portfolioPurchase.ts",
+            "app/portfolios"
+          ],
+          "dependencies": [
+            "JUPITER-WALLET-BUY-001",
+            "AI-PORTFOLIO-IMPORT-001"
+          ],
+          "acceptance": [
+            "Separate real wallet budget from virtual portfolio balances",
+            "Show required signatures/transactions and aggregate fees before approval",
+            "Partial basket success and remainder are explicit; retries never rebuy completed fills",
+            "Only available issuer/mint routes enabled; no unsupported atomicity promise"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "PORTFOLIO-LIVE-TRACKING-001",
+          "priority": 1,
+          "title": "Reconcile confirmed swaps and verify real portfolio refresh for both asset types",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "lib/trackedPortfolio.ts",
+            "lib/portfolioMetrics.ts",
+            "app/api/portfolios/tracker/route.ts",
+            "components/PortfolioBuy.tsx",
+            "tests/verify_portfolio_tracker.ts"
+          ],
+          "dependencies": [
+            "JUPITER-WALLET-BUY-001",
+            "AI-PORTFOLIO-IMPORT-001"
+          ],
+          "acceptance": [
+            "Confirmed swap receipts reconcile into real wallet holdings without touching demo ledger or double-counting retries",
+            "Document provider, bounded refresh cadence/budget and measured observation latency for crypto and tokenized stocks",
+            "Real valuation/P&L only with sufficient reliable price/cost-basis history; otherwise N/A, pending or stale, no invented returns",
+            "Test wallet switch/disconnect, confirmation lag, transfers, provider429/5xx, stale prices and cleanup on tab unmount",
+            "Portfolio-specific freshness gate required before advertising Track in Real Time; Monitor coverage alone is insufficient"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_tracker.ts",
+            "tests/verify_quote_freshness.ts"
+          ],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-TEST-RELEASE-001",
+          "priority": 0,
+          "title": "Verify swap fees and execution without real-funds testing",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "tests/verify_jupiter_commerce.ts",
+            "tests/verify_jupiter_commerce_http.mjs",
+            "tests/verify_portfolio_buy_browser.mjs",
+            "release/JUPITER_COMMERCE_ADR.md"
+          ],
+          "dependencies": [
+            "JUPITER-BASKET-BUY-001",
+            "PORTFOLIO-LIVE-TRACKING-001"
+          ],
+          "acceptance": [
+            "Mocks cover fee recipient/mint, rounding, tampering, provider429/5xx, simulation errors, duplicates and partial fills",
+            "Actual devnet E2E only if supported; otherwise explicitly scoped local simulation/fork evidence is not devnet Jupiter VERIFIED",
+            "Disposable test PostgreSQL and isolated test identity only;390/1365px both themes",
+            "Independent review, release flag, rollback and fee receipt gate before enabling real buys"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "PROMO-PORTFOLIO-15S-001",
+          "priority": 4,
+          "title": "Create the15-second actual-UI Token Monitor promo",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "marketing/token-monitor-portfolio-15s",
+            "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md"
+          ],
+          "dependencies": [
+            "AI-PORTFOLIO-IMPORT-001",
+            "JUPITER-TEST-RELEASE-001",
+            "ACCOUNT-DEMO-RELEASE-001",
+            "MARKET-001",
+            "PORTFOLIO-LIVE-TRACKING-001"
+          ],
+          "acceptance": [
+            "Exactly15s with actual UI showing Crypto Tokens & Tokenized Stocks",
+            "Four steps: Build with an AI Skill -> Import -> Track in Real Time -> Buy in One Click",
+            "Premium fintech motion, kinetic typography/charts, smooth transitions, minimal text, no voiceover; end logo+token-monitor-2.vercel.app",
+            "Baseline silent1080p16:9/30fps; no paid generator/credits or invented financial results",
+            "Publish only after demonstrated capabilities/latency verified; show necessary wallet confirmation and demo context"
+          ],
+          "existing_tests": [],
+          "role": "ui",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "RUST-COMMERCE-ADR-001",
+          "priority": 5,
+          "title": "Evaluate an optional Rust program after measured TypeScript MVP",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "release/JUPITER_COMMERCE_ADR.md"
+          ],
+          "dependencies": [
+            "JUPITER-TEST-RELEASE-001"
+          ],
+          "acceptance": [
+            "Document benefits/tradeoffs for CPI, enforceable fee policy or atomicity versus existing Jupiter programs",
+            "Rust is optional future work and not an MVP completion dependency",
+            "No program deployment, rent payment or signing without explicit transaction authorization"
+          ],
+          "existing_tests": [],
+          "role": "triage",
+          "status": "PLANNED",
+          "evidence": []
+        }
+      ],
+      "completion_gate": "PROMO-PORTFOLIO-15S-001",
+      "completion_requires": [
+        "AI-PORTFOLIO-SKILL-001",
+        "AI-PORTFOLIO-IMPORT-001",
+        "JUPITER-FEASIBILITY-001",
+        "JUPITER-QUOTE-FEES-001",
+        "JUPITER-WALLET-BUY-001",
+        "JUPITER-BASKET-BUY-001",
+        "PORTFOLIO-LIVE-TRACKING-001",
+        "JUPITER-TEST-RELEASE-001",
+        "PROMO-PORTFOLIO-15S-001"
       ]
     }
   ],
