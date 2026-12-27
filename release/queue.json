@@ -1882,6 +1882,35 @@
         "No product patch for this task. Test now waits for third-row removal/visibility across React updates instead of immediate non-retrying count. Explicit synthetic valuations only; production not modified.",
         "Independent read-only review found no concrete defects; git diff --check exit0. Scope excludes logos, tooltip and real-provider valuation accuracy."
       ]
+    },
+    {
+      "id": "RUNNER-RECOVERY-20261227",
+      "priority": 2,
+      "title": "Recheck offline quota pause and real systemd restart recovery",
+      "source": "Original Phase2 and Phase6 supervision and resumability requirements",
+      "files": [
+        "release/test_runner.py",
+        "release/test_local_postgres.py",
+        "release/test_systemd.sh",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PILOT-001"
+      ],
+      "acceptance": [
+        "Offline auth/quota/reset/lock/crash suites pass without cloud calls",
+        "Actual temporary systemd unit recovers a persisted checkpoint after exit77",
+        "Inspect primary service state and refresh current release dashboard"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "python -B -m unittest discover -s release -v exit0;11tests, quota/auth pauses, duplicate lock, descendant cleanup, fixture guard. No model call.",
+        "wsl.exe --distribution Ubuntu -- sh /mnt/d/Projects/TokenMonitor-release-state/worktrees/account-dashboard-refresh/release/test_systemd.sh exit0; temporary token-monitor-recovery-tmpja5WzCuzTF unit exited77, systemd restart counter1, checkpoint became resumed and final exit0.",
+        "Main user service inspected: inactive/dead, disabled, ExecMainStatus0; no unattended cloud workers started.",
+        "Vercel read-only deployment metadata rechecked: production61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S READY; existing account preview6f4a80d/dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 READY. No deployment mutation."
+      ]
     }
   ],
   "status_semantics": {

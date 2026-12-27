@@ -1,61 +1,54 @@
-# Release verification snapshot
+# Release verification dashboard
 
-Recorded 2026-12-26 UTC. Reviewed application **ab2f1c6**, high dependency remediation after493fb94/1e47582. The original checkout remains on main at `6b422f0`; existing untracked work is preserved. This report supersedes earlier incomplete-build and dependency checkpoints; failed commands remain in external state and Git history.
+Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard. Source: `release/queue.json` checkpoint statuses plus the external account release gate. Counts describe scoped tasks, not complete product features.
 
-## Release status
+| Priority | VERIFIED | BLOCKED |
+|---|---:|---:|
+| P0 | 11 | 0 |
+| P1 | 8 | 1 |
+| P2 | 12 | 2 |
+| P3 | 4 | 0 |
+| P4 | 6 | 2 |
+| P5 | 0 | 1 |
+| Total | 41 | 6 |
 
-| Priority | Verified | Blocked | Running |
-|---|---:|---:|---:|
-| P0 | 9 | 0 | 0 |
-| P1 | 6 | 1 | 0 |
-| P2 | 6 | 2 | 0 |
-| P3 | 3 | 0 | 0 |
-| P4 | 6 | 2 | 0 |
-| P5 | 0 | 1 | 0 |
-| Total | 30 | 6 | 0 |
+The verified pilot is additional. `ACCOUNT-DEMO-RELEASE-001` is a seventh open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
-The verified pilot is tracked separately. **Production-readiness decision: HOLD.** Conditional production push/deployment authorization is retained; no repeat approval is needed after the remaining gates pass. Production is unchanged at `6b422f0`, deployment `dpl_FDmpY2gzZW6ukCGMkoXeH7TWcfat`. The release service is disabled and stopped for this HOLD, and its checkpoint is persisted. Re-enable supervision after resolving blockers and deliberately clearing the pause.
+**Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Existing protected account preview is READY at `6f4a80d`, deployment `dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266`. Recent local commits are not deployed. Existing conditional production authorization remains valid after all release gates pass.
 
-## Current candidate evidence
+## Current scoped evidence
 
-| Task | Verified evidence |
+| Scope | Evidence and limits |
 |---|---|
-| `SECURITY-DEPS-001` | Production audit changed from 3 critical / 41 high to **0 critical / 31 high / 68 moderate / 12 low**. Actual audit exit1 is retained because findings remain. No suppression or forced downgrade. Independent read-only Sol review approved before commit. See [dependency details](SECURITY_DEPENDENCIES.md). |
-| `SECURITY-HIGH-001` | Current installed graph is **0 critical / 0 high / 20 moderate / 0 low**. Same Phantom/Solflare behavior with direct packages, compatible transitive patches, and an independently implemented local unsigned-conversion replacement for unpatched native bigint-buffer. All30 gate commands,148 Monitor browser cases,6conversion tests,browser bundle and standalone billing-route proof pass. Independent Sol approval before commit. |
-| `RELEASE-GATE-002` | All **30 commands** exit0: logic and disposable PostgreSQL, TypeScript, Next16 production build, **109 routes**, physical standalone/sharp checks, 16 mocked billing/pricing browser cases, actual local wallet sessions and ownership, Radar/browser, and 11 offline runner tests. All **148 Monitor browser cases** pass at390/1365px in both themes. |
-| `MONITOR-HISTORY-QUOTA-001` | Task `dd2fbc6`, integrated `bc77477`: distributed atomic PostgreSQL reservations, rolling31day budget, rolling24h account cap, bounded concurrency and one shared raw page. Restricted-role concurrency, unavailable storage, forced release failure and provider fixtures pass. Independent Sol review approved. |
-| `MONITOR-QUOTA-UI-001` | Task `0c14876`, integrated `0cd1bfc`: baseline failure reproduced, terminal denials stop retrying, transient limits respect cooldown and Stop. Independent Terra reviewed frozen files. Current Next16 production build passes all148 browser cases. |
-| `HELIUS-FREE-001` | Task `0010d67`, integrated `14514f8`: selected shared history mode avoids unsupported enhanced subscription before creating a socket/timer/listener. Access, cleanup, history and TypeScript pass; independent Sol review approved. |
-| `STREAM-CLEANUP-001` | Task `32efc8e`, integrated `ba56e2c`: six reproduced lifecycle defects pass after correction. Reader/body cancellation, abort races and late callbacks release resources. Continuous live delivery is not certified. |
-| Earlier requirements | Authentication, isolation, mocked payments, membership expiry/import limits, provider failures, portfolio/watchlist ownership, alert cooldown, append-only signals, quote freshness, UI routes, runner pilot/restart/lock/quota pauses and production read-only smoke remain recorded in external state/report with actual commands and exits. |
+| Monitor access, shared quotas and failure cleanup | Current access14tests and disposable PostgreSQL distributed quota suite exit0; history cache/cursor/cooldown suite exit0. A bounded real Helius history request returned HTTP200 and one dated transaction. This proves method access, not full market coverage or hosted quota admission. |
+| Authentication and ownership | Current local Google callback mapping, personal ownership and demo order suites exit0 in disposable PostgreSQL. Actual local HTTP wallet sessions/two-user ownership/reset/export checks exit0. Hosted two-account release acceptance remains open. |
+| Payment and entitlements | Isolated mocked billing HTTP suite exit0: pricing, transfers, settlement/replay, expiry and access. No real funds moved. |
+| Portfolio import | `ff7f164` fixes lost success receipt after holdings refresh. Unit/import HTTP and four390/1365px standard/orange browser cases exit0, including full/partial import, synthetic totals, preserved receipt and budget. Independent review found no concrete defects. |
+| Populated account allocation and P&L | `4453e77`: actual local SSR `/account` uses owned positions and three persisted synthetic valuations. Four390/1365px standard/orange cases exit0: held-stock shares, keyboard interaction, cash/positions mode, positive/negative P&L paths,24h/7d data table, no page overflow/runtime errors. Immediate-count test race diagnosed and corrected with state-based waiting. Does not certify logos/tooltips or real-provider valuations. |
+| Other account UI | Existing settings and demo table/history browser fixtures exit0 across390/1365px and both themes. Separate metadata/logo assertions passed earlier. |
+| Build and TypeScript | Latest product patch production build exit0 in fully C-staged source; explicit TypeScript exit0 after each scoped task. The dependency junction leaves27out-of-root standalone trace omissions: this is not proof of a portable standalone package. D drive remains nearly full. |
+| Runner and supervision |11offline tests exit0: authentication/usage pauses, structured reset, duplicate lock, crash/descendant cleanup and PostgreSQL fixture guards. Real temporary systemd service exits77, restarts once and resumes its checkpoint, final exit0. No cloud/model calls needed. |
 
-The user approved Helius **Free**, with **900,000 credits/month** for shared Monitor history, conservatively over rolling31days; account default is3,000 credits/rolling24h. No upgrade, credit purchase or additional service was used. Reservations can consume allowance when requests fail; this ledger covers Monitor only. Provider fencing against arbitrary process suspension is not claimed. Own keys and explicitly enabled enhanced transport are outside the selected shared Free policy.
-
-## Protected preview
-
-Reviewed product source was pushed only to `preview-auth`, commit **11308ad**, deployment **dpl_8uJxTyAnR4MdkXu5USXkriSUowHJ**, **READY**. Application/test/vendor paths match localab2f1c6; the preview-only Vercel build guard is preserved. Origin: `https://token-monitor-2-83p7h4zt4-starforce-digital.vercel.app`. Checkout is disabled; database is isolated project `pyqvwryeucvjcbfmczyd`. Preview-only settings are900000/3000/history. Production configuration/database are unchanged.
-
-Actual hosted wallet challenge/signature/session checks verified history POST and SSE for anonymous401, Free403, Standard/Premium/grant missing-key response, expired/downgraded403 and removed user401. SSE HTTP200 with `needsApiKey` means provider unavailability, not live data. Preview intentionally has no Helius key; no market calls were made. All temporary users/orders/grants/nonces, including the interrupted probe, have remaining counts **zero**. Temporary preview access was revoked. Interactive Google sign-in was verified on an earlier preview and **was not repeated on Next16**.
-
-Hosted quota exhaustion/admission is **not exercised** by missing-key responses, which precede quota admission. Disposable local PostgreSQL quota tests and preview RLS/runtime permissions are separate passing evidence. `PREVIEW-004` remains BLOCKED for the hosted check.
+The original checkout is preserved. Verification source lives in the isolated `release/account-dashboard-refresh` worktree; external receipts remain in `D:/Projects/TokenMonitor-release-state`. Main release service is inactive/dead and disabled at the documented HOLD. The old external runner state belongs to another integration path; do not resume it against this worktree or silently rewrite that identity. [Operations and start/stop/pause/resume/status commands](README.md#linux-supervision) remain available.
 
 ## Open gates
 
-| Task | Remaining evidence |
+| Gate | Remaining dependency |
 |---|---|
-| `MARKET-001` | Full real-provider acceptance of the current history-mode candidate. Historical production history/browser checks succeeded; enhanced subscription failed on Free and is no longer selected. |
-| `MONITOR-QUOTA-001` | Full provider acceptance and hosted quota exercise. Local server/UI children are VERIFIED. Enhanced shared WebSocket controls are outside the selected Free policy. |
-| `PREVIEW-004` | Hosted quota exhaustion/admission. Source/build, protection, session/access, disabled checkout, configuration, migration/runtime permissions and cleanup are evidenced. |
-| `SIGNAL-002` | Seven-day collection with approved provider and continuously running worker. |
-| `PREVIEW-001` | Conversion-event receipt, monitoring alert delivery and full rollback/authentication rehearsal. Earlier API/alias rollback was exercised; interactive Google during the switch was not repeated. |
-| `DEPENDENCIES-001` | Validated issuance cohorts, holder feeds, licensed benchmarks, external delivery and AI dependencies. |
+| MARKET-001 | Current candidate full real-provider acceptance, Smart Money coverage and provider failure states. Helius Free uses history; enhanced subscription is unsupported and unnecessary for the chosen policy. |
+| PREVIEW-004 | Exact current source,900000rolling31day/shared and3000rolling24h/account policy, real hosted admission/exhaustion and cleanup on isolated preview. |
+| MONITOR-QUOTA-001 | MARKET-001 and PREVIEW-004; local implementation children are verified. |
+| ACCOUNT-DEMO-RELEASE-001 | Current hosted account/ownership/UI acceptance and environment-scope repair. Local populated charts and HTTP import now pass. |
+| PREVIEW-001 | Conversion receipt, monitoring delivery and complete rollback/authentication rehearsal. |
+| SIGNAL-002 | Approved continuously running worker/provider and a real seven-day observation. |
+| DEPENDENCIES-001 | Validated holder/issuance feeds, licensed benchmarks, approved external delivery and AI dependencies. |
 
-Next recommended work: complete isolated hosted quota verification and provider-backed acceptance. High dependencies are resolved in the candidate. Twenty moderate findings and long-running/operational observations remain separate work; production readiness is still HOLD.
+Preview env metadata was rechecked: four original write-only secrets remain scoped to `release/account-dashboard-refresh`, with four empty Development placeholders from the earlier unsuccessful copy. This is a known configuration discrepancy, not a verified copy. Do not widen preview secret scope or overwrite unknown values. Helius has a global existing key and a preview-auth-specific override; no value was revealed or changed. Quota policy currently has a preview-auth override, not a release-branch override. Production variables were not changed.
 
-## Evidence, usage and rollback
+Next recommended work: resolve the precise preview configuration, then run hosted provider/quota acceptance against the reviewed source. No provider upgrade, credit purchase or new service is approved.
 
-External directory: `D:/Projects/TokenMonitor-release-state`. Current authoritative evidence: state.json, report.md, high-deps-verification.json, high-final-gate.json, high-preview-deployment.json, hosted-high-monitor-probe.json, high-checkpoint-summary.json and command logs. Earlier security-final-gate.json, security-deps-final-audit.json, security-remaining-high.json and security-preview-deployment.json retain historical critical-remediation snapshots. preview-quota-migration.json records the isolated migration/runtime permissions. Failed installation/compatibility/build attempts remain. Committed source bindings and original working hashes are preserved; tests usedNode22.24.0 throughout.
+## Model usage and rollback
 
-Sol implemented/reviewed dependency migration; earlier Terra reviewed UI and Luna handled triage. Token usage was not exposed and is not estimated. Astra was not used. No model API key was used.
+Current regression work uses deterministic local tools. One independent read-only review agent reviewed each implementation/test diff; its tool did not expose the exact model ID or token usage. No unsupported model assignment or remaining quota is inferred. Astra was not invoked. The runner discovers exact configured model IDs through the installed CLI and requires saved ChatGPT authentication; discovery must be refreshed on an authorized cloud run. Never pass API keys or substitute unavailable models silently.
 
-Before rollout, reread production deployment and billing configuration. Apply reviewed compatible migrations; preserve payment/entitlement data. On failure restore the recorded known-good deployment, run read-only smoke and reconcile paid access. Pausing checkout requires a verified deployment with checkout disabled; an environment edit does not change an existing build. Old production dependency risk remains until a safe patched release is deployed. See [operations](OPERATIONS.md).
+Before rollout, re-read production alias, source, billing configuration and migration compatibility. Preserve orders and entitlements. If the candidate fails, restore the recorded known-good production deployment and run read-only route/auth/billing smoke. A configuration edit alone does not change the served build; checkout suspension requires a separately verified checkout-disabled build. Reconcile affected payments and access before reopening checkout. Do not roll back database data or testing fixtures into production.
