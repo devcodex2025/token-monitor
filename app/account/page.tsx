@@ -46,7 +46,7 @@ export default async function AccountPage() {
     ? await Promise.all(data[0].map(async (portfolio) => ({
       portfolio,
       positions: await listPortfolioPositions(portfolio.id),
-      snapshots: await listPortfolioSnapshots(portfolio.id, 2),
+      snapshots: await listPortfolioSnapshots(portfolio.id, 180),
     })))
     : [];
 
@@ -97,7 +97,7 @@ export default async function AccountPage() {
               const portfolio = detail?.portfolio;
               const path = `/portfolios/${type}`;
               return (
-                <article key={type} className={`${card} flex flex-col gap-4 p-5`}>
+                <article key={type} className={`${card} min-w-0 flex flex-col gap-4 p-5`}>
                   <div className="flex items-start gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-terminal-tint text-terminal-link"><HeroIcon name={icon} /></span>
                     <div>
@@ -111,7 +111,7 @@ export default async function AccountPage() {
                         <span className="text-sm text-terminal-secondary">Virtual cash</span>
                         <span className="font-mono font-semibold text-white">{cash.format(Number(portfolio.cashBalanceCents) / 100)}</span>
                       </div>
-                      <PortfolioSummary portfolioType={type} cashBalanceCents={portfolio.cashBalanceCents} positions={detail?.positions ?? []} snapshots={detail?.snapshots ?? []} />
+                      <PortfolioSummary initialCapitalCents={portfolio.initialCapitalCents} portfolioType={type} cashBalanceCents={portfolio.cashBalanceCents} positions={detail?.positions ?? []} snapshots={detail?.snapshots ?? []} />
                     </>
                   )}
                   <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-terminal-link">

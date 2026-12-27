@@ -6,6 +6,7 @@ import { PieChart } from '@/components/bklit/charts/pie-chart';
 import { PieSlice } from '@/components/bklit/charts/pie-slice';
 import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
 import type { PortfolioPosition } from '@/lib/portfolioDb';
+import PortfolioProfitLoss from '@/components/PortfolioProfitLoss';
 
 const colors = ['var(--bright)', '#72a7ef', '#b7a0e6', '#f5c877', '#76bac1', 'rgb(var(--tm-secondary))'];
 const cash = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -18,13 +19,14 @@ interface Snapshot {
 }
 
 interface Props {
+  initialCapitalCents: string;
   cashBalanceCents: string;
   positions: PortfolioPosition[];
   snapshots: Snapshot[];
   portfolioType: 'stocks' | 'crypto';
 }
 
-export default function PortfolioSummary({ cashBalanceCents, positions, snapshots, portfolioType }: Props) {
+export default function PortfolioSummary({ initialCapitalCents, cashBalanceCents, positions, snapshots, portfolioType }: Props) {
   const [activeSlice, setActiveSlice] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const images = usePortfolioImages(portfolioType, positions.map(position => position.assetMint));
@@ -84,6 +86,7 @@ export default function PortfolioSummary({ cashBalanceCents, positions, snapshot
         </ul>
       )}
       {positions.length > 8 && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="rounded px-2 py-1 text-xs font-semibold text-terminal-link hover:bg-terminal-tint">{showAll ? 'Show fewer assets' : `Show all ${positions.length} assets`}</button>}
+      <PortfolioProfitLoss snapshots={snapshots} initialCapitalCents={initialCapitalCents} />
     </div>
   );
 }
