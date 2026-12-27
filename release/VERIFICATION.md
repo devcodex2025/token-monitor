@@ -7,18 +7,21 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 | P0 | 15 | 2 |
 | P1 | 10 | 1 |
 | P2 | 14 | 2 |
-| P3 | 6 | 1 |
+| P3 | 7 | 0 |
 | P4 | 8 | 1 |
 | P5 | 0 | 1 |
-| Total | 53 | 8 |
+| Total | 54 | 7 |
 
-The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is a ninth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
+The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is an eighth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
 **Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Quota/auth hosted acceptance is recorded at exact source `4baf4ae8352002ae8a566df4ac21ae154829ee4b`, deployment `dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA`. The stable preview currently serves READY UI source `d11b62a20b9da68e9cb6a3fa7ff2d6653f57af17`, deployment `dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P`; relevant quota/auth implementation is unchanged by source comparison. Stable Google preview alias now points to it; prior target `dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266` is retained for rollback. Protected billing/providers/anonymous ownership smoke passed; checkout remains disabled. Existing conditional production authorization remains valid after all release gates pass.
 
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+MONITOR-MANUAL-STOP-20261227 — Протестовано; Виконано (VERIFIED). Source-equivalent deployed client HTML+20JS/CSS assets replayed through Playwright route fulfillment with no listener/network fallback.52recovery scenarios exit0 across390/1365px and standard/orange, including manual Stop cancelling cooldown/polling. TypeScript/diff/source-equivalence checks exit0; independent read-only review passed. Fixture SHA256 and local commit are in external monitor-manual-stop-current.json. The earlier raw server startup rejection remains historical evidence and was not retried. This does not certify hosted server APIs or providers.
+
 
 Hosted MARKET-001 partial observation: protected READY source d11b62a returned directory200 (20public-label/identity-unverified wallets), first-wallet metrics200 with explicit Subglow/Kolscan attribution, and latest activity200 (59raw transactions,0matching activities,1page).90d metrics remain null. Sanitized external receipt: smart-money-hosted-availability-current.json. This does not certify source-reported financial figures, current local patches or full hosted responsive/error acceptance; MARKET-001 remains BLOCKED.
 
@@ -54,7 +57,7 @@ The original checkout is preserved. Verification source lives in the isolated `r
 | PREVIEW-EMPTY-QUARANTINE-20261227 | Vercel requires an existing branch; exact quarantine-ref attempt rejected without changes. No new branch created. Same underlying placeholder cleanup dependency. |
 | PREVIEW-SCOPE-REPAIR-20261227 | Original scopes restored; sensitive Development placeholders cannot be renamed, and future release-branch builds require separate test credentials. |
 | MARKET-001 | Current candidate full real-provider acceptance, Smart Money coverage and provider failure states. Helius Free uses history; enhanced subscription is unsupported and unnecessary for the chosen policy. |
-| MONITOR-MANUAL-STOP-20261227 | Fresh manual Stop browser run is blocked: automatic approval review rejected separate local server startup with only “blocked by policy”; no bypass. Automatic quota stop was observed on the hosted source. |
+| MONITOR-MANUAL-STOP-20261227 | VERIFIED by source-equivalent client artifact replay:52recovery scenarios,390/1365px and both themes. No server startup or provider calls. This gate is closed; server/API gates remain separate. |
 | MONITOR-QUOTA-001 | MARKET-001 remains open; PREVIEW-004 hosted quota and local implementation children are VERIFIED. |
 | ACCOUNT-DEMO-RELEASE-001 | Current hosted account/ownership/UI acceptance and environment-scope repair. Local populated charts and HTTP import now pass. |
 | PREVIEW-001 | Conversion receipt, monitoring delivery and complete rollback/authentication rehearsal. |
@@ -63,7 +66,7 @@ The original checkout is preserved. Verification source lives in the isolated `r
 
 Preview scope correction: four original write-only secret records are restored to their original preview-auth branch without value/type/target changes. Production env metadata is unchanged. Four known empty Development placeholders remain: Vercel rejects renaming Sensitive variables (400 BAD_REQUEST); no deletion, type downgrade or value replacement was attempted. An atomic attempt to move the known-empty clones to a nonexistent quarantine ref was also rejected (400: branch not found); no fallback branch/deployment or wider scope was created, and readback confirmed no clone/production changes. New release/account-dashboard-refresh builds must wait until separate test credentials are provisioned directly. The existing READY deployment retains its approved snapshot and billing/providers smoke still passes. See PREVIEW-SCOPE-REPAIR-20261227 (BLOCKED) and its verified restoration child.
 
-PREVIEW-004 is now VERIFIED; its missing-key blocker is superseded by the current hosted evidence. Next recommended work: isolate remaining empty placeholders, provision durable release-preview test credentials and finish MARKET-001 coverage/failure acceptance. Original preview-auth scopes are restored. Fresh manual Stop is separately blocked by automatic approval review. No provider upgrade, credit purchase or new service is approved.
+PREVIEW-004 is now VERIFIED; its missing-key blocker is superseded by the current hosted evidence. Next recommended work: isolate remaining empty placeholders, provision durable release-preview test credentials and finish MARKET-001 coverage/failure acceptance. Original preview-auth scopes are restored. Manual Stop is now VERIFIED through public client artifact replay, without retrying the previously rejected server startup. No provider upgrade, credit purchase or new service is approved.
 
 ## Model usage and rollback
 

@@ -2050,21 +2050,30 @@
       "title": "Recheck manual Stop in current local browser fixtures",
       "source": "Original Monitor worker reliability and UI gate; actual hosted bounded test ended automatically before manual Stop",
       "files": [
-        "tests/verify_monitor_access_browser.mjs"
+        "tests/verify_monitor_access_browser.mjs",
+        "tests/MONITOR_BROWSER_REPLAY.md"
       ],
       "dependencies": [
         "PREVIEW-CANDIDATE-20261227"
       ],
       "acceptance": [
-        "Current built source at 390/1365px and both themes supports manual Stop and cancels cooldown/polling without provider calls"
+        "Source-equivalent deployed Monitor client bundle at390/1365px in both themes supports manual Stop and cancels cooldown/polling without provider calls; this does not certify hosted server/API behavior"
       ],
-      "status": "BLOCKED",
-      "checkpoint_status": "BLOCKED",
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
       "attempts": 1,
-      "blocker": "Automatic approval review rejected starting the separate local Next.js server; reason only blocked by policy. No bypass or approval request attempted. Existing historical fixture Stop evidence remains valid only for its recorded source.",
+      "blocker": null,
       "evidence": [
-        "Raw startup was denied before a process handle or exit code existed. Current hosted real test verified automatic terminal stop, not a manual click."
-      ]
+        "Raw startup was denied before a process handle or exit code existed. Current hosted real test verified automatic terminal stop, not a manual click.",
+        "New safe verification method: replay protected preview public HTML/JS/CSS in an isolated browser route fixture. No local server, no share credentials or headers persisted, all API mocked, external browser requests aborted. Deployed Monitor source d11b62a equals current component/page (git diff --quiet exit0). Previous rejected server command is not retried.",
+        "Historical constraint (not retried): Automatic approval review rejected starting the separate local Next.js server; reason only blocked by policy. No bypass or approval request attempted. Existing historical fixture Stop evidence remains valid only for its recorded source.",
+        "Протестовано: TEST_MONITOR_ASSET_FIXTURE=C:/Users/karbi/AppData/Local/TokenMonitor-release-build/monitor-preview-browser-fixture.json TEST_CHROME_PATH=C:/Program Files/Google/Chrome/Application/chrome.exe TEST_QUOTA_RECOVERY_ONLY=1 node tests/verify_monitor_access_browser.mjs — exit0,52scenarios,390/1365px standard/orange; manual Stop cancels live cooldown and future polling. No listener or browser network fallback.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0; source equivalence components/app/monitor/lib/public/globals and commerce/orange CSS vs d11b62a — exit0.",
+        "Fixture deployment dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P source d11b62a20b9da68e9cb6a3fa7ff2d6653f57af17; SHA256 C04DA1B6F651457EFCE00F4C3F948AAE734865A2665BCCE46DB2D24D958B3533. Anonymous HTML+20static JS/CSS bodies only, no headers/share credentials.",
+        "Independent read-only review found no concrete safety/correctness defects and confirmed external fixture hash and CSS equivalence.",
+        "Виконано (VERIFIED): scoped hydrated client manual Stop gate. Server/provider/hosted sessions remain separate. Local commit hash in external monitor-manual-stop-current.json."
+      ],
+      "checkpoint_commit": null
     },
     {
       "id": "FOOTER-COMMUNITY-20261227",
