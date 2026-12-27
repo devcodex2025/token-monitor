@@ -1721,6 +1721,30 @@
         "python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs: exit 0. Auth, sizing, market data fixture states, replay, rollback and 50 assets passed.",
         "Disposable test PostgreSQL only; synthetic quotes; no real funds. Browser import optional mode was not enabled."
       ]
+    },
+    {
+      "id": "ACCOUNT-BROWSER-REGRESSION-20261227",
+      "priority": 3,
+      "title": "Verify account settings and portfolio tables in both themes and widths",
+      "source": "PRODUCT_ROADMAP priority 2; existing UI acceptance",
+      "files": [
+        "tests/verify_account_settings_browser.mjs",
+        "tests/verify_account_demo_browser.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Existing browser suites pass at 390/1365px in standard/orange"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Source 204f536 application build on dedicated local port 3190; API and image fixtures only; no production data modified.",
+        "node tests/verify_account_settings_browser.mjs: exit 0; 4 width/theme cases.",
+        "node tests/verify_account_demo_browser.mjs: exit 0; 8 crypto holdings/history cases plus stock logo/metadata and missing-ID recovery checks.",
+        "Tables intentionally scroll inside keyboard-accessible regions; document overflow false. New account holdings donut and >=2 snapshot P&L remain outside this suite."
+      ]
     }
   ],
   "status_semantics": {
