@@ -30,7 +30,10 @@ Model expected integrator revenue separately from user charges. For a referral
 quote, the documented20% share is not proof of our eventual receipt. For /build,
 show the integrator fee and its mint separately from network/rent/priority costs
 and require actual confirmed fee-account credit before treating revenue as earned.
-No rate, revenue projection or fee recipient has been chosen for the user.
+The user subsequently supplied recipient authority
+`kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95` and requested uniform pricing.
+The numeric rate and mint-specific receiving accounts remain unapproved or
+unverified; no revenue projection is established. See [fee research](SWAP_FEE_BENCHMARK.md).
 
 ## Access and bounded route evidence
 
@@ -74,7 +77,8 @@ the chosen mainnet RPC only after the user approves the specific real action.
 ## Required decisions and next work
 
 Before enabling JUPITER-QUOTE-FEES-001 / real buy, obtain the user's fee basis
-points, recipient authority, allowed fee mint/accounts and plan policy. Verify
+points and allowed fee mint/accounts; use the supplied authority and uniform
+plan policy described in the fee research. Verify
 the account's onchain mint/owner/token program, supported token extensions and
 RPC budget. Account creation can require rent and signing; never initialize it
 automatically. Production flags must fail closed when policy is absent.
