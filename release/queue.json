@@ -2931,7 +2931,8 @@
           "files": [
             "components/PortfolioJsonImport.tsx",
             "tests/verify_portfolio_import_http.mjs",
-            "tests/verify_portfolio_import_browser.mjs"
+            "tests/verify_portfolio_import_browser.mjs",
+            "tests/verify_skill_import_integration.ts"
           ],
           "dependencies": [
             "AI-PORTFOLIO-SKILL-001"
@@ -2946,8 +2947,10 @@
             "tests/verify_portfolio_import_http.mjs"
           ],
           "role": "implementation",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            "skill-import-integration-current.json; local in-process actualCLI/NextRequest/session/PG integration5tests0,typegen/tsc/diff0,independentreview; nohosted/provider/browserclaim"
+          ]
         },
         {
           "id": "JUPITER-FEASIBILITY-001",
