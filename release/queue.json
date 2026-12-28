@@ -1,0 +1,3178 @@
+{
+  "pilot": "PILOT-001",
+  "tasks": [
+    {
+      "id": "PILOT-001",
+      "priority": 2,
+      "title": "Correct the feature matrix follow-up schedule",
+      "source": "FEATURE_MATRIX.md REQ-17, IMPLEMENTATION_STATUS.md, lib/signalReport.ts",
+      "files": [
+        "FEATURE_MATRIX.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Baseline reports the omitted 4h horizon",
+        "Documented schedule matches the implemented hours",
+        "Only the horizon list on REQ-17 changes",
+        "TypeScript and git diff checks pass"
+      ],
+      "status": "READY",
+      "evidence": [
+        "lib/signalReport.ts defines [1, 4, 6, 24, 168] hours."
+      ],
+      "node": true,
+      "role": "triage",
+      "proposal": "The Token Monitor signalReport.ts defines observation horizons [1, 4, 6, 24, 168] in hours. Its REQ-17 documentation currently says 1h/6h/24h/7d. Return only the corrected slash-separated horizon list using the same formatting (24h remains hours and 168 hours is 7d). Do not use tools or modify files.",
+      "instruction": "In FEATURE_MATRIX.md on the REQ-17 row only, change the exact text `1h/6h/24h/7d` to `1h/4h/6h/24h/7d` to match lib/signalReport.ts. Keep everything else identical. The runner will check TypeScript and the exact diff.",
+      "commit_message": "Correct the documented signal follow-up schedule",
+      "reproduce": {
+        "argv": [
+          "$python",
+          "-B",
+          "release/pilot_check.py"
+        ],
+        "exit": 1,
+        "contains": "REQ-17 schedule differs"
+      },
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/pilot_check.py"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "review": {
+        "argv": [
+          "$python",
+          "-B",
+          "release/pilot_check.py",
+          "--review"
+        ]
+      },
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "6de3aa7ecdde883b280f4f5f800e990b253a93ab"
+    },
+    {
+      "id": "AUTH-001",
+      "priority": 0,
+      "title": "Verify OAuth provider configuration rules locally",
+      "source": "FEATURE_MATRIX.md REQ-19/36; docs/guides/GOOGLE_OAUTH.md",
+      "files": [],
+      "inspection_files": [
+        "lib/googleConfig.ts",
+        "tests/verify_google_config.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing test verifies normalized matching origin, credential presence and invalid origins",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing Google config suite uses synthetic credentials."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "--test",
+            "tests/verify_google_config.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "AUTH-002",
+      "priority": 0,
+      "title": "Verify local Google callback persistence and account ownership",
+      "source": "FEATURE_MATRIX.md REQ-18/19; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "dependencies": [
+        "AUTH-001"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL and test identities verify Google callback persistence, wallet verification, and account ownership"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Route inventory confirms the authentication and watchlist handlers; older hosted evidence covers anonymous requests."
+      ],
+      "inspection_files": [
+        "lib/auth.ts",
+        "lib/authDb.ts",
+        "tests/verify_http_sessions.ts",
+        "tests/verify_personal_ownership.ts",
+        "tests/verify_google_callbacks.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_google_callbacks.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_personal_ownership.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_auth_and_favorites.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "BILL-001",
+      "priority": 0,
+      "title": "Verify plan pricing, mocked quotes, payment matching, and limits",
+      "source": "docs/agent-task-pricing-and-plan-comparison.md; docs/guides/TMR.md",
+      "files": [],
+      "dependencies": [],
+      "acceptance": [
+        "Run the existing plan tests for exact prices and periods, expiry, mocked quote and payment matching, and account limits on disposable PostgreSQL"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Checkout is a single TMR payment for prepaid access. The $7/$12 and $70/$120 USDC prices are pricing references. The accepted specification excludes auto-renewal."
+      ],
+      "inspection_files": [
+        "lib/billing.ts",
+        "lib/tmrQuote.ts",
+        "app/api/billing/route.ts",
+        "tests/verify_billing_http.mjs",
+        "tests/verify_plans.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_plans.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "ENT-001",
+      "priority": 0,
+      "title": "Verify Premium imports, downgrade behavior, and access limits",
+      "source": "docs/agent-task-pricing-and-plan-comparison.md; FEATURE_MATRIX.md REQ-14/16/18",
+      "files": [],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Verify plan and import limits, ownership of data, and preservation of existing positions when access changes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Plan source and comparison specification agree on 10/50/200 limits and 50-asset import cap."
+      ],
+      "inspection_files": [
+        "lib/entitlements.ts",
+        "lib/authDb.ts",
+        "lib/stocksDb.ts",
+        "lib/portfolioTrading.ts",
+        "tests/verify_plans.ts",
+        "tests/verify_portfolio_import.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_portfolio_import.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "RADAR-001",
+      "priority": 1,
+      "title": "Verify Early Radar request bounds",
+      "source": "FEATURE_MATRIX.md REQ-11; docs/UI_UX_SPECIFICATION.md section 6",
+      "files": [],
+      "inspection_files": [
+        "lib/accumulationRadar.ts",
+        "tests/verify_radar_limits.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing deterministic Radar limit suite passes",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Early Radar route and strict/expanded paths exist."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_radar_limits.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "WALLET-001",
+      "priority": 1,
+      "title": "Verify Wallet Radar profile provider failure handling",
+      "source": "FEATURE_MATRIX.md REQ-12/37; docs/UI_UX_SPECIFICATION.md section 7",
+      "files": [],
+      "inspection_files": [
+        "lib/walletAudit.ts",
+        "tests/verify_wallet_profile_provider.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing provider coverage test passes fixture-based section isolation and unavailable/error checks",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Wallet audit and wallet profile have distinct routes and provider paths."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_profile_provider.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "MARKET-001",
+      "priority": 1,
+      "title": "Verify deployed monitor and Smart Money provider coverage",
+      "source": "FEATURE_MATRIX.md REQ-10/13/39; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "app/monitor/page.tsx",
+        "app/smart-money/page.tsx",
+        "app/api/stream/route.ts",
+        "tests/verify_smart_money.ts",
+        "tests/verify_radar_browser.mjs"
+      ],
+      "dependencies": [
+        "RADAR-001",
+        "WALLET-001"
+      ],
+      "acceptance": [
+        "Exercise provider rejection/429 and no-data outcomes, source/freshness labels and monitor fallback",
+        "Check 390px and 1365px and both themes"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Historical Helius subscribe rejection is documented. Existing fallback behavior is not fresh live coverage.",
+        "2026-12-26 protected preview returned an explicit Helius needsApiKey SSE event and a 20-entry Smart Money directory with unverified identity labels. This does not verify live transaction coverage or source metrics.",
+        "2026-12-26 production token-info returned HTTP 200 with source coingecko-pro and complete metadata. A bounded production SSE GET returned a Helius subscription rejection, with no connected event. Evidence files market-live-metadata.json and market-live-stream.json are in the external state directory.",
+        "2026-12-26 production browser probe passed history fallback at 390/1365px in standard/orange themes. First scenario confirmed a second successful poll and no further polling for 11 seconds after Stop. External monitor-live-browser.json and verify-monitor-live.cjs preserve evidence. Initial probe exit 1 used an obsolete text selector; corrected selector probe exited 0. WebSocket subscription remains rejected. Proposed paid-access policy is in release/MONITOR_ACCESS.md.",
+        "2026-12-27 bounded protected preview dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P source d11b62a: directory200,20/20wallets labeled identity-unverified, source Helius RPC; first wallet metrics200 with Subglow/Kolscan attribution and unavailable90d nulls. One latest activity request200:59raw transactions,0matching activities,1page,historyComplete true. No claim of independently verified financial figures. External smart-money-hosted-availability-current.json retains only sanitized observations, no share headers. Local security/metadata patches are not deployed. Full hosted provider/failure/UI acceptance remains BLOCKED."
+      ],
+      "blocker": "Helius Free does not provide transactionSubscribe; reviewed code now selects history fallback. Historical production history/browser evidence exists, but current candidate full real-provider acceptance remains unverified. No plan upgrade authorized or required for history.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "PERSONAL-001",
+      "priority": 2,
+      "title": "Verify local ownership, portfolio orders, and in-app alert rules",
+      "source": "FEATURE_MATRIX.md REQ-14/16/18; docs/UI_UX_SPECIFICATION.md sections 10вЂ“11",
+      "files": [],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Mock order data verifies portfolio state transitions and alert-rule cooldowns with disposable local PostgreSQL"
+      ],
+      "status": "READY",
+      "evidence": [
+        "The code has portfolio and alert endpoints; previous dated results are not current run evidence."
+      ],
+      "inspection_files": [
+        "tests/verify_demo_portfolios.ts",
+        "tests/verify_price_alerts.ts",
+        "tests/verify_portfolio_orders.ts",
+        "tests/verify_personal_ownership.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_portfolio_orders.ts"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_price_alerts.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SIGNAL-001",
+      "priority": 2,
+      "title": "Verify append-only signal history and observation outcomes locally",
+      "source": "FEATURE_MATRIX.md REQ-17/40/41; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "dependencies": [],
+      "acceptance": [
+        "Test append-only records, five due windows, missed windows and provider outage fixture handling"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Implementation uses 1h, 4h, 6h, 24h and 7d follow-ups."
+      ],
+      "inspection_files": [
+        "lib/signalWorker.ts",
+        "lib/signalReport.ts",
+        "tests/verify_observations_and_registry.ts"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_observations_and_registry.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "UI-001",
+      "priority": 3,
+      "build": true,
+      "title": "Verify mocked billing HTTP and pricing in both themes and viewport sizes",
+      "source": "docs/UI_UX_SPECIFICATION.md sections 2вЂ“4, 12вЂ“14; pricing acceptance criteria",
+      "files": [],
+      "dependencies": [
+        "BILL-001"
+      ],
+      "acceptance": [
+        "Fresh production build and route inventory pass",
+        "Standalone packaging excludes local database and credential files and can load Sharp",
+        "Billing HTTP checks use disposable PostgreSQL and mocked chain transactions, without transfers",
+        "Pricing browser checks pass at 390px and 1365px in both themes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing browser pricing suite uses a configurable Chrome executable.",
+        "This task builds the app from source before the existing combined billing and pricing test."
+      ],
+      "inspection_files": [
+        "components/PlanCheckout.tsx",
+        "app/commerce.css",
+        "tests/verify_pricing_browser.mjs",
+        "tests/verify_browser_cdp.mjs"
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_route_inventory.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_standalone.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_billing_http.mjs"
+          ],
+          "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "PREVIEW-001",
+      "priority": 4,
+      "title": "Verify clean preview and release observability",
+      "source": "Phase 4 and Phase 5; docs/ROUTES.md",
+      "files": [
+        "next.config.mjs",
+        "tests/verify_route_inventory.mjs",
+        "tests/verify_deployed_app.mjs"
+      ],
+      "dependencies": [
+        "AUTH-002",
+        "ENT-001",
+        "MARKET-001",
+        "UI-001",
+        "AUTH-003"
+      ],
+      "acceptance": [
+        "Clean production build and route inventory; authorized preview; monitor billing, onboarding and conversion; rehearse rollback"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26.",
+        "PREVIEW-ROLLBACK-HTTP-20261228 external child VERIFIED: existing isolated stable preview alias9Nq→8ho→9Nq, bothphase HTTP billing/providers/401/clientCSS markers pass; production unchanged. InitialrestoreCSS anomaly retained/rootcauseunknown; finalboundedplain/cachebusted probes pass. NoactualOAuth/currentlocalcandidate/DBorproductionrollbackclaim. Receipt preview-rollback-http-current.json.",
+        "PREVIEW-POST-ROLLBACK-GOOGLE-20261228 external child VERIFIED: afterstablealiasrestored to d11, approvedtestGoogle session observed; actualsignout/chooser/relogin/settings/reload passed. No credentials/codes/cookies retained or profile changes. Scope excludes authenticatedsessionwhile8hoactive/currentlocalcandidate/two-user/demo. Receipt preview-post-rollback-google-current.json."
+      ],
+      "blocker": "Existing preview HTTP rollback/restoration and post-restoration Google relogin/reload are VERIFIED. Actual authorized GA property receipt, monitoring alert delivery and full current-candidate/authenticated rollback acceptance remain open.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "DEPENDENCIES-001",
+      "priority": 5,
+      "title": "Validate deferred feature dependencies",
+      "source": "FEATURE_MATRIX.md REQ-30вЂ“35; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "app/analytics/launchpads/page.tsx",
+        "app/analytics/narratives/page.tsx",
+        "app/analytics/stocks/after-hours/page.tsx"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Confirm documented feeds, coverage and licensing before enabling feature work; verify delivery or inference configuration only if approved"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Dedicated partial/unavailable screens exist for several deferred features."
+      ],
+      "blocker": "Verified issuance cohorts, holder data, licensed benchmarks, external alert delivery and AI dependencies remain unavailable or unapproved.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "AUTH-003",
+      "priority": 0,
+      "title": "Verify interactive Google sign-in in an authorized preview",
+      "source": "FEATURE_MATRIX.md REQ-36; docs/guides/GOOGLE_OAUTH.md",
+      "files": [
+        "app/api/auth/[...nextauth]/route.ts",
+        "lib/auth.ts"
+      ],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Complete Google consent with a test account and verify session on the approved deployment"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "Historical hosted verification reached the registered Google callback flow. Local fixtures can exercise callback persistence.",
+        "[Protected Preview provider response and rotation checkpoint](<D:/Projects/TokenMonitor-release-state/preview-auth.json>)"
+      ],
+      "blocker": "The protected preview advertises the exact Google callback. Interactive consent and the resulting test account session remain pending.",
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SIGNAL-002",
+      "priority": 2,
+      "title": "Verify unattended seven-day signal collection",
+      "source": "FEATURE_MATRIX.md REQ-17/40; IMPLEMENTATION_STATUS.md",
+      "files": [
+        "lib/signalWorker.ts"
+      ],
+      "dependencies": [
+        "SIGNAL-001"
+      ],
+      "acceptance": [
+        "Verify continuous worker operation and all five observation windows with coverage reported honestly"
+      ],
+      "status": "BLOCKED",
+      "evidence": [
+        "The legacy implementation status explicitly leaves uninterrupted seven-day collection unverified."
+      ],
+      "blocker": "Requires a continuously running approved preview and an eligible data provider.",
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SMART-001",
+      "priority": 1,
+      "title": "Verify Smart Money source parsing and missing metrics",
+      "source": "FEATURE_MATRIX.md REQ-13; IMPLEMENTATION_STATUS.md",
+      "files": [],
+      "inspection_files": [
+        "lib/smartMoney.ts",
+        "tests/verify_smart_money.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reject invalid addresses, verify attribution matches, and preserve unavailable source metrics",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_smart_money.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "MONITOR-001",
+      "priority": 1,
+      "title": "Verify token metadata source fallback and wallet pagination",
+      "source": "FEATURE_MATRIX.md REQ-10/12; docs/UI_UX_SPECIFICATION.md sections 5 and 7",
+      "files": [],
+      "inspection_files": [
+        "app/api/token-info/route.ts",
+        "lib/walletAudit.ts",
+        "tests/verify_token_info_providers.ts",
+        "tests/verify_wallet_audit_pagination.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Verify fallback when metadata is missing and bounded wallet audit pagination",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_token_info_providers.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_wallet_audit_pagination.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "TRACKER-001",
+      "priority": 2,
+      "title": "Verify portfolio tracker availability and quote freshness",
+      "source": "FEATURE_MATRIX.md REQ-14; docs/UI_UX_SPECIFICATION.md section 10",
+      "files": [],
+      "inspection_files": [
+        "app/api/portfolios/tracker/route.ts",
+        "tests/verify_portfolio_tracker.ts",
+        "tests/verify_quote_freshness.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Report unpriced assets and source timestamps accurately under unavailable, stale and partially failed provider responses",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Existing tests use local fixture responses."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "--test",
+            "tests/verify_portfolio_tracker.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_quote_freshness.ts"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "AUTH-004",
+      "priority": 0,
+      "title": "Verify wallet sign-in and owner isolation through the built HTTP routes",
+      "source": "FEATURE_MATRIX.md REQ-18/19; docs/ROUTES.md",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_http_sessions.ts"
+      ],
+      "dependencies": [
+        "AUTH-002"
+      ],
+      "acceptance": [
+        "Two fixture wallets authenticate through signed challenges; favorites, follows and portfolios stay account-scoped",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Reuses the existing HTTP fixture and the recorded application build."
+      ],
+      "node": true,
+      "build": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_local_http_sessions.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "753f924c2b23089a94614b0732525acbb040e010"
+    },
+    {
+      "id": "RADAR-002",
+      "priority": 1,
+      "title": "Verify Radar and Smart Money fallback interfaces in both themes",
+      "source": "FEATURE_MATRIX.md REQ-11/39; docs/UI_UX_SPECIFICATION.md sections 6вЂ“8",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_radar_http.mjs",
+        "tests/verify_radar_browser.mjs"
+      ],
+      "dependencies": [
+        "RADAR-001"
+      ],
+      "acceptance": [
+        "Verify strict/expanded signals, reporting, embed, overlap and unavailable states at 390px and 1365px in both themes",
+        "TypeScript passes"
+      ],
+      "status": "READY",
+      "evidence": [
+        "Reuses the existing HTTP fixture and the recorded application build."
+      ],
+      "node": true,
+      "build": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 540
+        },
+        {
+          "argv": [
+            "$python",
+            "-B",
+            "release/local_postgres.py",
+            "node",
+            "node_modules/tsx/dist/cli.mjs",
+            "tests/verify_radar_http.mjs"
+          ],
+          "chrome": true
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ce70cda2bb3ffcbe5dea486de88b6b091d42560a"
+    },
+    {
+      "id": "PREVIEW-002",
+      "priority": 4,
+      "title": "Verify protected Vercel Preview with isolated PostgreSQL",
+      "source": "Release quality gate and preview authorization",
+      "files": [
+        "vercel.json"
+      ],
+      "dependencies": [],
+      "status": "BLOCKED",
+      "acceptance": [
+        "Observe READY Preview, deployment protection, disabled checkout, anonymous account denial and a readable reports endpoint on the isolated test database"
+      ],
+      "blocker": "Requires authenticated Vercel preview evidence.",
+      "evidence": [],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "4d494c045a038626488677ec9d2f9a72a46c396e"
+    },
+    {
+      "id": "OPS-001",
+      "priority": 4,
+      "title": "Verify read-only production route availability and account boundaries",
+      "source": "Phase 4 quality gate; Phase 5 production-readiness evidence; docs/ROUTES.md",
+      "files": [],
+      "inspection_files": [
+        "tests/verify_deployed_app.mjs",
+        "app/api/billing/route.ts"
+      ],
+      "dependencies": [
+        "AUTH-003",
+        "UI-001"
+      ],
+      "status": "READY",
+      "acceptance": [
+        "Existing deployed-app smoke verifies Google callback origin, wallet provider, coverage query, anonymous account denial and six public page responses",
+        "TypeScript and worktree diff checks pass",
+        "Only GET requests are made against production; payment settlement, monitoring alert delivery and rollback remain separate gates"
+      ],
+      "evidence": [
+        "The existing deployed smoke defaults to the known production origin and does not submit account or payment mutations."
+      ],
+      "node": true,
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "tests/verify_deployed_app.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ],
+          "timeout": 120
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "MONITOR-ACCESS-001",
+      "title": "Enforce paid membership before using the shared Helius monitor key",
+      "priority": 0,
+      "role": "implementation",
+      "source": "User continuation and approved agent work following release/MONITOR_ACCESS.md proposal",
+      "files": [
+        "lib/monitorHeliusAccess.ts",
+        "app/api/stream/route.ts",
+        "app/api/transactions/route.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "AUTH-003",
+        "ENT-001"
+      ],
+      "acceptance": [
+        "Reproduce anonymous/free upstream access using fixtures",
+        "Standard/Premium/grants accepted, expired/free denied, own-key behavior preserved",
+        "Deny before upstream I/O and fail closed on lookup errors",
+        "Targeted tests and TypeScript pass, independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Assigned to a local agent; automatic execution waits for reviewed implementation and executable checks.",
+      "evidence": [
+        "Policy: server key Standard/Premium incl grants; existing own-key path retained for Free. No production deployment authorization."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "2fd08669820c5715eeb3455e70f26515a8cd017a"
+    },
+    {
+      "id": "MONITOR-UI-001",
+      "title": "Present monitor access decisions and stop unauthorized polling",
+      "priority": 3,
+      "role": "ui",
+      "source": "User continuation and approved agent work following release/MONITOR_ACCESS.md proposal",
+      "files": [
+        "components/TokenMonitorApp.tsx",
+        "components/PlanComparison.tsx",
+        "tests/verify_pricing_browser.mjs",
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Handle access errors without recurring provider retries",
+        "Pricing copy agrees with server-key policy and preserves Wallet Radar access",
+        "390/1365px both themes, targeted fixture and TypeScript pass",
+        "Independent read-only review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state records VERIFIED and commits 2b2fd16/7b612a1. Do not rerun coding automatically.",
+      "evidence": [
+        "40 browser scenarios, TypeScript, production build, 109 routes and standalone checks pass; independent read-only Terra review approved. Source and output logs are in external state."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "2b2fd16584e8356e9ab460e91bba512d1edbecc3"
+    },
+    {
+      "id": "MONITOR-QUOTA-001",
+      "title": "Bound shared Helius usage and active stream entitlement lifetime",
+      "priority": 2,
+      "source": "Original P2 quotas and release/MONITOR_ACCESS.md cost controls",
+      "files": [
+        "lib/monitorHeliusAccess.ts",
+        "app/api/stream/route.ts",
+        "app/api/transactions/route.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MARKET-001"
+      ],
+      "acceptance": [
+        "Agree provider budget and enforce shared per-account request/concurrency limits across instances",
+        "Bound stream lifetime and revalidate expiry or downgrade",
+        "Prove zero upstream calls after quota denial, cleanup on interruption, and no real funds",
+        "Use existing approved infrastructure and disposable local DB for fixtures"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Free history policy and900000/3000 limits plus hosted quota gate PREVIEW-004 are VERIFIED. Parent still depends on complete provider acceptance MARKET-001. Enhanced shared WebSocket transport is outside the chosen Free history policy.",
+      "evidence": [
+        "User confirmed Free and 900000 credits/month. Conservative rolling31day ledger covers shared Monitor only; no purchased credits. Child implementations and current local gate VERIFIED."
+      ],
+      "checkpoint_status": "BLOCKED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "PREVIEW-003",
+      "priority": 4,
+      "title": "Verify paid Helius monitor changes in the existing protected isolated preview",
+      "source": "Previously authorized protected preview; release quality gate after MONITOR-ACCESS/UI changes",
+      "files": [],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MONITOR-UI-001",
+        "PREVIEW-002"
+      ],
+      "acceptance": [
+        "Preserve preview-auth isolation guard and preview-only credentials, disabled checkout and deployment protection",
+        "READY hosted build uses exact reviewed monitor source",
+        "Anonymous stream/history denials and pricing policy verified on hosted preview without provider calls",
+        "Production deployment remains unchanged; record source and deployment IDs"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally for preview574eab7; state VERIFIED includes hosted POST and real wallet session/state checks. New product source still requires updated preview.",
+      "evidence": [
+        "Preview source 574eab7, READY deployment dpl_S351ynawYHFjTcXTNE1qTAqZCo8w; anonymous protection 302; app stream 401 MONITOR_SIGN_IN_REQUIRED; checkout disabled; pricing rows updated; production unchanged.",
+        "External preview-monitor-verification.json preserves sanitized receipts. No provider or billing mutation was performed."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "574eab74648766f926286c6b6195756880a71d53"
+    },
+    {
+      "id": "STREAM-CLEANUP-001",
+      "priority": 2,
+      "title": "Close Helius upstream when SSE readers disconnect or requests abort",
+      "role": "implementation",
+      "source": "Original P2 worker reliability and MONITOR-QUOTA-001 cleanup acceptance; user continuation",
+      "files": [
+        "app/api/stream/route.ts",
+        "tests/verify_stream_cleanup.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Provider fixture reproduces reader-cancellation upstream leak before fix",
+        "Reader cancellation and request abort close upstream and clear timers/listeners",
+        "Already-aborted requests create no upstream connection; late callbacks are harmless",
+        "Targeted lifecycle and existing access tests plus TypeScript pass; independent read-only review",
+        "No provider requests, real funds, pricing, quota thresholds or production changes"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state records VERIFIED at 32efc8e/ba56e2c. Do not rerun coding automatically.",
+      "evidence": [
+        "Focused lifecycle task is independent of unconfirmed provider plan and budget. It does not complete shared quota enforcement.",
+        "Six fixture tests failed before the fix and pass after it; 11 monitor access tests, TypeScript and diff checks pass. Independent read-only Sol review approved before commit."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "32efc8e75fd95da83c1387b0066ee7e4f0545842"
+    },
+    {
+      "id": "POSTGRES-WSL-001",
+      "priority": 2,
+      "role": "implementation",
+      "title": "Keep disposable PostgreSQL alive throughout Windows HTTP/browser tests",
+      "source": "Repeated final-gate Docker shutdown and original P2 worker reliability",
+      "files": [
+        "release/local_postgres.py",
+        "release/test_local_postgres.py"
+      ],
+      "dependencies": [
+        "OPS-001"
+      ],
+      "acceptance": [
+        "Reproduce missing WSL lifetime guard with offline tests",
+        "Guard covers fixture startup, test and teardown; non-Windows unchanged",
+        "Independent review, offline suite and actual long HTTP/browser fixture pass"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally; authoritative state has reviewed commit and verification evidence.",
+      "evidence": [
+        "Windows WSL lifetime fix reviewed by Luna; actual billing, session and Radar HTTP tests pass after fix."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "87a03915523dd6ebfaa749af8aec5eb9df0d5ff4"
+    },
+    {
+      "id": "RELEASE-GATE-001",
+      "priority": 4,
+      "title": "Verify candidate application snapshot with existing tests and fresh build",
+      "source": "User production push/deployment instruction conditional on completed work and tests",
+      "files": [],
+      "dependencies": [
+        "MONITOR-UI-001",
+        "STREAM-CLEANUP-001",
+        "POSTGRES-WSL-001"
+      ],
+      "acceptance": [
+        "Record exact source and actual exits for existing logic, TypeScript, build, route, packaging and local HTTP/browser checks",
+        "Preserve failures and stop at retry budget",
+        "Do not equate this snapshot with resolution of remaining provider or release dependencies"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally for application source afc747c with reviewed runner fix f3eaa82; future product changes require a fresh gate.",
+      "evidence": [
+        "28 unique existing test/build commands pass; two initial billing interruptions retained; final retry passes after WSL lifetime fix."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "HELIUS-FREE-001",
+      "priority": 1,
+      "role": "implementation",
+      "title": "Use history transport for the confirmed Free shared Helius key",
+      "source": "User confirms Helius Free; official Helius transactionSubscribe requires Developer+; no paid upgrades allowed",
+      "files": [
+        "app/api/stream/route.ts",
+        "tests/verify_monitor_access.ts",
+        ".env.example",
+        ".env.local.example"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "STREAM-CLEANUP-001"
+      ],
+      "acceptance": [
+        "Default shared key to history fallback without upstream socket or heartbeat",
+        "Keep access denial, missing-key and own-key behavior; enhanced shared transport requires explicit opt-in",
+        "Reproduce before fix; targeted, lifecycle, history and TypeScript checks plus independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at0010d67/14514f8; authoritative state VERIFIED. No automatic duplicate coding.",
+      "evidence": [
+        "User plan confirmation removes uncertainty about the rejected enhanced subscription; quota protection remains separate."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "0010d67b675fc9b40dd83201286ef72933fff674"
+    },
+    {
+      "id": "MONITOR-HISTORY-QUOTA-001",
+      "priority": 2,
+      "role": "implementation",
+      "title": "Reserve shared Helius history credits atomically across server instances",
+      "source": "Original P2 quotas; user confirmed Helius Free and approved 900000 credits/month for shared Monitor",
+      "files": [
+        "lib/monitorHistoryQuota.ts",
+        "lib/monitorHeliusAccess.ts",
+        "lib/helius.ts",
+        "app/api/transactions/route.ts",
+        "supabase/migrations/20261226000000_monitor_history_quota.sql",
+        "tests/verify_monitor_history_quota.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_helius_history.ts",
+        ".env.example",
+        ".env.local.example"
+      ],
+      "dependencies": [
+        "HELIUS-FREE-001",
+        "MONITOR-ACCESS-001"
+      ],
+      "acceptance": [
+        "Reserve100credits per actual legacy history call in existing PostgreSQL, no cache/coalescing charge",
+        "Distributed rolling31day shared budget, rolling24h account cap and bounded upstream concurrency/rate",
+        "Fail closed absent budget/storage, explicit quota and transientrate responses, own-key behavior preserved",
+        "Provider fixtures and disposable local PostgreSQL concurrency tests, TS and independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally: authoritative state VERIFIED atdd2fbc6/bc77477 after independent review. No automatic duplicate coding.",
+      "evidence": [
+        "User confirmed providerFree,1M monthly allocation; no credit purchases."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "dd2fbc6a9e5e7bb378055724e0c686df451bd15d"
+    },
+    {
+      "id": "MONITOR-QUOTA-UI-001",
+      "priority": 3,
+      "role": "ui",
+      "title": "Present shared monitor quota decisions and respect rate cooldowns",
+      "source": "Original P2 quotas and P3 error states; server quota contract",
+      "files": [
+        "components/TokenMonitorApp.tsx",
+        "tests/verify_monitor_access_browser.mjs"
+      ],
+      "dependencies": [
+        "MONITOR-UI-001",
+        "MONITOR-HISTORY-QUOTA-001"
+      ],
+      "acceptance": [
+        "Exhausted/unavailable quota stops initial, pagination and polling requests with distinct messages",
+        "Transient shared rate limit respects retryAfterSeconds and Stop",
+        "390/1365px both themes, baseline reproduction, browser fixtures, TS and independent review"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at0c14876/0cd1bfc with148logged browser scenarios and independent final review. Do not duplicate coding.",
+      "evidence": [
+        "Measured16logicalCPU26%load7071MiB free permits second disjoint coding worker; one Nextdev fixture server, no concurrent production builds."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "0c14876901c3e86e799e3699fc34b4d22038cc77"
+    },
+    {
+      "id": "RELEASE-GATE-002",
+      "priority": 4,
+      "title": "Verify final shared quota candidate before release",
+      "source": "User condition: completed work and tests before production push/deployment",
+      "files": [],
+      "dependencies": [
+        "MONITOR-HISTORY-QUOTA-001",
+        "MONITOR-QUOTA-UI-001"
+      ],
+      "acceptance": [
+        "Fresh unit, disposable DB, TypeScript, production build, packaging and HTTP/browser checks on exact final source",
+        "Record actual exits and preserve failures; no production release on incomplete gate"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence.",
+      "evidence": [
+        "External final-gate-quota.json at source0cd1bfc contains actual command receipts; post-build checks were not run.",
+        "Completed externally on reviewed 493fb94 application: 30 gate commands and 148 Monitor browser cases pass. Prior failed build retained as historical evidence."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ab2f1c65a999ee14dcaf497bab2efdd37d2d3c09"
+    },
+    {
+      "id": "PREVIEW-004",
+      "priority": 4,
+      "title": "Verify final quota source in the protected isolated preview",
+      "source": "Original protected preview authorization and final release quality gate",
+      "files": [
+        "supabase/migrations/20261226000000_monitor_history_quota.sql"
+      ],
+      "dependencies": [
+        "RELEASE-GATE-002",
+        "MONITOR-QUOTA-UI-001"
+      ],
+      "acceptance": [
+        "Exact reviewed source reaches READY with preview isolation guard and disabled checkout",
+        "Approved900000rolling31day budget and3000account/day, history transport apply only to preview; RLS/runtime role checked",
+        "Hosted session/access/quota checks and production baseline recorded"
+      ],
+      "status": "VERIFIED",
+      "evidence": [
+        "preview-quota-migration.json: applied only to isolated projectpyqvwryeucvjcbfmczyd; runtime read/insert permitted, direct update/client read denied,2RLS tables.",
+        "preview-quota-config.json: preview-auth only,900000/3000/history. Production configuration/database unchanged. Current hosted source remains574eab7.",
+        "hosted-security-monitor-probe-resume.json: anonymous/Free/Standard/Premium/grant/expired/downgraded/removed; security-preview-resume-receipt.json: cleanup counts zero, temporary access revoked, production unchanged.",
+        "high-preview-deployment.json and hosted-high-monitor-probe.json preserve current source/protection/checkout/session checks; temporary fixture cleanup counts zero.",
+        "Current exact source 4baf4ae8352002ae8a566df4ac21ae154829ee4b is READY as dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA with enforced preview isolation guard, disabled checkout, branch-scoped 900000/3000/history/worker0. Stable Google callback alias points to this deployment.",
+        "AUTH-HOSTED-PROFILE-20261227 verifies current Google session/custom profile relogin; HOSTED-MONITOR-QUOTA-20261227 verifies actual hosted Free/account/shared denial, one bounded real history reservation, cleanup and RLS/runtime permissions. Missing-provider-key blocker is superseded for this source.",
+        "Independent read-only evidence review supports this scoped hosted gate. MARKET-001 and dependent MONITOR-QUOTA-001 remain BLOCKED; no production-readiness claim."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SECURITY-DEPS-001",
+      "priority": 0,
+      "role": "implementation",
+      "title": "Remediate critical production dependency advisories with compatible patched versions",
+      "source": "Production readiness goal; actual npm audit --omit=dev --json; user Phase6 stop on critical safety issues",
+      "files": [
+        "app/account/page.tsx",
+        "app/api/cg/pools/[address]/ohlcv/route.ts",
+        "app/api/cg/token-intelligence/[mint]/route.ts",
+        "app/api/cg/tokens/multi/[addresses]/route.ts",
+        "app/api/demo-portfolios/[id]/analytics/route.ts",
+        "app/api/demo-portfolios/[id]/events/route.ts",
+        "app/api/demo-portfolios/[id]/export/route.ts",
+        "app/api/demo-portfolios/[id]/history/route.ts",
+        "app/api/demo-portfolios/[id]/import/route.ts",
+        "app/api/demo-portfolios/[id]/orders/[orderId]/cancel/route.ts",
+        "app/api/demo-portfolios/[id]/orders/route.ts",
+        "app/api/demo-portfolios/[id]/positions/route.ts",
+        "app/api/demo-portfolios/[id]/quote/route.ts",
+        "app/api/demo-portfolios/[id]/reset/route.ts",
+        "app/api/demo-portfolios/[id]/route.ts",
+        "app/api/demo-portfolios/[id]/trades/route.ts",
+        "app/api/reports/[id]/card/route.tsx",
+        "app/api/smart-money/wallets/[address]/activity/route.ts",
+        "app/api/smart-money/wallets/[address]/metrics/route.ts",
+        "app/api/stocks/[mint]/route.ts",
+        "app/api/stocks/[mint]/smart-money/route.ts",
+        "app/api/stocks/logo/[ticker]/route.ts",
+        "app/api/stocks/route.ts",
+        "app/api/v1/tokens/[mint]/coverage/route.ts",
+        "app/api/v1/tokens/[mint]/export/route.ts",
+        "app/api/v1/tokens/[mint]/route.ts",
+        "app/embed/token/[mint]/TokenWidget.tsx",
+        "app/embed/token/[mint]/page.tsx",
+        "app/guides/[slug]/page.tsx",
+        "app/markets/[coin]/page.tsx",
+        "app/portfolios/[type]/analytics/page.tsx",
+        "app/portfolios/[type]/history/page.tsx",
+        "app/reports/[id]/page.tsx",
+        "app/share/token/[mint]/opengraph-image.tsx",
+        "app/share/token/[mint]/page.tsx",
+        "app/stocks/[mintAddress]/page.tsx",
+        "app/stocks/issuers/[slug]/page.tsx",
+        "app/tokens/[mint]/page.tsx",
+        "next.config.mjs",
+        "package-lock.json",
+        "package.json",
+        "tests/nextRequestContext.ts",
+        "tests/verify_coverage_api.ts",
+        "tests/verify_monitor_access.ts",
+        "tests/verify_monitor_history_quota.ts",
+        "tsconfig.json"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Triage actual application exposure and select compatible supported patches; never use blind audit fix --force",
+        "Resolve critical production advisories; document remaining high findings with evidence",
+        "Use fresh isolated physical dependencies and rerun auth/ownership/billing/provider/UI/build gates before deployment"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding.",
+      "evidence": [
+        "dependency-audit-verification.json and logs/DEPENDENCY-AUDIT-001.out/.err/.exit preserve actual exit1 and advisory references; no fix/install was attempted.",
+        "Completed externally at 1e47582/493fb94. Audit: zero critical, 31 high; independent Sol review and exact-source regression gate pass. Authoritative state VERIFIED; do not duplicate coding."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "493fb945f82202ae8b04bbfb4aa956c65450932e"
+    },
+    {
+      "id": "SECURITY-HIGH-001",
+      "priority": 0,
+      "role": "implementation",
+      "title": "Remove high findings from the installed production dependency graph",
+      "source": "Actual final production audit: zero critical and 31 high package entries",
+      "files": [
+        "Dockerfile",
+        "components/SolanaWalletProvider.tsx",
+        "package-lock.json",
+        "package.json",
+        "tests/verify_bigint_browser.cjs",
+        "tests/verify_bigint_buffer.mjs",
+        "tests/verify_dependency_artifact.mjs",
+        "vendor/bigint-buffer/LICENSE",
+        "vendor/bigint-buffer/README.md",
+        "vendor/bigint-buffer/index.cjs",
+        "vendor/bigint-buffer/index.d.cts",
+        "vendor/bigint-buffer/package.json",
+        "release/queue.json",
+        "release/SECURITY_DEPENDENCIES.md",
+        "release/VERIFICATION.md",
+        "release/OPERATIONS.md",
+        "release/MONITOR_ACCESS.md",
+        "release/README.md"
+      ],
+      "dependencies": [
+        "SECURITY-DEPS-001"
+      ],
+      "acceptance": [
+        "Actual fresh installed audit has0critical/0high, moderate findings retained without suppressions",
+        "Keep current SPLToken/web3/Phantom/Solflare versions and payment semantics; no breaking downgrade",
+        "PureJS replacement handles unsigned byte order,offsets,large integers,invalid inputs,CJS/ESM/browser and standalonebilling packaging",
+        "Existing targeted/fullgate/TypeScript/browser checks pass and independent read-only review approves before commit"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally atab2f1c6. Authoritative stateVERIFIED,0critical/0high/20moderate; no automatic duplicate coding.",
+      "evidence": [
+        "security-remaining-high.json and logs/SECURITY-DEPS-001-final-production-audit.out preserve all 31 high package entries. Phantom/Solflare are the only explicit app adapters; SPL Token is used by billing and portfolio code.",
+        "Baseline31high, reduced6high after umbrella removal, finalinstalled0high. Six conversion tests, browser conversion,standalonebilling artifact,30commandgate and148Monitor browser scenarios pass.",
+        "Preview11308ad atdpl_8uJxTyAnR4MdkXu5USXkriSUowHJ reachesREADY; productpaths match localab2f1c6; checkoutdisabled."
+      ],
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--test",
+            "tests/verify_bigint_buffer.mjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_bigint_browser.cjs"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "typegen"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/typescript/bin/tsc",
+            "--noEmit",
+            "--incremental",
+            "false"
+          ]
+        },
+        {
+          "argv": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build",
+            "--webpack"
+          ],
+          "timeout": 600
+        },
+        {
+          "argv": [
+            "node",
+            "tests/verify_dependency_artifact.mjs"
+          ]
+        }
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "ab2f1c65a999ee14dcaf497bab2efdd37d2d3c09"
+    },
+    {
+      "id": "SECURITY-CHECKPOINT-001",
+      "priority": 4,
+      "role": "triage",
+      "title": "Persist the reviewed dependency/preview checkpoint and Next16 runner checks",
+      "source": "Original persistent queue, actual exit evidence and independent review requirements",
+      "files": [
+        "release/queue.json",
+        "release/runner.py",
+        "release/README.md",
+        "release/OPERATIONS.md",
+        "release/MONITOR_ACCESS.md",
+        "release/VERIFICATION.md",
+        "release/SECURITY_DEPENDENCIES.md"
+      ],
+      "dependencies": [
+        "SECURITY-DEPS-001",
+        "RELEASE-GATE-002"
+      ],
+      "acceptance": [
+        "Record zero-critical candidate, exact source and remaining gates without claiming production readiness",
+        "Generate Next16 types before future TypeScript checks and preserve Webpack builds",
+        "Run offline runner/PostgreSQL lifetime regressions; retain real logs/exits",
+        "Independent read-only review before commit; preserve conditional production permission and original checkout"
+      ],
+      "status": "BLOCKED",
+      "blocker": "Completed externally after offline checks and independent Sol read-only review. Authoritative state VERIFIED after checkpoint commit; do not duplicate coding.",
+      "evidence": [
+        "Candidate critical fixes and local gate already verified; hosted quota and production rollout remain open.",
+        "11 offline tests pass; queue schema/dependencies and diff checks pass. Review approved rollback correction and exact source/protection evidence; no production deployment.",
+        "WSL enabled service entered activating on distro startup during checkpoint locks; no cloud worker ran. Disabled and stopped the owned user service for release HOLD, then verified inactive. Resume requires re-enable after blocker resolution; paused state retained."
+      ],
+      "checkpoint_status": "VERIFIED",
+      "checkpoint_commit": "95363fa464313a25b111d702ff3129ec59a19301"
+    },
+    {
+      "id": "MONITOR-REGRESSION-20261227",
+      "priority": 0,
+      "title": "Verify current shared Monitor authorization and quota regressions",
+      "source": "release/PRODUCT_ROADMAP.md priority 1; user requires tests and commit per completed task",
+      "files": [
+        "tests/verify_monitor_access.ts",
+        "tests/verify_monitor_history_quota.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "MONITOR-ACCESS-001",
+        "MONITOR-HISTORY-QUOTA-001"
+      ],
+      "acceptance": [
+        "Existing access, isolated PostgreSQL quota and Helius cache/cooldown suites exit 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Source 9ec5841; node --import tsx --test tests/verify_monitor_access.ts: exit 0, 14 tests passed",
+        "python -B release/local_postgres.py node --import tsx --test tests/verify_monitor_history_quota.ts: exit 0; disposable WSL Docker PostgreSQL cleaned up",
+        "node --import tsx tests/verify_helius_history.ts: exit 0; cache isolation, timestamps, cursor validation and rate-limit cooldown passed",
+        "Fixtures only: real provider acceptance MARKET-001 and hosted quota PREVIEW-004 remain BLOCKED."
+      ]
+    },
+    {
+      "id": "HELIUS-HISTORY-PROBE-20261227",
+      "priority": 1,
+      "title": "Bounded real Helius history acceptance",
+      "source": "PRODUCT_ROADMAP priority 1",
+      "files": [
+        "lib/helius.ts",
+        "tests/verify_helius_history.ts"
+      ],
+      "dependencies": [
+        "MONITOR-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Existing Helius unit suite passes",
+        "One bounded real history request returns transaction signature and timestamp"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Helius unit suite exit 0 at source 204f536",
+        "2026-12-27T04:32:49Z: local configured key, limit=1, HTTP 200, count=1, signature and timestamp present; key and transaction details omitted",
+        "External receipt helius-bounded-history-current.json. This verifies method access only; MARKET-001 full coverage and PREVIEW-004 remain open."
+      ]
+    },
+    {
+      "id": "ACCOUNT-HTTP-REGRESSION-20261227",
+      "priority": 2,
+      "title": "Verify current isolated account HTTP sessions and ownership",
+      "source": "PRODUCT_ROADMAP priority 2; ACCOUNT-DEMO-RELEASE-001",
+      "files": [
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_http_sessions.ts"
+      ],
+      "dependencies": [
+        "ACCOUNT-DEMO-PROFILE-001"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL HTTP session suite exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Exact application source 204f536 staged using git archive on C: because D: build failed ENOSPC; npm run build exit 0. Standalone tracing warnings present: this receipt is not standalone packaging acceptance.",
+        "python -B release/local_postgres.py node --import tsx tests/verify_local_http_sessions.mjs: exit 0. Wallet sign-in, two-user ownership, favorites, follows, portfolio creation/reset/history/export passed; concurrent reset conflicts checked.",
+        "Disposable PostgreSQL runner cleaned up. Application source unchanged; release parent remains open."
+      ]
+    },
+    {
+      "id": "ACCOUNT-IMPORT-REGRESSION-20261227",
+      "priority": 2,
+      "title": "Verify isolated portfolio import HTTP integration",
+      "source": "PRODUCT_ROADMAP priority 2",
+      "files": [
+        "tests/verify_portfolio_import_http.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-HTTP-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Disposable PostgreSQL import HTTP integration exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Application source 204f536 unchanged; C: staged verified build",
+        "python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs: exit 0. Auth, sizing, market data fixture states, replay, rollback and 50 assets passed.",
+        "Disposable test PostgreSQL only; synthetic quotes; no real funds. Browser import optional mode was not enabled."
+      ]
+    },
+    {
+      "id": "ACCOUNT-BROWSER-REGRESSION-20261227",
+      "priority": 3,
+      "title": "Verify account settings and portfolio tables in both themes and widths",
+      "source": "PRODUCT_ROADMAP priority 2; existing UI acceptance",
+      "files": [
+        "tests/verify_account_settings_browser.mjs",
+        "tests/verify_account_demo_browser.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Existing browser suites pass at 390/1365px in standard/orange"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Source 204f536 application build on dedicated local port 3190; API and image fixtures only; no production data modified.",
+        "node tests/verify_account_settings_browser.mjs: exit 0; 4 width/theme cases.",
+        "node tests/verify_account_demo_browser.mjs: exit 0; 8 crypto holdings/history cases plus stock logo/metadata and missing-ID recovery checks.",
+        "Tables intentionally scroll inside keyboard-accessible regions; document overflow false. New account holdings donut and >=2 snapshot P&L remain outside this suite."
+      ]
+    },
+    {
+      "id": "BILLING-HTTP-REGRESSION-20261227",
+      "priority": 0,
+      "title": "Verify mocked billing and entitlement HTTP regressions",
+      "source": "Mandatory P0 gate; PRODUCT_ROADMAP priority 1",
+      "files": [
+        "tests/verify_billing_http.mjs"
+      ],
+      "dependencies": [
+        "BILL-001",
+        "ENT-001"
+      ],
+      "acceptance": [
+        "Isolated mocked billing HTTP suite exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Application source 204f536 unchanged",
+        "python -B release/local_postgres.py node --import tsx tests/verify_billing_http.mjs: exit 0. Price contract, four transfer totals, stale prices, legacy settlement, replay, access, expiry and import gates passed.",
+        "Only mocked chain transactions and disposable local PostgreSQL; no real funds moved.",
+        "Read-only preview checks: /api/billing 200 enabled=false; /api/auth/providers 200 matching Google callback; anonymous /api/demo-portfolios 401."
+      ]
+    },
+    {
+      "id": "QUOTE-FRESHNESS-REGRESSION-20261227",
+      "priority": 1,
+      "title": "Verify per-asset quote freshness and batching",
+      "source": "PRODUCT_ROADMAP trustworthy market data",
+      "files": [
+        "tests/verify_quote_freshness.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Existing quote freshness suite exits 0"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "node --import tsx tests/verify_quote_freshness.ts: exit 0 at application source 204f536. Per-asset provider timestamps, dated on-chain fallback and 50-position batching passed with synthetic provider fixtures."
+      ]
+    },
+    {
+      "id": "ACCOUNT-IMPORT-BROWSER-20261227",
+      "priority": 2,
+      "title": "Resolve browser import confirmation acceptance failure",
+      "source": "Actual optional import browser failure during release gate",
+      "files": [
+        "tests/verify_portfolio_import_browser.mjs",
+        "components/PortfolioJsonImport.tsx",
+        "components/DemoPortfolioModule.tsx",
+        "tests/verify_portfolio_import_http.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-REGRESSION-20261227"
+      ],
+      "acceptance": [
+        "Reproduce Import success timeout",
+        "Diagnose response and visible form state",
+        "Minimal fix, unit/HTTP/browser checks, independent review and scoped commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 2,
+      "evidence": [
+        "Two local disposable PostgreSQL runs with TEST_CHROME_PATH fail the Import success assertion at verify_portfolio_import_browser.mjs:145 after HTTP integration passes. No product fix applied.",
+        "Browser failure is distinct from passing HTTP import; parent release is not VERIFIED. Temporary diagnostic edit reverted.",
+        "No further retries in this task without a new diagnosis; inspect saved response/UI state with a focused diagnostic task.",
+        "Build environment: D drive full; exact source staged on C. C build passes but standalone trace warnings require separate packaging check.",
+        "Diagnostic run: exit 1, import form returned to empty $1000 state while holdings included purchased 37.5 NVDA; established product state-reset cause rather than provider/transaction failure.",
+        "node --import tsx tests/verify_portfolio_import.ts: exit 0; allocation, fixed-point calculations, both asset types, legacy quantities and bounded parsing.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false: exit 0.",
+        "C staged source with exact three-file patch: node node_modules/next/dist/bin/next build --webpack: exit 0; existing 27 out-of-root standalone trace warnings remain a packaging limitation.",
+        "TEST_CHROME_PATH configured; python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs: exit 0; disposable PostgreSQL, auth/market/replay/rollback/50 assets and four browser cases (390/1365 x standard/orange). Receipt and $500 budget survive holdings refresh; no page overflow; 3 trades total $750 synthetic per browser identity.",
+        "Independent read-only review: no concrete defects; identity guard preserved; git diff --check exit 0. Same-context two-user browser switching remains a separate release criterion."
+      ],
+      "resolution": "Focused diagnostic reproduced a successful DB import followed by a remounted empty form. Split identity/type reset from same-account revision loading so the receipt and budget survive refresh."
+    },
+    {
+      "id": "ACCOUNT-SUMMARY-BROWSER-20261227",
+      "priority": 2,
+      "title": "Verify populated account allocation and profit/loss interactions",
+      "source": "User stock allocation/P&L requests and ACCOUNT-DEMO-RELEASE-001 acceptance",
+      "files": [
+        "tests/verify_account_summary_browser.mjs",
+        "tests/verify_portfolio_import_http.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-BROWSER-20261227"
+      ],
+      "acceptance": [
+        "Render actual server /account with owned positions and three persisted synthetic valuations",
+        "Verify holdings/balance slices, keyboard selection, P&L positive/negative paths and range/table interactions",
+        "390px/1365px and standard/orange themes, unit tests and TypeScript, read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 3,
+      "evidence": [
+        "Initial run exit1: selector counted header icon, not donut. First retry exit1: selected donut but counted transparent hitboxes as visible slices. Static PieSlice inspection identifies one transparent hitbox and one visible path per holding.",
+        "Final allowed retry exit1: corrected visible slice selector passes; 390px/standard owned stock holdings73.3/26.7, keyboard allocation, cash22.7/positions77.3 and both positive/negative P&L paths reached. All-period table3 rows passed; immediate24h row count still3. Other widths/themes NOT reached and NOT verified.",
+        "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "Unverified harness preserved outside repository in account-summary-http-diagnostic.patch and verify_account_summary_browser.diagnostic.mjs; existing verified import HTTP test restored unchanged. No application change in this task.",
+        "TEST_CHROME_PATH configured; python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs exit0. Disposable PostgreSQL; four owned SSR /account browser cases390/1365xstandard/orange. Each: NVDA73.3/AAPL26.7 visible slices, keyboard selection, balance22.7/77.3, positive/negative P&L paths, three all-period rows, two24h rows, three7d rows, no page overflow/client exceptions. Existing HTTP/import checks also passed.",
+        "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "No product patch for this task. Test now waits for third-row removal/visibility across React updates instead of immediate non-retrying count. Explicit synthetic valuations only; production not modified.",
+        "Independent read-only review found no concrete defects; git diff --check exit0. Scope excludes logos, tooltip and real-provider valuation accuracy."
+      ]
+    },
+    {
+      "id": "ACCOUNT-SUMMARY-TRANSITION-20261227",
+      "priority": 2,
+      "title": "Make chart range acceptance wait for settled table state",
+      "source": "Focused bounded transition diagnosis after ACCOUNT-SUMMARY-BROWSER-20261227",
+      "files": [
+        "tests/verify_account_summary_browser.mjs",
+        "tests/verify_portfolio_import_http.mjs"
+      ],
+      "dependencies": [
+        "ACCOUNT-IMPORT-BROWSER-20261227"
+      ],
+      "acceptance": [
+        "Wait for actual third-row removal/restoration rather than immediate count after click",
+        "Pass full owned account chart/browser matrix390/1365px and standard/orange",
+        "Unit tests, TypeScript and independent read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Bounded focused diagnostic exit0: 390px/standard P&L rows2 at0/100/400/1000ms after24h selection, selected=true;7d restores3. Existing immediate-count failure is a race; no product change required.",
+        "TEST_CHROME_PATH configured; python -B release/local_postgres.py node --import tsx tests/verify_portfolio_import_http.mjs exit0. Disposable PostgreSQL; four owned SSR /account browser cases390/1365xstandard/orange. Each: NVDA73.3/AAPL26.7 visible slices, keyboard selection, balance22.7/77.3, positive/negative P&L paths, three all-period rows, two24h rows, three7d rows, no page overflow/client exceptions. Existing HTTP/import checks also passed.",
+        "node --import tsx tests/verify_portfolio_import.ts exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "No product patch for this task. Test now waits for third-row removal/visibility across React updates instead of immediate non-retrying count. Explicit synthetic valuations only; production not modified.",
+        "Independent read-only review found no concrete defects; git diff --check exit0. Scope excludes logos, tooltip and real-provider valuation accuracy."
+      ]
+    },
+    {
+      "id": "RUNNER-RECOVERY-20261227",
+      "priority": 2,
+      "title": "Recheck offline quota pause and real systemd restart recovery",
+      "source": "Original Phase2 and Phase6 supervision and resumability requirements",
+      "files": [
+        "release/test_runner.py",
+        "release/test_local_postgres.py",
+        "release/test_systemd.sh",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PILOT-001"
+      ],
+      "acceptance": [
+        "Offline auth/quota/reset/lock/crash suites pass without cloud calls",
+        "Actual temporary systemd unit recovers a persisted checkpoint after exit77",
+        "Inspect primary service state and refresh current release dashboard"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "python -B -m unittest discover -s release -v exit0;11tests, quota/auth pauses, duplicate lock, descendant cleanup, fixture guard. No model call.",
+        "wsl.exe --distribution Ubuntu -- sh /mnt/d/Projects/TokenMonitor-release-state/worktrees/account-dashboard-refresh/release/test_systemd.sh exit0; temporary token-monitor-recovery-tmpja5WzCuzTF unit exited77, systemd restart counter1, checkpoint became resumed and final exit0.",
+        "Main user service inspected: inactive/dead, disabled, ExecMainStatus0; no unattended cloud workers started.",
+        "Vercel read-only deployment metadata rechecked: production61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S READY; existing account preview6f4a80d/dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 READY. No deployment mutation."
+      ]
+    },
+    {
+      "id": "PREVIEW-ISOLATION-GUARD-20261227",
+      "priority": 0,
+      "title": "Enforce the approved isolated preview boundary during config loading",
+      "source": "Original P0 user-data isolation and approved isolated preview; existing dashboard build-guard claim lacked code evidence",
+      "files": [
+        "next.config.mjs",
+        "tests/verify_preview_isolation.mjs"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Baseline reproduces missing isolation/production DB/checkout/worker misconfiguration acceptance",
+        "Config rejects unsafe preview settings without displaying credentials",
+        "Accept approved direct/pooler test DB; local and production behavior unchanged",
+        "Unit tests, TypeScript, production build and independent read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Baseline node --test tests/verify_preview_isolation.mjs exit1:7unsafe-preview cases incorrectly accepted; two positive/local-production cases passed. No DB or upstream calls.",
+        "node --test tests/verify_preview_isolation.mjs exit0;12tests, including pg query host/user overrides and malformed encoded identity. No connections or credentials output.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false exit0.",
+        "Latest exact next.config.mjs staged on C: node node_modules/next/dist/bin/next build --webpack exit0. Existing27standalone trace omissions remain separate packaging limitation.",
+        "Independent read-only review: no concrete defects, git diff --check exit0. Build/config boundary does not independently prove runtime credential availability or standalone runtime isolation."
+      ]
+    },
+    {
+      "id": "PREVIEW-CANDIDATE-20261227",
+      "priority": 4,
+      "title": "Publish reviewed account source to protected isolated preview with approved nonsecret policy",
+      "source": "User approved protected test deployment and release branch preview variables; PREVIEW-004",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-ISOLATION-GUARD-20261227",
+        "ACCOUNT-SUMMARY-TRANSITION-20261227"
+      ],
+      "acceptance": [
+        "Copy only approved900000/3000/history/worker0 branch-scoped preview policy",
+        "Fast-forward push only release/account-dashboard-refresh after tests; preserve main and original checkout",
+        "Exact reviewed Git source reaches READY with protected preview and build isolation guard",
+        "Read-only billing/auth smoke and production baseline unchanged; record external secret-scope discrepancy honestly"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Vercel create_project_env created exactly4plain preview variables onrelease/account-dashboard-refresh:900000/3000/history/worker0;failed=[];production and secrets untouched.",
+        "git fetch origin release/account-dashboard-refresh exit0;14local ahead0remote ahead. git push origin HEAD:refs/heads/release/account-dashboard-refresh exit0,6f4a80d->4baf4ae. Main untouched.",
+        "Exact Git SHA4baf4ae8352002ae8a566df4ac21ae154829ee4b auto-created preview deploymentdpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA, currentlyBUILDING. Do not restart while handle remains live.",
+        "Vercel CLI48.12.0 installed (version exit0), whoami exit1 reports no saved credentials. No login attempt/token retrieval/retry. Use existing authenticated connector; deployment handle remainsBUILDING.",
+        "Deploymentdpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA READY, exact source4baf4ae8352002ae8a566df4ac21ae154829ee4b. Config build guard accepted approved isolated DB and worker0.",
+        "Protected deployment fetch: /api/billing200 enabledfalse; /api/auth/providers200 google+wallet with stablepreviewcallback; anonymous /api/demo-portfolios401 AUTH_REQUIRED. No real funds or provider transactions.",
+        "Stable OAuth preview alias reassigned fromdpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 todpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA; mapping reread and stable/api/billing200 enabledfalse. Previous alias target retained for rollback.",
+        "Production baseline reread after alias update:61d04448dfba6fa69deadb1363450fff5ff8a9ec/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S READY unchanged. Environment-secret copy discrepancy remains external blocker; not certified resolved."
+      ]
+    },
+    {
+      "id": "AUTH-HOSTED-PROFILE-20261227",
+      "priority": 0,
+      "title": "Verify Google relogin and custom profile persistence on current protected preview",
+      "source": "ACCOUNT-DEMO-RELEASE-001 hosted Google/settings acceptance; user approved the dedicated test Google account",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Existing approved test Google identity opens current preview settings",
+        "Custom display name persists after save/reload and clean signout/Google relogin",
+        "Restore exact original provider-default override and verify after reload",
+        "Current isolated profile/callback unit checks and TypeScript pass; preserve production"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "CUA Chrome current stable preview at source 4baf4ae: existing session confirmed approved test identity, provider google. Temporary custom name Token Monitor Preview QA saved, success notice observed and value survived reload.",
+        "Clean signout removed personal workspace; selected only approved test Google account in chooser. OAuth returned to current preview, custom name visible in SSR account and settings after relogin.",
+        "Reset to provider name succeeded; reload confirmed original empty override restored exactly. Temporary browser tab closed. No portfolio data or production account changed.",
+        "python -B release/local_postgres.py node --import tsx tests/verify_account_profile.ts exit0;7tests including ownership, origin/alias guards, provider refresh/reset, expiry/downgrade and generic storage error.",
+        "python -B release/local_postgres.py node --import tsx tests/verify_google_callbacks.ts exit0;stable subject/JWT/session mapping.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false exit 0.",
+        "Independent read-only evidence review: scoped hosted Google/custom-name claim is supported; full account release and hosted two-user isolation remain unverified. git diff --check exit 0."
+      ]
+    },
+    {
+      "id": "HOSTED-MONITOR-QUOTA-20261227",
+      "priority": 2,
+      "title": "Verify hosted Free/paid quota denial and a bounded real history admission",
+      "source": "PREVIEW-004 and MONITOR-QUOTA-001; approved isolated preview and900000credit budget",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227",
+        "AUTH-HOSTED-PROFILE-20261227"
+      ],
+      "acceptance": [
+        "Free shared-key request denied with no reservation",
+        "Temporarily grant approved test user; synthetic account/shared usage denies without new reservation",
+        "Leave only100credit server allowance, observe real history admission/provider response, automatic terminal stop after quota denial and cleanup",
+        "Remove exact synthetic rows/grant; preserve actual consumed-credit row; production unchanged",
+        "Current quota unit tests and TypeScript pass; independent evidence review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Read-only inspection of isolated test schema and approved Google identity: no premium grant, usage0rows/0credits, gate unleased/available. No production database query.",
+        "Supabase SQL schema inspection initially referenced a nonexistent profile_display_name column and failed read-only; corrected query uses actual schema metadata and no speculative profile field.",
+        "Fixture manifest persisted before writes; maximum real provider allowance100credits; no schema/security-policy change planned.",
+        "Current protected preview UI: authenticated Free user with no personal Helius key sees paid-plan denial; shared-history ledger remains 0 rows. Public metadata may call Helius separately and is outside this history ledger.",
+        "Temporary grant and one synthetic account row of 3000 credits: UI account-quota denial, actual history rows remained 0. Added exact shared synthetic row of 897000 credits: UI shared-quota denial at total 900000, actual history rows remained 0.",
+        "Removed shared fixture and reduced account fixture to 2900. Real Helius history populated 33 visible transactions and an update timestamp. Next request hit account quota and UI became Inactive. DB: exactly 1 actual history row / 100 credits, gate lease false.",
+        "Manual Stop was not reached before terminal quota denial in this bounded real test. Raw separate local Next-server launch was rejected by automatic approval policy (blocked by policy; no detailed reason, no process/exit code). No bypass attempted. Automatic terminal stop is observed; fresh manual Stop browser execution is separately blocked.",
+        "Cleanup SQL removed only matching synthetic UUID/fingerprint row and exact grant reason. Readback: temporary grants 0, synthetic rows 0, retained actual rows 1 / 100 credits, gate unleased. Dedicated test user preserved.",
+        "Isolated preview permissions readback: both quota tables RLS true; token_monitor_app exists, no bypassRLS/superuser; anon/authenticated cannot SELECT usage; runtime INSERT true, direct usage UPDATE false, gate lease column UPDATE true.",
+        "node --import tsx --test tests/verify_monitor_access.ts exit 0 (14 tests). python -B release/local_postgres.py node --import tsx --test tests/verify_monitor_history_quota.ts exit 0 (disposable DB; zero-upstream-denial and concurrency/lease failure fixtures). TypeScript --noEmit --incremental false exit 0.",
+        "Production deployment reread after hosted test: dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S / 61d04448dfba6fa69deadb1363450fff5ff8a9ec READY unchanged. No real funds or new services.",
+        "Independent read-only review supports scoped quota VERIFIED and PREVIEW-004 acceptance; manual Stop tracked separately BLOCKED. Bounded provider response does not certify market coverage or financial metric accuracy."
+      ]
+    },
+    {
+      "id": "MONITOR-MANUAL-STOP-20261227",
+      "priority": 3,
+      "title": "Recheck manual Stop in current local browser fixtures",
+      "source": "Original Monitor worker reliability and UI gate; actual hosted bounded test ended automatically before manual Stop",
+      "files": [
+        "tests/verify_monitor_access_browser.mjs",
+        "tests/MONITOR_BROWSER_REPLAY.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Source-equivalent deployed Monitor client bundle at390/1365px in both themes supports manual Stop and cancels cooldown/polling without provider calls; this does not certify hosted server/API behavior"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "blocker": null,
+      "evidence": [
+        "Raw startup was denied before a process handle or exit code existed. Current hosted real test verified automatic terminal stop, not a manual click.",
+        "New safe verification method: replay protected preview public HTML/JS/CSS in an isolated browser route fixture. No local server, no share credentials or headers persisted, all API mocked, external browser requests aborted. Deployed Monitor source d11b62a equals current component/page (git diff --quiet exit0). Previous rejected server command is not retried.",
+        "Historical constraint (not retried): Automatic approval review rejected starting the separate local Next.js server; reason only blocked by policy. No bypass or approval request attempted. Existing historical fixture Stop evidence remains valid only for its recorded source.",
+        "Протестовано: TEST_MONITOR_ASSET_FIXTURE=C:/Users/karbi/AppData/Local/TokenMonitor-release-build/monitor-preview-browser-fixture.json TEST_CHROME_PATH=C:/Program Files/Google/Chrome/Application/chrome.exe TEST_QUOTA_RECOVERY_ONLY=1 node tests/verify_monitor_access_browser.mjs — exit0,52scenarios,390/1365px standard/orange; manual Stop cancels live cooldown and future polling. No listener or browser network fallback.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0; source equivalence components/app/monitor/lib/public/globals and commerce/orange CSS vs d11b62a — exit0.",
+        "Fixture deployment dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P source d11b62a20b9da68e9cb6a3fa7ff2d6653f57af17; SHA256 C04DA1B6F651457EFCE00F4C3F948AAE734865A2665BCCE46DB2D24D958B3533. Anonymous HTML+20static JS/CSS bodies only, no headers/share credentials.",
+        "Independent read-only review found no concrete safety/correctness defects and confirmed external fixture hash and CSS equivalence.",
+        "Виконано (VERIFIED): scoped hydrated client manual Stop gate. Server/provider/hosted sessions remain separate. Local commit hash in external monitor-manual-stop-current.json."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "FOOTER-COMMUNITY-20261227",
+      "priority": 3,
+      "title": "Add requested Discord invite and locally bundled footer service icons",
+      "source": "User additional task: Discord https://t.co/NJfEyNLELJ and footer service icons",
+      "files": [
+        "components/SiteFooter.tsx",
+        "app/commerce.css",
+        "public/logos/services",
+        "tests/verify_site_footer.mjs"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Exact Discord href appears once in footer",
+        "Service links have decorative icons and safe new-tab attributes; no runtime external icon dependency",
+        "390px/1365px and standard/orange themes have loaded icons and no overflow",
+        "Targeted regression and TypeScript pass; independent review and scoped commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Baseline node --import tsx tests/verify_site_footer.mjs exit 1: expected Discord invite absent.",
+        "Official public favicon assets downloaded locally for Discord/GitHub/Axiom/Solscan/CoinGecko; reused existing Bags asset. Photon official icon unavailable, uses existing HeroIcon activity. No new package or service integration.",
+        "Supplied t.co link returned 403 to automated requests; exact user URL preserved, final invite destination not independently verified.",
+        "node --import tsx tests/verify_site_footer.mjs exit 0; exact invite once, seven service links, decorative icons, safe external attributes, all image files local.",
+        "With TEST_CHROME_PATH and TEST_CAPTURE_DIR: same test exit 0; isolated SSR/footer CSS matrix 390/1365px x standard/orange. Six images decoded, Photon SVG present, keyboard focus visible, no page overflow. Captures in external logs/footer-community.",
+        "node node_modules/typescript/bin/tsc --noEmit --incremental false exit 0.",
+        "Independent read-only review: no concrete defects; git diff --check exit 0. Scope excludes FooterLandscape hydration/animation and final short-link destination."
+      ]
+    },
+    {
+      "id": "PLAN-AI-COMMERCE-PROMO-20261227",
+      "priority": 2,
+      "title": "Record the requested Skill/Jupiter/fee/devnet/promo backlog",
+      "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+      "files": [
+        "release/queue.json",
+        "release/PRODUCT_ROADMAP.md",
+        "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Ten focused planned tasks contain sources, files, dependencies, acceptance and evidence fields",
+        "TypeScript MVP, fee decisions, genuine devnet gate, optional Rust and exact promo brief recorded",
+        "No unimplemented feature marked VERIFIED or auto-executed; validate queue structure and offline runner tests",
+        "Independent read-only plan review and local commit; record commit externally"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Read-only code review: existing Jupiter billing quotes/deep links are not a fee-bearing portfolio buy executor; current import contract reused.",
+        "Current official Jupiter order/build docs checked; fee-bearing integration exists, target devnet Swap support remains unverified. No transaction/API-key creation or video-generation call.",
+        "Independent plan review identified missing portfolio-specific refresh gate; added PORTFOLIO-LIVE-TRACKING-001 and explicit promo/release dependencies, keeping all implementation PLANNED.",
+        "Final planning validation exit 0:10PLANNED implementation tasks, required fields, acyclic/resolvable dependencies, optional Rust excluded from MVP gate, explicit portfolio-refresh dependency and exact15s brief.",
+        "python -B -m unittest discover -s release -v exit 0;11offline tests. No LLM/provider transaction/video-generation calls.",
+        "Independent read-only plan review: missing tracking gate addressed; no remaining planning-scope findings.",
+        "One intermediate shell edit command failed PowerShell parsing before execution (exit 1); corrected quoting, final edit/validator exit 0. No partial product/configuration mutation."
+      ],
+      "verification": {
+        "label": "Протестовано",
+        "status": "PASSED",
+        "checks": [
+          {
+            "command": "Python JSON/schema/dependency/DAG/brief planning assertions",
+            "exit": 0
+          },
+          {
+            "command": "python -B -m unittest discover -s release -v",
+            "exit": 0,
+            "tests": 11
+          },
+          {
+            "command": "git diff --check",
+            "exit": 0
+          }
+        ]
+      },
+      "completion_label": "Виконано",
+      "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/ai-commerce-promo-plan-current.json"
+    },
+    {
+      "id": "FOOTER-MONOCHROME-20261227",
+      "priority": 3,
+      "title": "Use a neutral monochrome treatment for all footer service icons",
+      "source": "User correction: footer icons must have one tone, not brand colours",
+      "files": [
+        "app/commerce.css",
+        "tests/verify_site_footer.mjs"
+      ],
+      "dependencies": [
+        "FOOTER-COMMUNITY-20261227"
+      ],
+      "acceptance": [
+        "All seven footer service icon wrappers enforce grayscale in both themes",
+        "Keep logo detail, local asset loading, Discord destination and visible keyboard focus",
+        "390/1365px standard/orange checks and TypeScript pass; independent review and local commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Baseline extended footer browser test exit 1: monochrome assertion fails on existing colourful icons.",
+        "Current footer regression/browser matrix exit 0; seven icon wrappers grayscale in both themes, all local assets decoded. Captures logs/footer-monochrome; desktop orange visually reviewed.",
+        "TypeScript exit 0; independent read-only review found no defects, git diff --check exit 0. Only service icon wrappers changed; brand landscape/text retain existing design."
+      ],
+      "verification": {
+        "label": "Протестовано",
+        "status": "PASSED",
+        "checks": [
+          {
+            "command": "TEST_CHROME_PATH configured; node --import tsx tests/verify_site_footer.mjs",
+            "exit": 0,
+            "cases": "390/1365px standard/orange; all7icons grayscale, loaded logos, no overflow, focus visible"
+          },
+          {
+            "command": "node node_modules/typescript/bin/tsc --noEmit --incremental false",
+            "exit": 0
+          },
+          {
+            "command": "git diff --check",
+            "exit": 0
+          }
+        ]
+      },
+      "completion_label": "Виконано",
+      "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/footer-monochrome-current.json"
+    },
+    {
+      "id": "PREVIEW-SCOPE-REPAIR-20261227",
+      "priority": 0,
+      "title": "Restore original preview secret scopes and quarantine unchanged empty Development placeholders",
+      "source": "User approved copying needed isolated preview variables, not moving original scope; preserve existing workflow and fix prior automation discrepancy",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Fresh preconditions match original IDs/keys/targets/comments/timestamps before metadata-only changes",
+        "Restore four original sensitive records to preview-auth; no value/type/target changes",
+        "Rename four unchanged empty Development placeholders with unused prefix, never delete or overwrite credentials",
+        "Production env metadata unchanged; served preview remains READY, protected billing/auth smoke passes",
+        "Persist per-action receipt; offline runner/preview guard tests and independent review; local commit",
+        "Document remaining user reentry requirement for durable release-branch secret copies"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 1,
+      "evidence": [
+        "Fresh metadata read decrypt=false confirms all8expected records unchanged since earlier erroneous operation. No secret values requested or shown.",
+        "Current release preview remains dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P from d11b62a; this task changes future-build scopes, not that deployment snapshot.",
+        "Metadata-only PATCH restored gitBranch=preview-auth on four original IDs; no value/type/target provided. No scope broadened.",
+        "First placeholder rename returned an error; a bounded diagnostic retry confirmed Vercel400BAD_REQUEST: You cannot change the key of a Sensitive Environment Variable. No remaining rename attempts or type/value workaround.",
+        "Readback confirms four originals restored, all four Development clones unchanged, production metadata identical. Per-action receipt preview-scope-repair-current.json retained."
+      ],
+      "blocker": "Four original preview-auth scopes are restored. Vercel400BAD_REQUEST forbids renaming a Sensitive Environment Variable, so four Development placeholders remain unchanged. Their removal needs an authorized deletion path; persistent release-branch secret copies require direct user provisioning. No new release-branch build until provisioned."
+    },
+    {
+      "id": "PREVIEW-ORIGINAL-SCOPE-RESTORE-20261227",
+      "priority": 0,
+      "title": "Restore and verify the original four preview-auth secret scopes",
+      "source": "Correction of prior moved-not-copied operation; subset of PREVIEW-SCOPE-REPAIR-20261227",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [
+        "PREVIEW-CANDIDATE-20261227"
+      ],
+      "acceptance": [
+        "Exact original IDs/keys/type/target checked and only original branch restored",
+        "Current protected preview billing/providers and production metadata checked",
+        "Record actual test exits, independent evidence review, local commit and external commit receipt"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "attempts": 1,
+      "evidence": [
+        "Fresh metadata preconditions and destination conflict checks passed before any mutation. Original records now preview-auth; no secret was retrieved or modified.",
+        "Production env metadata ID/key/type/targets/updatedAt comparison identical; four Development placeholders retain exact earlier metadata.",
+        "Current stable preview /api/billing200 checkoutEnabled=false; /api/auth/providers200 google+wallet with expected callback. Existing READY snapshot continues to serve after config repair.",
+        "Production READY remains61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S.",
+        "node --test tests/verify_preview_isolation.mjs exit0 (12tests); python -B -m unittest discover -s release -v exit0 (11tests); TypeScript --noEmit --incremental false exit0.",
+        "git diff --quiet 4baf4ae HEAD -- lib app/api components/TokenMonitorApp.tsx components/AccountSettings.tsx components/PortfolioSummary.tsx components/PortfolioProfitLoss.tsx exit 0. Source-equivalence evidence only; not a rerun of full hosted suite.",
+        "Independent read-only post-action review supports narrow restoration VERIFIED; parent remains BLOCKED. No API/network actions by reviewer."
+      ],
+      "commit_evidence_path": "D:/Projects/TokenMonitor-release-state/preview-original-scope-restore-current.json",
+      "completion_label": "Виконано",
+      "verification": {
+        "label": "Протестовано",
+        "status": "PASSED",
+        "checks": [
+          {
+            "command": "Vercel metadata-only PATCH/readback and production metadata equality assertion",
+            "exit": 0
+          },
+          {
+            "command": "node --test tests/verify_preview_isolation.mjs",
+            "exit": 0,
+            "tests": 12
+          },
+          {
+            "command": "python -B -m unittest discover -s release -v",
+            "exit": 0,
+            "tests": 11
+          },
+          {
+            "command": "node node_modules/typescript/bin/tsc --noEmit --incremental false",
+            "exit": 0
+          },
+          {
+            "command": "git diff --check",
+            "exit": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "PREVIEW-EMPTY-QUARANTINE-20261227",
+      "priority": 0,
+      "title": "Move unchanged known-empty placeholders out of Development without deleting or renaming",
+      "source": "Safe correction of automation-created empty env clones; PREVIEW-SCOPE-REPAIR-20261227",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md",
+        "release/OPERATIONS.md"
+      ],
+      "dependencies": [
+        "PREVIEW-ORIGINAL-SCOPE-RESTORE-20261227"
+      ],
+      "acceptance": [
+        "Confirm four placeholder IDs/keys/comments/type/timestamps unchanged; exact destination conflicts absent",
+        "Confirm release/quarantine-empty-env ref absent and never create/deploy it",
+        "One PATCH per clone sets target preview and exact gitBranch together; preserve key/type/value",
+        "Readback proves no original sensitive Development keys from these clones, originals preview-auth preserved, production metadata unchanged",
+        "Current protected preview smoke passes; metadata/guard checks and TypeScript pass; review and local commit",
+        "Preserve provisioning blocker: this is not a copy of original write-only credentials"
+      ],
+      "status": "BLOCKED",
+      "checkpoint_status": "BLOCKED",
+      "attempts": 1,
+      "evidence": [
+        "git ls-remote --heads origin refs/heads/release/quarantine-empty-env exit0, empty result; local git show-ref --verify --quiet exactref exit1 expected absent. No branch created.",
+        "Independent pre-action read-only review: safe for confirmed unchanged empty clones; update target+branch atomically, no fallback branch creation or all-preview scope.",
+        "First atomic target+gitBranch PATCH rejected: Branch release/quarantine-empty-env not found in connected Git repository. Per-action receipt persisted; no retry/fallback.",
+        "Post-failure metadata assertions passed: all4clones unchanged, original4scopes remain preview-auth, production metadata unchanged. No branch/deployment created. No implementation VERIFIED mark."
+      ],
+      "blocker": "Vercel400BAD_REQUEST requires the quarantine gitBranch to exist. No branch/deployment or wider scope created; exact first PATCH rejected, other clones not attempted. Removal still requires an available authorized deletion path."
+    },
+    {
+      "id": "METADATA-RPC-ERROR-20261227",
+      "priority": 1,
+      "title": "Distinguish Helius JSON-RPC rejection from missing token metadata",
+      "source": "MARKET-001 provider rejection/no-data acceptance; app/api/token-info/route.ts inspection",
+      "files": [
+        "app/api/token-info/route.ts",
+        "tests/verify_token_info_providers.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reproduce an HTTP-200 JSON-RPC error incorrectly mapped to404",
+        "Return sanitized502 for upstream RPC failure without metadata or provider secret leakage",
+        "Keep genuine missing-result404 and successful CoinGecko/Helius fallback behavior",
+        "Targeted tests and TypeScript pass; independent read-only review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_token_info_providers.ts — baseline exit1 (404 !=502), after fix exit0. All provider I/O mocked; no live calls or credits.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Independent read-only review: no concrete defects; scoped HTTP200 JSON-RPC error502, no upstream payload leakage; existing fallback and empty-result404 retained. Not exhaustive RPC error-code classification.",
+        "Виконано (VERIFIED): focused error mapping only. MARKET-001 broader hosted provider/UI acceptance remains BLOCKED. Commit hash recorded in external metadata-rpc-error-current.json after commit."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "METADATA-CONFIG-ERROR-20261227",
+      "priority": 1,
+      "title": "Report missing metadata credentials as configuration failure rather than quota exhaustion",
+      "source": "MARKET-001 accurate provider failures; app/api/token-info/route.ts missing-key inspection",
+      "files": [
+        "app/api/token-info/route.ts",
+        "tests/verify_token_info_providers.ts"
+      ],
+      "dependencies": [
+        "METADATA-RPC-ERROR-20261227"
+      ],
+      "acceptance": [
+        "Baseline missing key must reproduce inaccurate quota error",
+        "Missing server key returns503 with accurate configuration message and existing needsApiKey hint",
+        "No Helius request on missing-key branch; existing provider tests and TypeScript pass",
+        "Independent read-only review before commit"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_token_info_providers.ts — baseline exit1 (500 !=503); after fix exit0. Asserts accurate config message, needsApiKey true and no Helius call. Provider I/O mocked.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Independent read-only review found no concrete defects. Existing Monitor consumer handles all non-OK metadata responses equally; this is API semantics only, no UI-message acceptance claim.",
+        "Виконано (VERIFIED). Local commit hash recorded in external metadata-config-error-current.json. MARKET-001 remains BLOCKED pending full hosted acceptance."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SMART-MONEY-ERROR-SAFETY-20261227",
+      "priority": 0,
+      "title": "Prevent upstream error/credential leakage in Smart Money API responses and logs",
+      "source": "P0 secret protection; MARKET-001 provider rejection and empty-state acceptance",
+      "files": [
+        "app/api/smart-money/wallets/route.ts",
+        "app/api/smart-money/wallets/[address]/metrics/route.ts",
+        "app/api/smart-money/wallets/[address]/activity/route.ts",
+        "app/api/smart-money/overlaps/route.ts",
+        "tests/verify_smart_money_provider_failures.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Reproduce provider error marker leaking in API response or logs",
+        "All four routes sanitize unexpected error responses and logs",
+        "Preserve429 status and successful no-data responses for activity/overlaps",
+        "Only mocked provider I/O; targeted tests and TypeScript pass; independent review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_smart_money_provider_failures.ts — baseline exit1 (directory upstream secret escaped); after fix exit0,11scenarios across four API routes. All I/O mocked.",
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_smart_money.ts — exit0; node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0 (session71563 completed); git diff --check — exit0.",
+        "Independent read-only review found no concrete defects: constant response messages, safe logs, unchanged HTTP statuses, isolated fixture teardown.",
+        "Виконано (VERIFIED): error-safety scope only. Real provider coverage/completeness and financial metrics remain outside this evidence. Local commit hash in external smart-money-error-safety-current.json."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "SMART-MONEY-UI-STATES-20261227",
+      "priority": 1,
+      "title": "Verify Smart Money provider errors, empty activity and source attribution in responsive client",
+      "source": "MARKET-001390/1365both themes provider error/no-data/source acceptance",
+      "files": [
+        "tests/verify_smart_money_browser_replay.mjs",
+        "tests/MONITOR_BROWSER_REPLAY.md"
+      ],
+      "dependencies": [
+        "SMART-MONEY-ERROR-SAFETY-20261227"
+      ],
+      "acceptance": [
+        "Replay source-equivalent deployed Smart Money HTML/JS/CSS without listener or provider requests",
+        "Check directory error,429activity and successful empty activity states at390/1365both themes",
+        "Keep attribution/identity limits visible; no fabricated market metrics",
+        "No runtime errors/page overflow; TypeScript and independent review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: TEST_SMART_MONEY_ASSET_FIXTURE=C:/Users/karbi/AppData/Local/TokenMonitor-release-build/smart-money-preview-browser-fixture.json TEST_CHROME_PATH=C:/Program Files/Google/Chrome/Application/chrome.exe node tests/verify_smart_money_browser_replay.mjs — exit0,16scenarios390/1365px standard/orange.",
+        "Four states:directory502,activity429,recorded actual empty59raw/0activities,Heliusmissingkey→CoinGecko503. Checks identity/source attribution, failure distinct from no-data, unavailable metrics Not reported, Retry presence (not click/recovery), no runtime errors or page overflow. All browser API mocked; no listener/network fallback.",
+        "Протестовано: node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0; scoped client source equivalence vs d11b62a — exit0. API sources differ by current local patches and are not certified as hosted by this test.",
+        "Fixture deployment dpl_9NqM3VYVR7H5K8gspnXhcDxQgz9P source d11b62a20b9da68e9cb6a3fa7ff2d6653f57af17; SHA256 FFA1AE65AE146B9D4D26AFCA3962BEE9DBC1445CF853F4E7B906E841F11C72DE. Anonymous document/static bodies and sanitized public directory/activity only; no credentials/headers.",
+        "Independent read-only review: no safety/correctness defects; keep client-only limits and Retry-presence scope explicit.",
+        "Виконано (VERIFIED): responsive client provider-state gate only. MARKET-001 full release acceptance remains BLOCKED. Local commit hash in external smart-money-ui-states-current.json."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "INTEGRATION-CHECKPOINT-SYNC-20261227",
+      "priority": 2,
+      "title": "Fast-forward owned integration checkout to reviewed release source while preserving paused runner state",
+      "source": "Original phase1 isolated integration; phases2/6 resumable supervised pipeline; source/state audit",
+      "files": [
+        "release/queue.json",
+        "release/VERIFICATION.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Integration worktree clean and HEAD ancestor of reviewed source before fast-forward",
+        "Use ff-only; do not touch original user checkout, rewrite branches or start service",
+        "Offline runner tests pass and existing persisted state hash unchanged",
+        "Service remains inactive and disabled; record exact source hashes and command exits; independent review"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: integration status clean, git merge-base --is-ancestor d1b07d0 342361a — exit0; git -C D:/Projects/TokenMonitor-release merge --ff-only342361a — exit0. Owned release/production-ready updated only; original user checkout untouched.",
+        "Протестовано: python -B release/test_runner.py — exit0,6offline tests (lock/crash/pilot/auth/quota). No cloud/model calls.",
+        "Протестовано: state.json SHA256 unchanged before/after; integration HEAD342361a and clean status asserted. systemctl --user is-active token-monitor-release.service returned inactive exit3; is-enabled returned disabled exit1 (expected HOLD). git diff --check — exit0.",
+        "Independent read-only review supports scoped checkout sync; final docs-only fast-forward/readback and commit hash recorded in external integration-checkpoint-sync-current.json.",
+        "Виконано (VERIFIED): integration source synchronization only. Existing state identity/pause/counters retained; runner state reconciliation and deliberate resume remain separate. No push, deployment, service start or secret changes."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "RUNNER-CHECKPOINT-SYNC-20261227",
+      "priority": 2,
+      "title": "Add explicit offline adoption of reviewed terminal checkpoints without rerunning completed tasks",
+      "source": "Original phases2/6 persistent resumable queue; runner state lags independently verified work",
+      "files": [
+        "release/checkpoint_sync.py",
+        "release/test_checkpoint_sync.py",
+        "release/runner.py",
+        "release/README.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Dry-run only by default; plan pins integration identity, HEAD,queue hash and state hash",
+        "Only VERIFIED/BLOCKED checkpoints with committed queue evidence; verified commit must be reachable",
+        "Apply uses existing shared locks, rejects active work/stale plan, preserves pause/retries/attempts and backs up exact old state",
+        "Adopted empty-attempt checkpoints survive Runner.load; offline tests and independent review; no cloud/service start"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: python -B release/test_checkpoint_sync.py — baseline exit1 (Runner.load reset adopted VERIFIED to READY); final exit0,8tests including state/plan guards, backups, counters/pause preservation and verification commit history.",
+        "Протестовано: python -B release/test_runner.py — exit0,6existing runner tests. node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Actual read-only dry-run against owned integration5932349 — exit0,28terminal changes. First-parent plan equals prior reviewed mapping; no actual state change. New plan required after this code commit before apply.",
+        "Independent read-only review: no blocking safety defects; first-parent semantics and verification-history regressions addressed. Added queue-evidence docs-only regression also passed.",
+        "Виконано (VERIFIED): offline checkpoint adoption utility only; actual state adoption and service resume remain separate actions. No cloud calls. Commit hash in external runner-checkpoint-sync-current.json."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "CONVERSION-EVENTS-20261228",
+      "priority": 4,
+      "title": "Instrument existing GA public onboarding and server-verified checkout funnel without identity leakage",
+      "source": "Original P4 onboarding/conversion analytics; PREVIEW-001 missing conversion receipt",
+      "files": [
+        "lib/productAnalytics.ts",
+        "components/GoogleAnalytics.tsx",
+        "components/PlanCheckout.tsx",
+        "components/SignInModal.tsx",
+        "tests/verify_product_analytics.ts",
+        "tests/verify_conversion_browser.mjs",
+        "release/CONVERSION_TRACKING.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Use existing GA integration only; fixed event and parameter allowlists, no wallet/email/signature/order reference outbound",
+        "No events on private routes, absent GA sink, Do Not Track/global privacy preference or disabled analytics",
+        "Emit payment verification only after successful server verification, never pending/failed; per-page receipt dedupe",
+        "Unit tests, TypeScript and actual client browser390/1365both themes with mocked payment responses and no real signing/funds",
+        "Independent review and focused local commit; actual GA property receipt remains separate hosted gate"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node tests/verify_conversion_browser.mjs against old C-built client reproduced absent verified-payment event (exit1,0 !=1). New production client final suite exit0,28scenarios390/1365px standard/orange:confirmed/pending/failed payment,privatepath,DNT,GPC,Googleintent. No signing,funds,realOAuth or external browser requests.",
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_product_analytics.ts — exit0; allowlists,throwing/missing sink,invalid input,per-page dedupe and capacity. node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Final C production build — exit0;339application source text files match focused working source (line endings normalized). Initial build HTTP guard blocked existing Google Font (exit1); verified fonts-only allowlist harness solved that with market providers still blocked.27standalone omissions remain.",
+        "First postpatch browser attempt failed on mockNextAuth navigation context after six passing cases (exit1); corrected navigation wait, final28cases passed. No product defect hidden.",
+        "Independent read-only implementation/final review passed. Wallet intent and quote-ready are helper/unit+code-review covered, not connected-wallet browser cases. No claim of actual GA property delivery, site-wide analytics opt-out or exact financial counts.",
+        "Виконано (VERIFIED): scoped existing-GA public funnel instrumentation. PREVIEW-001 delivery/monitoring/rollback remains BLOCKED. External conversion-events-current.json contains command exits/limits/source hashes and local commit after commit."
+      ],
+      "checkpoint_commit": null
+    }
+  ],
+  "status_semantics": {
+    "status": "Initial execution fallback only, including guards against duplicate external coding. External state.json is authoritative.",
+    "checkpoint_status": "Reviewed snapshot of actual state at checkpoint_at; not an execution override.",
+    "checkpoint_commit": "Reviewed task commit from external state, if any."
+  },
+  "checkpoint_at": "2026-12-27T08:14:56.080060+00:00",
+  "planned_features": [
+    {
+      "id": "ACCOUNT-DEMO-001",
+      "title": "Кабінет користувача та демо-портфоліо як одна production-ready фіча",
+      "priority": 2,
+      "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+      "files": [
+        "app/account",
+        "app/account/page.tsx",
+        "app/account/settings/page.tsx",
+        "app/api/account",
+        "app/api/demo-portfolios",
+        "app/api/demo-portfolios/process-orders/route.ts",
+        "app/portfolios",
+        "components/AccountSignIn.tsx",
+        "components/DemoPortfolioModule.tsx",
+        "components/PortfolioAnalyticsModule.tsx",
+        "components/PortfolioHistoryModule.tsx",
+        "components/PortfolioJsonImport.tsx",
+        "components/PortfolioSummary.tsx",
+        "lib/authDb.ts",
+        "lib/entitlements.ts",
+        "lib/getAuthenticatedUser.ts",
+        "lib/portfolioAccounting.ts",
+        "lib/portfolioDb.ts",
+        "lib/portfolioMetrics.ts",
+        "lib/portfolioOrderProcessor.ts",
+        "lib/portfolioQuotes.ts",
+        "lib/portfolioTrading.ts",
+        "lib/startWorkers.ts",
+        "release/ACCOUNT_DEMO_AUDIT.md",
+        "release/ACCOUNT_DEMO_PLAN.md",
+        "server.ts",
+        "tests/verify_demo_portfolios.ts",
+        "tests/verify_deployed_app.mjs",
+        "tests/verify_local_http_sessions.mjs",
+        "tests/verify_personal_ownership.ts",
+        "tests/verify_portfolio_import_browser.mjs",
+        "tests/verify_portfolio_orders.ts"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Увесь вертикальний користувацький сценарій приватний, збережений, коректний і підтверджений поточними end-to-end доказами",
+        "Усі дочірні acceptance tests виконані; жодних реальних коштів, вигаданих котировок чи нових платних залежностей без схвалення"
+      ],
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "User requested adding this feature to the plan. No coding workers started and no new implementation is claimed.",
+        "2026-12-27: local 30-command gate and isolated hosted wallet/profile/portfolio/privacy checks passed. Manual orders selected by user. See release/ACCOUNT_DEMO_AUDIT.md. Interactive Google acceptance remains pending; no scheduler configured."
+      ],
+      "plan": "release/ACCOUNT_DEMO_PLAN.md",
+      "execution": "Planning only. Promote focused tasks with reproduction and executable checks before running.",
+      "tasks": [
+        {
+          "id": "ACCOUNT-DEMO-AUDIT-001",
+          "title": "Зіставити кабінет і демо-портфоліо з кодом, вимогами та тестами",
+          "priority": 2,
+          "role": "triage",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "app/account",
+            "app/portfolios",
+            "components/DemoPortfolioModule.tsx",
+            "lib/portfolioDb.ts",
+            "release/ACCOUNT_DEMO_AUDIT.md"
+          ],
+          "dependencies": [
+            "AUTH-002",
+            "AUTH-004",
+            "PERSONAL-001",
+            "ENT-001",
+            "TRACKER-001"
+          ],
+          "acceptance": [
+            "Скласти карту повного користувацького сценарію з джерелами у коді та фактичним покриттям тестів",
+            "Відтворити конкретні пропуски, починаючи з Account Settings; відокремити готові частини від невиконаних вимог",
+            "Визначити контракти мінімальних налаштувань профілю та перше мале виправлення; кожен незалежний дефект — окремий task/worktree"
+          ],
+          "existing_tests": [
+            "tests/verify_google_callbacks.ts",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_personal_ownership.ts",
+            "tests/verify_demo_portfolios.ts"
+          ],
+          "status": "VERIFIED",
+          "evidence": [
+            "release/ACCOUNT_DEMO_AUDIT.md; read-only baseline source and 528px overflow receipt"
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-PROFILE-001",
+          "title": "Завершити серверний контракт налаштувань профілю та доступу",
+          "priority": 2,
+          "role": "implementation",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "lib/authDb.ts",
+            "lib/getAuthenticatedUser.ts",
+            "lib/entitlements.ts",
+            "app/api/account",
+            "tests/verify_personal_ownership.ts"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-AUDIT-001"
+          ],
+          "acceptance": [
+            "Підтримувані audit-полями налаштування читаються й оновлюються лише власником із серверною валідацією",
+            "OAuth/Solana identity не змінюються через довільний payload; anonymous/cross-account mutation відхиляється",
+            "Профіль і membership зберігаються після reload/relogin; Free/Standard/Premium/expiry/downgrade відповідають серверним даним",
+            "Reproduce→minimal scoped fix→targeted tests+TypeScript→independent review; не створювати новий endpoint, якщо чинний контракт достатній"
+          ],
+          "existing_tests": [
+            "tests/verify_google_callbacks.ts",
+            "tests/verify_wallet_auth_and_favorites.ts",
+            "tests/verify_personal_ownership.ts",
+            "tests/verify_plans.ts"
+          ],
+          "status": "VERIFIED",
+          "evidence": [
+            "e8d14ff; profile API/Google callbacks/ownership/wallet/plans tests, profile Unicode tests, hosted mobile save/reload; migrations and runtime grants verified"
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-CABINET-001",
+          "title": "Завершити інтерфейс кабінету та налаштувань",
+          "priority": 3,
+          "role": "ui",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "app/account/page.tsx",
+            "app/account/settings/page.tsx",
+            "components/AccountSignIn.tsx",
+            "components/PortfolioSummary.tsx",
+            "tests/verify_local_http_sessions.mjs"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-PROFILE-001"
+          ],
+          "acceptance": [
+            "Замінити відому settings-заглушку підтримуваним інтерфейсом; профіль, тариф, строк дії, logout і переходи працюють",
+            "Збереження/помилки/reload/session expiry мають чесний стан; дані акаунтів не змішуються",
+            "390/1365px і standard/orange; keyboard focus, loading/empty/error та відсутність overflow",
+            "Дашборд узгоджений із реальними owned portfolio balances/positions; невідомі значення не підмінюються нулем"
+          ],
+          "existing_tests": [
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_radar_browser.mjs"
+          ],
+          "status": "VERIFIED",
+          "evidence": [
+            "9736c7d; settings 4 width/theme cases; hosted browser profile save/reload/account SSR passed"
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-LEDGER-001",
+          "title": "Довести облік і котировки демо-портфоліо до повного acceptance",
+          "priority": 2,
+          "role": "implementation",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "lib/portfolioAccounting.ts",
+            "lib/portfolioTrading.ts",
+            "lib/portfolioDb.ts",
+            "lib/portfolioQuotes.ts",
+            "lib/portfolioMetrics.ts",
+            "app/api/demo-portfolios",
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_portfolio_orders.ts"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-AUDIT-001"
+          ],
+          "acceptance": [
+            "Crypto/stocks creation, virtual cash, positions, buy/sell, order cancellation, fees per current contract, history/PnL/export/reset agree",
+            "Недостатні кошти/активи, повторні та конкурентні запити не створюють подвійного виконання чи неправильного балансу",
+            "Quote source/time/freshness required; stale/unavailable/429/error outcomes reject execution without fabricated prices",
+            "DB tests only disposable local/test PostgreSQL; no real transactions; each discovered defect gets a focused child fix and independent review"
+          ],
+          "existing_tests": [
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_portfolio_orders.ts",
+            "tests/verify_portfolio_metrics.ts",
+            "tests/verify_quote_freshness.ts",
+            "tests/verify_portfolio_import.ts",
+            "tests/verify_personal_ownership.ts"
+          ],
+          "status": "VERIFIED",
+          "evidence": [
+            "Existing 5 accounting/order/metrics/freshness/import suites exit0; actual HTTP cash conservation, persisted positions, privacy and unavailable quote passed"
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-PORTFOLIO-UI-001",
+          "title": "Завершити весь UI-сценарій демо-портфоліо",
+          "priority": 3,
+          "role": "ui",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "components/DemoPortfolioModule.tsx",
+            "components/PortfolioAnalyticsModule.tsx",
+            "components/PortfolioHistoryModule.tsx",
+            "components/PortfolioJsonImport.tsx",
+            "app/portfolios",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_portfolio_import_browser.mjs"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-CABINET-001",
+            "ACCOUNT-DEMO-LEDGER-001"
+          ],
+          "acceptance": [
+            "Вхід→кабінет→створення crypto/stocks→quote→демо-угода→positions/orders→history/analytics→reload/relogin збереження",
+            "DEMO/PAPER TRADING labels, server-confirmed outcomes, duplicate-submit protection, confirmed reset; import/export consistent with tariff",
+            "Both widths/themes plus keyboard, loading/empty/error/stale/provider-unavailable states; no horizontal overflow",
+            "Reuse existing browser infrastructure and fixtures; avoid repo-wide UI redesign"
+          ],
+          "existing_tests": [
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_radar_browser.mjs",
+            "tests/verify_portfolio_import_http.mjs",
+            "tests/verify_portfolio_import_browser.mjs"
+          ],
+          "status": "VERIFIED",
+          "evidence": [
+            "865a2e4; portfolio 8 width/theme/history cases and extra stock/missing-session tests; actual HTTP create/trade/history/analytics/export/reset passed"
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-ORDERS-001",
+          "title": "Підтвердити надійне виконання відкладених демо-ордерів",
+          "priority": 2,
+          "role": "implementation",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "lib/portfolioOrderProcessor.ts",
+            "lib/startWorkers.ts",
+            "app/api/demo-portfolios/process-orders/route.ts",
+            "server.ts",
+            "tests/verify_portfolio_orders.ts"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-LEDGER-001"
+          ],
+          "acceptance": [
+            "Limit/stop-loss/take-profit execute only on validated conditions and fresh available quotes; repeated processing is idempotent",
+            "Підтвердити actual serverless/worker trigger behavior with a closed browser and process recovery within existing approved services/quotas",
+            "Якщо reliable background mode недоступний, зафіксувати dependency і чесну UI-поведінку; не обіцяти24/7 або купувати сервіс",
+            "Targeted tests, TypeScript, exact commands/exits and independent review before commit"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_orders.ts",
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_quote_freshness.ts"
+          ],
+          "status": "VERIFIED",
+          "evidence": [
+            "12d3230; explicit user decision manual only; unit/DB tests exit0 and actual browser click/POST/expiry passed"
+          ]
+        },
+        {
+          "id": "ACCOUNT-DEMO-RELEASE-001",
+          "title": "Провести фінальний gate і production rollout єдиної фічі",
+          "priority": 4,
+          "role": "verification",
+          "source": "User request 2026-12-26: production-ready account cabinet + demo portfolios as one feature; FEATURE_MATRIX REQ-14/18/19; docs/UI_UX_SPECIFICATION sections10-13; release/ACCOUNT_DEMO_PLAN.md",
+          "files": [
+            "app/account",
+            "app/portfolios",
+            "app/api/demo-portfolios",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_personal_ownership.ts",
+            "tests/verify_deployed_app.mjs",
+            "release/ACCOUNT_DEMO_PLAN.md"
+          ],
+          "dependencies": [
+            "ACCOUNT-DEMO-CABINET-001",
+            "ACCOUNT-DEMO-PORTFOLIO-UI-001",
+            "ACCOUNT-DEMO-ORDERS-001"
+          ],
+          "acceptance": [
+            "All child requirements satisfied by current source evidence, reused/targeted suites and TypeScript; no unverified placeholder presented as complete",
+            "Full actual session flow in isolated preview: Google/wallet, two accounts, ownership, virtual trades, persistence, plan/expiry/import boundaries",
+            "390/1365px both themes, unavailable-provider paths, mocked billing and local/test PostgreSQL; no real funds",
+            "Independent read-only review then scoped commits, protected preview, authorized production rollout and read-only smoke; preserve user/payment data for rollback",
+            "Mark parent VERIFIED only when all acceptance tests and exact command exits/source/evidence are recorded; otherwise document blockers"
+          ],
+          "existing_tests": [
+            "tests/verify_google_callbacks.ts",
+            "tests/verify_local_http_sessions.mjs",
+            "tests/verify_demo_portfolios.ts",
+            "tests/verify_portfolio_orders.ts",
+            "tests/verify_portfolio_import_http.mjs",
+            "tests/verify_deployed_app.mjs"
+          ],
+          "status": "BLOCKED",
+          "evidence": [
+            "Existing test evidence retained: account-release-gate.json; targeted HTTP rerun exit 0; isolated preview wallet acceptance passed.",
+            "2026-12-27 isolated preview OAuth: Vercel deployment dpl_6PJ6x9MzMeqi4Bjs6nf9hTqM1266 READY for commit 6f4a80d; stable preview alias assigned to it; /api/auth/providers returned Google and Solana Wallet providers.",
+            "Browser acceptance: signed out, started Google OAuth on stable preview alias, selected pre-approved tokenmonitor2026@gmail.com, callback returned to /account; /account/settings showed authenticated Google session and profile. Display-name save persisted after reload; test value was reset to provider default.",
+            "TypeScript prior command: node node_modules/typescript/bin/tsc --noEmit --incremental false; exit 0. Deployment build compiled and finished TypeScript successfully.",
+            "Still blocked on full release acceptance: second-account ownership, cross-account isolation, hosted demo trades/persistence, mobile/theme/error/provider cases and final production smoke remain unverified.",
+            "Environment-scope note: Vercel connector redacted sensitive values (decrypted=false), so values were branch-scoped to release/account-dashboard-refresh rather than duplicated. No Helius or production variables were touched; empty clones exist in development scope and require later cleanup if Vercel delete support is added.",
+            "npm run test:portfolios — exit 0; Demo portfolio decimal accounting checks passed.",
+            "npm run typecheck — exit 0; tsc --noEmit.",
+            "Local PostgreSQL prerequisite checked: TEST_DATABASE_URL unset, pg_isready/psql/docker unavailable, localhost:5432 closed. DB-backed suites were not run; no database was created or modified.",
+            "Manual preview responsive acceptance: /account and /account/settings at 390px standard theme; /portfolios/stocks at 390px standard and orange themes and 1365px standard and orange themes; document width stayed within viewport (390px mobile, 1355px content at 1365px). Theme and viewport reset afterward.",
+            "Vercel production read-only check: latest production deployment dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S is READY at commit 61d04448dfba6fa69deadb1363450fff5ff8a9ec and owns token-monitor-2.vercel.app; no production promotion/deploy performed in this run.",
+            "npx tsx --test tests/verify_google_config.ts — exit 0; 4/4 subtests passed.",
+            "Independent read-only review: git diff --check origin/main...HEAD clean; no concrete defects in inspected chart/logo/responsive paths; found no active preview account positions/history, so held-asset donut and P&L with >=2 persisted snapshots still lack hosted browser evidence. Existing account-demo browser fixture uses snapshots: [].",
+            "Vercel UI read-only confirmation: saved secrets are write-only; Copy to Clipboard disabled and editing textarea has no original secret value. The four sensitive env records are currently branch-scoped to release/account-dashboard-refresh; four blank development clones remain. No secret value was revealed. Deletion modal stated the operation is permanent, so no deletes were submitted.",
+            "2026-12-27 correction: existing WSL Ubuntu Docker 29.5.2 is available. Disposable loopback PostgreSQL runner successfully used; previous local DB unavailable blocker is resolved.",
+            "python -B release/local_postgres.py node --import tsx tests/verify_google_callbacks.ts — exit 0; stable Google identity and session mapping passed.",
+            "python -B release/local_postgres.py node --import tsx tests/verify_personal_ownership.ts — exit 0; two-user ownership passed.",
+            "python -B release/local_postgres.py node --import tsx tests/verify_portfolio_orders.ts — exit 0; idempotency, ownership and concurrent atomic orders passed. Each disposable container cleaned up by runner."
+          ]
+        }
+      ],
+      "completion_gate": "ACCOUNT-DEMO-RELEASE-001",
+      "completion_requires": [
+        "ACCOUNT-DEMO-AUDIT-001",
+        "ACCOUNT-DEMO-PROFILE-001",
+        "ACCOUNT-DEMO-CABINET-001",
+        "ACCOUNT-DEMO-LEDGER-001",
+        "ACCOUNT-DEMO-PORTFOLIO-UI-001",
+        "ACCOUNT-DEMO-ORDERS-001",
+        "ACCOUNT-DEMO-RELEASE-001"
+      ]
+    },
+    {
+      "id": "AI-PORTFOLIO-COMMERCE-PROMO-001",
+      "title": "AI Skill, fee-bearing Jupiter buy and actual-UI15-second promo",
+      "priority": 2,
+      "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+      "plan": "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md",
+      "status": "PLANNED",
+      "execution": "Planning only. No cloud workers, installations, paid keys, fee-account creation, signing, swaps or video generation started. Promote focused tasks with reproduction and executable checks before running.",
+      "stack": "TypeScript MVP; optional later Rust ADR, no SDK-wide migration",
+      "dependencies": [],
+      "files": [
+        "skills/token-monitor-portfolio",
+        "components/PortfolioBuy.tsx",
+        "lib/jupiterCommerce.ts",
+        "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md"
+      ],
+      "acceptance": [
+        "Verified Skill/import for both portfolio types",
+        "Verified Jupiter buying and our disclosed fee without real-funds tests",
+        "Truthful actual-UI15-second promo after dependent release gates"
+      ],
+      "open_decisions": [
+        "fee basis points",
+        "recipient authority/wallet and token accounts",
+        "fee policy by subscription plan",
+        "actual Jupiter Swap devnet support and permitted test lane",
+        "explicit approval for any transactions/new costs"
+      ],
+      "tasks": [
+        {
+          "id": "AI-PORTFOLIO-SKILL-001",
+          "priority": 2,
+          "title": "Package a portfolio-building AI Skill with typed import output",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "skills/token-monitor-portfolio/SKILL.md",
+            "skills/token-monitor-portfolio/examples",
+            "lib/portfolioImportFormat.ts"
+          ],
+          "dependencies": [],
+          "acceptance": [
+            "Skill works in existing ChatGPT/Codex workflow without paid model API integration",
+            "Validated mint/weight output for crypto and tokenized stocks matches existing import limits",
+            "Reject unknown mints, invented prices and unsupported schema fields"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_import.ts"
+          ],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "AI-PORTFOLIO-IMPORT-001",
+          "priority": 2,
+          "title": "Verify Skill output through existing two-type portfolio import",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "components/PortfolioJsonImport.tsx",
+            "tests/verify_portfolio_import_http.mjs",
+            "tests/verify_portfolio_import_browser.mjs"
+          ],
+          "dependencies": [
+            "AI-PORTFOLIO-SKILL-001"
+          ],
+          "acceptance": [
+            "Skill sample files pass preview/confirm for both portfolio types",
+            "Invalid/partial/repeated imports and ownership tested",
+            "50-asset and current file-size limits reused"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_import.ts",
+            "tests/verify_portfolio_import_http.mjs"
+          ],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-FEASIBILITY-001",
+          "priority": 1,
+          "title": "Choose a supported Jupiter integration and testing lane",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "release/JUPITER_COMMERCE_ADR.md",
+            "lib/tmrQuote.ts",
+            "lib/plans.ts"
+          ],
+          "dependencies": [],
+          "acceptance": [
+            "Verify current /order+/execute versus /build fee and route requirements",
+            "Confirm free/existing API access and real devnet Swap availability; do not infer from Lend",
+            "Document fee economics, tokenized-stock eligibility, SDK/wallet compatibility and blockers"
+          ],
+          "existing_tests": [],
+          "role": "triage",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-QUOTE-FEES-001",
+          "priority": 0,
+          "title": "Implement validated quote and integrator-fee policy in TypeScript",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "lib/jupiterCommerce.ts",
+            "app/api/trading/quote/route.ts",
+            "lib/plans.ts"
+          ],
+          "dependencies": [
+            "JUPITER-FEASIBILITY-001"
+          ],
+          "acceptance": [
+            "Approved fee bps, recipient and fee-account/mint contract; unset configuration disables real buy",
+            "Fresh quote, exact integer amounts, decimals, min received, slippage, impact and all costs validated",
+            "Detect tampered/missing fee application; no separate app fee on failed swap",
+            "Rate, recipient and subscription interaction remain product decisions before activation"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-WALLET-BUY-001",
+          "priority": 0,
+          "title": "Build a wallet-approved single-asset Jupiter buy MVP",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "components/PortfolioBuy.tsx",
+            "lib/jupiterCommerce.ts",
+            "app/api/trading/execute/route.ts"
+          ],
+          "dependencies": [
+            "JUPITER-QUOTE-FEES-001"
+          ],
+          "acceptance": [
+            "TypeScript adapter preserves current app wallet workflow without repo-wide SDK migration",
+            "Validate/simulate exact transaction before explicit wallet confirmation; no server private keys",
+            "Cancellation, expired quote/blockhash, wrong wallet/cluster, duplicate submission, timeout and confirmation reconciliation tested",
+            "No mainnet send under this planning authorization"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-BASKET-BUY-001",
+          "priority": 1,
+          "title": "Buy selected crypto or tokenized-stock allocations through one UI action",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "components/PortfolioBuy.tsx",
+            "lib/portfolioPurchase.ts",
+            "app/portfolios"
+          ],
+          "dependencies": [
+            "JUPITER-WALLET-BUY-001",
+            "AI-PORTFOLIO-IMPORT-001"
+          ],
+          "acceptance": [
+            "Separate real wallet budget from virtual portfolio balances",
+            "Show required signatures/transactions and aggregate fees before approval",
+            "Partial basket success and remainder are explicit; retries never rebuy completed fills",
+            "Only available issuer/mint routes enabled; no unsupported atomicity promise"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "PORTFOLIO-LIVE-TRACKING-001",
+          "priority": 1,
+          "title": "Reconcile confirmed swaps and verify real portfolio refresh for both asset types",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "lib/trackedPortfolio.ts",
+            "lib/portfolioMetrics.ts",
+            "app/api/portfolios/tracker/route.ts",
+            "components/PortfolioBuy.tsx",
+            "tests/verify_portfolio_tracker.ts"
+          ],
+          "dependencies": [
+            "JUPITER-WALLET-BUY-001",
+            "AI-PORTFOLIO-IMPORT-001"
+          ],
+          "acceptance": [
+            "Confirmed swap receipts reconcile into real wallet holdings without touching demo ledger or double-counting retries",
+            "Document provider, bounded refresh cadence/budget and measured observation latency for crypto and tokenized stocks",
+            "Real valuation/P&L only with sufficient reliable price/cost-basis history; otherwise N/A, pending or stale, no invented returns",
+            "Test wallet switch/disconnect, confirmation lag, transfers, provider429/5xx, stale prices and cleanup on tab unmount",
+            "Portfolio-specific freshness gate required before advertising Track in Real Time; Monitor coverage alone is insufficient"
+          ],
+          "existing_tests": [
+            "tests/verify_portfolio_tracker.ts",
+            "tests/verify_quote_freshness.ts"
+          ],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "JUPITER-TEST-RELEASE-001",
+          "priority": 0,
+          "title": "Verify swap fees and execution without real-funds testing",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "tests/verify_jupiter_commerce.ts",
+            "tests/verify_jupiter_commerce_http.mjs",
+            "tests/verify_portfolio_buy_browser.mjs",
+            "release/JUPITER_COMMERCE_ADR.md"
+          ],
+          "dependencies": [
+            "JUPITER-BASKET-BUY-001",
+            "PORTFOLIO-LIVE-TRACKING-001"
+          ],
+          "acceptance": [
+            "Mocks cover fee recipient/mint, rounding, tampering, provider429/5xx, simulation errors, duplicates and partial fills",
+            "Actual devnet E2E only if supported; otherwise explicitly scoped local simulation/fork evidence is not devnet Jupiter VERIFIED",
+            "Disposable test PostgreSQL and isolated test identity only;390/1365px both themes",
+            "Independent review, release flag, rollback and fee receipt gate before enabling real buys"
+          ],
+          "existing_tests": [],
+          "role": "implementation",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "PROMO-PORTFOLIO-15S-001",
+          "priority": 4,
+          "title": "Create the15-second actual-UI Token Monitor promo",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "marketing/token-monitor-portfolio-15s",
+            "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md"
+          ],
+          "dependencies": [
+            "AI-PORTFOLIO-IMPORT-001",
+            "JUPITER-TEST-RELEASE-001",
+            "ACCOUNT-DEMO-RELEASE-001",
+            "MARKET-001",
+            "PORTFOLIO-LIVE-TRACKING-001"
+          ],
+          "acceptance": [
+            "Exactly15s with actual UI showing Crypto Tokens & Tokenized Stocks",
+            "Four steps: Build with an AI Skill -> Import -> Track in Real Time -> Buy in One Click",
+            "Premium fintech motion, kinetic typography/charts, smooth transitions, minimal text, no voiceover; end logo+token-monitor-2.vercel.app",
+            "Baseline silent1080p16:9/30fps; no paid generator/credits or invented financial results",
+            "Publish only after demonstrated capabilities/latency verified; show necessary wallet confirmation and demo context"
+          ],
+          "existing_tests": [],
+          "role": "ui",
+          "status": "PLANNED",
+          "evidence": []
+        },
+        {
+          "id": "RUST-COMMERCE-ADR-001",
+          "priority": 5,
+          "title": "Evaluate an optional Rust program after measured TypeScript MVP",
+          "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
+          "files": [
+            "release/JUPITER_COMMERCE_ADR.md"
+          ],
+          "dependencies": [
+            "JUPITER-TEST-RELEASE-001"
+          ],
+          "acceptance": [
+            "Document benefits/tradeoffs for CPI, enforceable fee policy or atomicity versus existing Jupiter programs",
+            "Rust is optional future work and not an MVP completion dependency",
+            "No program deployment, rent payment or signing without explicit transaction authorization"
+          ],
+          "existing_tests": [],
+          "role": "triage",
+          "status": "PLANNED",
+          "evidence": []
+        }
+      ],
+      "completion_gate": "PROMO-PORTFOLIO-15S-001",
+      "completion_requires": [
+        "AI-PORTFOLIO-SKILL-001",
+        "AI-PORTFOLIO-IMPORT-001",
+        "JUPITER-FEASIBILITY-001",
+        "JUPITER-QUOTE-FEES-001",
+        "JUPITER-WALLET-BUY-001",
+        "JUPITER-BASKET-BUY-001",
+        "PORTFOLIO-LIVE-TRACKING-001",
+        "JUPITER-TEST-RELEASE-001",
+        "PROMO-PORTFOLIO-15S-001"
+      ]
+    }
+  ],
+  "product_priority_policy": {
+    "source": "User requested ordering by overall product utility; security remains mandatory",
+    "ordered_open_tasks": [
+      "MARKET-001",
+      "PREVIEW-004",
+      "MONITOR-QUOTA-001",
+      "ACCOUNT-DEMO-RELEASE-001",
+      "PREVIEW-001",
+      "SIGNAL-002",
+      "DEPENDENCIES-001"
+    ],
+    "note": "Dependencies and P0 safety gates take precedence. Existing runner status and priority fields retained; checkpoint_status is authoritative for previously reviewed tasks. See release/PRODUCT_ROADMAP.md."
+  }
+}

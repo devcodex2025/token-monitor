@@ -16,7 +16,7 @@ async function waitFor(description, check) {
   assert.fail(description);
 }
 
-export async function verifyImportInBrowser(origin, cookies, { nvda, aapl }) {
+export async function verifyImportInBrowser(origin, cookies, { nvda, aapl, width = 390, theme = 'standard' }) {
   const profile = await mkdtemp(path.join(tmpdir(), 'token-monitor-import-'));
   const chrome = spawn(process.env.TEST_CHROME_PATH, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0',
@@ -60,7 +60,8 @@ export async function verifyImportInBrowser(origin, cookies, { nvda, aapl }) {
       await evaluate(`${button(label)}.click()`);
     };
     await command('Network.setCookies', { cookies: Array.from(cookies, ([name, value]) => ({ name, value, url: origin })) });
-    await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
+    await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+    await command('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('tm-theme', ${JSON.stringify(theme)})` });
     await command('Page.navigate', { url: `${origin}/portfolios/stocks#json-import` });
     await match('Default budget is $1,000', "document.querySelector('#portfolio-json-budget')?.value === '1000'");
     await evaluate(`(() => {
@@ -148,6 +149,9 @@ export async function verifyImportInBrowser(origin, cookies, { nvda, aapl }) {
     await evaluate(`${holdings}.click()`);
     await match('Holdings link opens the positions section', "location.hash === '#demo-portfolio-holdings'");
     await match('Holdings update after import', "document.querySelector('#demo-portfolio-holdings table')?.textContent.includes('NVDA')");
+    assert.ok(await evaluate("document.querySelector('#json-import')?.textContent.includes('Portfolio imported successfully')"), 'receipt survives holdings refresh');
+    assert.equal(await evaluate("document.querySelector('#portfolio-json-budget')?.value"), '500', 'budget survives holdings refresh');
+    assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'), false, 'no page overflow');
     await select('stocks-partial-confirm.json', { mint: nvda, weight: '50' });
     await select('stocks-excluded-confirm.json', { mint: 'invalid mint', weight: '20' });
     await click('Review allocation');
@@ -162,6 +166,12 @@ export async function verifyImportInBrowser(origin, cookies, { nvda, aapl }) {
         && text.includes('Row 2') && text.includes('Mint must be a Solana token address');
     })()`);
   } catch (error) {
+    if (command) {
+      const diagnostic = await command('Runtime.evaluate', {
+        expression: `JSON.stringify({ importText: document.querySelector('#json-import')?.textContent?.slice(-2500), pageText: document.body.innerText.slice(-1200) })`, returnByValue: true,
+      }).catch(() => null);
+      console.error('Browser import state:', diagnostic?.result?.value);
+    }
     console.error('Browser import verification failed:', error);
     throw error;
   } finally {

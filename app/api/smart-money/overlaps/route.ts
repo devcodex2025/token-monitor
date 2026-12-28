@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { validateSolanaAddress } from '@/lib/utils';
 import { NextRequest, NextResponse } from 'next/server';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
@@ -221,10 +222,10 @@ export async function POST(request: NextRequest) {
         : 502;
     console.error(
       'Smart Money overlap detection failed:',
-      error instanceof Error ? error.message : 'Unknown overlap error'
+      safeErrorDetails(error)
     );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unable to detect shared purchases' },
+      { error: 'Unable to detect shared purchases' },
       { status }
     );
   }

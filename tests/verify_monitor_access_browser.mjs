@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const origin = process.env.TEST_PUBLIC_ORIGIN || 'http://127.0.0.1:3174';
-assert.ok(['127.0.0.1', 'localhost'].includes(new URL(origin).hostname), 'Fixtures require a local server');
+assert.ok(['127.0.0.1', 'localhost'].includes(new URL(origin).hostname), 'Fixtures require a loopback origin');
+// Replay a deployed /monitor document without a listener or any provider I/O.
+// Only public page/static bodies belong in this external fixture, never headers.
+const fixture = process.env.TEST_MONITOR_ASSET_FIXTURE
+  ? JSON.parse(readFileSync(process.env.TEST_MONITOR_ASSET_FIXTURE, 'utf8').replace(/^\uFEFF/, '')) : null;
+if (fixture) {
+  assert.equal(fixture.documentPath, '/monitor');
+  assert.match(fixture.source, /^[a-f0-9]{40}$/);
+  assert.equal(typeof fixture.html, 'string');
+  assert.ok(!fixture.html.includes('_vercel_share='));
+  assert.ok(Object.keys(fixture.assets).length > 0);
+  assert.equal(process.env.TEST_QUOTA_RECOVERY_ONLY, '1', 'Snapshot mode covers Monitor recovery only');
+}
 const mint = 'So11111111111111111111111111111111111111112';
 const fixtureKey = 'monitor-browser-fixture-key';
 // Zero-value synthetic transfer used only to expose history pagination controls.
@@ -55,6 +68,17 @@ async function scenario(width, theme, history) {
     if (url.pathname === '/api/auth/session') return route.fulfill({ json: null });
     if (url.pathname === '/api/token-info') return route.fulfill({ status: 503, json: { error: 'Fixture metadata unavailable' } });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
+    if (fixture) {
+      if (url.pathname === fixture.documentPath && route.request().isNavigationRequest()) {
+        return route.fulfill({ contentType: 'text/html', body: fixture.html });
+      }
+      const asset = fixture.assets[url.pathname];
+      if (asset && url.pathname.startsWith('/_next/static/')) {
+        return route.fulfill({ contentType: asset.contentType, body: asset.body });
+      }
+      // An incomplete snapshot must never silently use a server/network fallback.
+      return route.abort();
+    }
     return route.continue();
   });
   return { context, page, state };

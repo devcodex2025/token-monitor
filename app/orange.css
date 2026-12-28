@@ -139,7 +139,7 @@
   font-size: 16px;
   outline: none;
 }
-.tm-search-input-row input::placeholder {color: rgb(var(--tm-secondary))}
+.tm-search-input-row input::placeholder {color: rgb(var(--tm-secondary));text-align:center}
 .tm-search-close {
   width: 34px;
   height: 34px;

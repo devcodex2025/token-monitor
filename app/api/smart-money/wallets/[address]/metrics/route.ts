@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '@/lib/safeError';
 import { NextRequest, NextResponse } from 'next/server';
 import { getHeliusApiKeyFromRequest } from '@/lib/heliusKey';
 import {
@@ -74,7 +75,7 @@ export async function GET(
     } catch (error) {
       console.warn(
         'Subglow leaderboard metrics unavailable:',
-        error instanceof Error ? error.message : 'Unknown source error'
+        safeErrorDetails(error)
       );
     }
 
@@ -88,13 +89,11 @@ export async function GET(
   } catch (error) {
     console.error(
       'Smart Money metrics request failed:',
-      error instanceof Error ? error.message : 'Unknown metrics error'
+      safeErrorDetails(error)
     );
     return NextResponse.json(
       {
-        error: error instanceof Error
-          ? error.message
-          : 'Unable to retrieve source-reported wallet metrics',
+        error: 'Unable to retrieve source-reported wallet metrics',
       },
       { status: 502 }
     );

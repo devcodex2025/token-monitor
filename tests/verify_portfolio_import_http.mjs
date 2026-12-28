@@ -224,15 +224,30 @@ try {
   console.log('Portfolio import HTTP integration passed for auth, sizing, market data, replay, rollback and 50 assets.');
 
   if (process.env.TEST_CHROME_PATH) {
-    const browserUser = new Client();
-    await browserUser.signIn(true);
-    const portfolio = await browserUser.create('stocks');
     const { verifyImportInBrowser } = await import('./verify_portfolio_import_browser.mjs');
-    await verifyImportInBrowser(origin, browserUser.cookies, { nvda: mint(1), aapl: mint(2) });
-    const browserTrades = await trades(browserUser, portfolio);
-    assert.equal(browserTrades.length, 3);
-    assert.equal(browserTrades.reduce((sum, trade) => sum + BigInt(trade.netValueCents), 0n), 75_000n);
-    console.log('Browser end-to-end passed for staged files, preview, and full and partial confirmations.');
+    for (const width of [390, 1365]) for (const theme of ['standard', 'orange']) {
+      const browserUser = new Client();
+      await browserUser.signIn(true);
+      const portfolio = await browserUser.create('stocks');
+      await verifyImportInBrowser(origin, browserUser.cookies, { nvda: mint(1), aapl: mint(2), width, theme });
+      const browserTrades = await trades(browserUser, portfolio);
+      assert.equal(browserTrades.length, 3);
+      assert.equal(browserTrades.reduce((sum, trade) => sum + BigInt(trade.netValueCents), 0n), 75_000n);
+      console.log(`Browser import passed: ${width}px/${theme}, persisted receipt, staged files, full/partial confirmations.`);
+      // Persist three explicit synthetic valuations for the actual server-rendered account page.
+      await postgres.prepare('DELETE FROM token_monitor.demo_portfolio_snapshots WHERE portfolio_id = ?').run(portfolio.id);
+      for (const [ageHours, value] of [[48, '90000'], [2, '105000'], [1, '110000']]) {
+        await postgres.prepare(`INSERT INTO token_monitor.demo_portfolio_snapshots
+          (id, portfolio_id, session_id, cash_balance_cents, positions_value_cents, portfolio_value_cents,
+           realized_pnl_cents, unrealized_pnl_cents, observed_at, data_source)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(randomUUID(), portfolio.id, portfolio.sessionId,
+            '25000', String(BigInt(value) - 25000n), value, '0', String(BigInt(value) - 100000n),
+            Date.now() - ageHours * 3600000, 'Synthetic account chart fixture');
+      }
+      const { verifyAccountSummaryInBrowser } = await import('./verify_account_summary_browser.mjs');
+      await verifyAccountSummaryInBrowser(origin, browserUser.cookies, { width, theme });
+
+    }
   }
 } catch (error) {
   process.exitCode = 1;

@@ -5,6 +5,7 @@ import Script from 'next/script';
 import { useEffect, useRef } from 'react';
 import { analyticsPage } from '@/lib/analyticsPage';
 import { origin } from '@/lib/search';
+import { registerProductAnalytics } from '@/lib/productAnalytics';
 
 type GoogleWindow = Window & {
   dataLayer?: unknown[];
@@ -54,6 +55,22 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
     google.gtag('event', 'page_view', { send_to: measurementId, ...settings });
     previous.current = { actualPath: pathname, location };
     started.current = true;
+  }, [measurementId, validId, pathname, pagePath, pageTitle]);
+
+  useEffect(() => {
+    if (!validId || !pathname || !pagePath || !pageTitle) return;
+    return registerProductAnalytics((name, parameters) => {
+      const google = window as GoogleWindow;
+      const preferences = navigator as Navigator & { globalPrivacyControl?: boolean };
+      if (window.location.pathname !== pathname || !analyticsPage(window.location.pathname)
+          || preferences.doNotTrack === '1' || preferences.globalPrivacyControl === true
+          || Reflect.get(google, `ga-disable-${measurementId}`) || !google.gtag) return false;
+      google.gtag('event', name, {
+        ...parameters, send_to: measurementId,
+        page_location: new URL(pagePath, origin).href, page_title: pageTitle,
+      });
+      return true;
+    });
   }, [measurementId, validId, pathname, pagePath, pageTitle]);
 
   return validId && (page || started.current) ? (

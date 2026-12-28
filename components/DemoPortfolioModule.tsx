@@ -126,7 +126,12 @@ export default function DemoPortfolioModule({
   }
 
   useEffect(() => {
+    // Reset identity-bound state only when the account or portfolio type changes.
+    // A same-account refresh must keep the import form mounted and its receipt visible.
     setPortfolio(null); setPositions([]); setAnalytics(null); setTrades([]); setOrders([]); setEvents([]); setAssets([]); setQuote(null); setSelectedMint(''); setLoadedUser(undefined);
+  }, [status, userId, type]);
+
+  useEffect(() => {
     const controller = new AbortController();
     if (status === 'unauthenticated') {
       setLoading(false);

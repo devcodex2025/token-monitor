@@ -1,0 +1,17 @@
+[Unit]
+Description=Token Monitor release queue
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/token-monitor-release/service.env
+ExecStart=/usr/bin/python3 -B %h/.local/lib/token-monitor-release/supervise.py
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=12min
+UMask=0077
+
+[Install]
+WantedBy=default.target

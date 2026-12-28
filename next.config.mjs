@@ -1,3 +1,26 @@
+// Preview builds may use only the explicitly approved isolated test project.
+// This check never prints connection details or contacts the database.
+if (process.env.VERCEL_ENV === 'preview') {
+  const reject = () => { throw new Error('Isolated preview configuration required'); };
+  if (process.env.TOKEN_MONITOR_PREVIEW_ISOLATED !== '1'
+      || process.env.DEMO_ORDER_WORKER_ENABLED !== '0'
+      || process.env.TMR_RECIPIENT?.trim()) reject();
+  let database;
+  try { database = new URL(process.env.DATABASE_URL ?? ''); } catch { reject(); }
+  const project = 'pyqvwryeucvjcbfmczyd';
+  // pg accepts query-string host/user overrides, so allow only connection tuning.
+  for (const key of database.searchParams.keys()) {
+    if (!['sslmode', 'ssl', 'pgbouncer', 'connection_limit', 'pool_timeout'].includes(key)) reject();
+  }
+  let username;
+  try { username = decodeURIComponent(database.username); } catch { reject(); }
+  const direct = database.hostname === `db.${project}.supabase.co`;
+  const pooled = database.hostname.endsWith('.pooler.supabase.com')
+    && username.endsWith(`.${project}`);
+  if (!['postgres:', 'postgresql:'].includes(database.protocol)
+      || !(direct || pooled) || database.pathname !== '/postgres') reject();
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',

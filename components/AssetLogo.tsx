@@ -28,6 +28,7 @@ export default function AssetLogo({
         width={size}
         height={size}
         loading="lazy"
+        unoptimized={image.startsWith('/api/stocks/logo/')}
         className="inline-block shrink-0 rounded-full object-contain align-middle"
         style={{ width: size, height: size }}
         onError={() => setFailed((old) => [...old, image])}

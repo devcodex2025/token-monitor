@@ -1,6 +1,25 @@
 import React from 'react';
 import { TMR } from '../lib/plans';
 import FooterLandscape from './FooterLandscape';
+import HeroIcon from './HeroIcon';
+
+const serviceIcons: Record<string, string> = {
+  Discord: '/logos/services/discord.png',
+  GitHub: '/logos/services/github.svg',
+  Bags: '/logos/bags-logo.png',
+  Axiom: '/logos/services/axiom.ico',
+  Solscan: '/logos/services/solscan.ico',
+  CoinGecko: '/logos/services/coingecko.ico',
+};
+
+function ServiceIcon({ name }: { name: string }) {
+  const src = serviceIcons[name];
+  return (
+    <span aria-hidden="true" className={`tm-service-icon${name === 'GitHub' ? ' tm-service-icon--github' : ''}`}>
+      {src ? <img src={src} alt="" width={18} height={18} loading="lazy" decoding="async" /> : <HeroIcon name="activity" />}
+    </span>
+  );
+}
 
 const sections = [
   [
@@ -25,6 +44,7 @@ const sections = [
     ['About $TMR', '/tmr'],
     ['Account', '/account'],
     ['GitHub', 'https://github.com/devcodex2025/token-monitor'],
+    ['Discord', 'https://t.co/NJfEyNLELJ'],
   ],
   [
     'Explore $TMR',
@@ -55,9 +75,13 @@ export default function SiteFooter() {
             <div key={title}>
               <h3>{title}</h3>
               {links.map(([label, href]) => (
-                <a key={href} href={href}>
-                  {label}
-                  {href.startsWith('https:') ? ' ↗' : ''}
+                <a key={href} href={href}
+                  className={href.startsWith('https:') ? 'tm-service-link' : undefined}
+                  target={href.startsWith('https:') ? '_blank' : undefined}
+                  rel={href.startsWith('https:') ? 'noopener noreferrer' : undefined}>
+                  {href.startsWith('https:') && <ServiceIcon name={label} />}
+                  <span>{label}</span>
+                  {href.startsWith('https:') && <span aria-hidden="true">↗</span>}
                 </a>
               ))}
             </div>
@@ -65,7 +89,7 @@ export default function SiteFooter() {
         </div>
         <div className="tm-bottom">
           <span>© {new Date().getFullYear()} Token Monitor</span>
-          <a href="https://www.coingecko.com/en/api">Data provided by CoinGecko ↗</a>
+          <a href="https://www.coingecko.com/en/api" className="tm-service-link" target="_blank" rel="noopener noreferrer"><ServiceIcon name="CoinGecko" /><span>Data provided by CoinGecko</span><span aria-hidden="true">↗</span></a>
           <a href="#top">Back to top ↑</a>
         </div>
       </div>

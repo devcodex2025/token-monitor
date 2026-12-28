@@ -1,6 +1,6 @@
 # Implementation status
 
-Last reviewed 2026-12-22. Local verification and production rollout are tracked separately.
+Historical baseline reviewed 2026-12-22. Current implementation and product priority update: [PRODUCT_ROADMAP.md](release/PRODUCT_ROADMAP.md). Account display-name settings, asset logos, individual holdings allocation and Bklit P&L are implemented; current UI release gate remains open. Local disposable PostgreSQL is available through WSL Docker. Local verification and production rollout are tracked separately.
 
 | Feature | Status and concrete limitation |
 |---|---|
@@ -36,6 +36,8 @@ For wrapped SOL and BONK, the tested CoinGecko token metadata had the requested 
 The application now uses PostgreSQL via server-only `DATABASE_URL`. The local cluster and the Supabase target use the same [migration and transfer workflow](docs/guides/POSTGRES.md). The Frankfurt Supabase project is healthy. Migration 20261213013947 created 21 private tables. All have RLS enabled and neither anon nor authenticated has schema usage. Migration 20261213113336 adds role-specific policies for the application server. The production role passed TLS verification and a rolled-back insert and cannot create objects in the schema.
 
 ## Verification evidence
+
+- On 2026-12-26, interactive Google sign-in passed in the protected Vercel preview with an isolated PostgreSQL database. The signed-in account created and reopened an owned demo portfolio after reload. The same route returned HTTP 401 without an app session. The [release verification snapshot](release/VERIFICATION.md) records the clean build, local HTTP suites, browser coverage and remaining release gates.
 
 - On 2026-12-21 the production build, TypeScript check and route inventory passed for 109 entry points. Chrome at 390px and 1365px exercised Radar, filtered reports, a shared observation, the widget builder, standalone embed, shared purchases and provider/storage failures using isolated fixtures. Connected wallet balances and Google sign-in were not exercised in this run.
 - The local PostgreSQL suite verified immutable rows, interval deduplication, all five observation windows, mismatched pools, 429 retry eligibility, missing pools, CSV and preview PNG generation. A local transaction with the runtime role confirmed read and insert access without update or delete privileges.
