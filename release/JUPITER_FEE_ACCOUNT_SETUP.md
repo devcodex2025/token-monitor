@@ -49,3 +49,5 @@ Local tests deserialize v0, verify both programs/data/account lists, the sole
 zero signature, fixed recipient, wrong-wallet/network rejection and malformed
 lifetime rejection. This proves only the unsigned preparation scope; it does
 not close the missing-account or trading-release gates.
+
+Subsequent unsigned RPC simulation at2026-12-28T22:52:06Z returned HTTP200,err:null,28330compute units,confirmed context487169059. It used sigVerify:false and replaceRecentBlockhash:true;no signature/submission occurred. This does not createaccounts or replace simulation of the fresh final transaction before walletconfirmation. See external jupiter-fee-setup-simulation-read-current.json.
