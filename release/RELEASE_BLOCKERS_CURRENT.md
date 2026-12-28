@@ -38,8 +38,8 @@ Model identifiers/token counts for these manual scoped tasks are unavailable;
 independent read-only review is recorded in each receipt. No invented model
 aliases or Astra escalation approval is implied.
 
-AI Skill/Jupiter/15-second promo remains the existing planned follow-on epic,
-not implemented by these release checks. Do not omit it from the full roadmap.
+The follow-on epic is now IN_PROGRESS: AI-PORTFOLIO-SKILL-001 is locally
+VERIFIED; Jupiter/hosted Skill-import/15-second promo remain unimplemented. Do not omit it from the full roadmap.
 
 The external account queue now references recent scoped receipts and proposes
 the actual missing hosted checks, rather than repeating completed PostgreSQL

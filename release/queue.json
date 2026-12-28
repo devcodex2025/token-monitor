@@ -2875,7 +2875,7 @@
       "priority": 2,
       "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
       "plan": "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution": "Planning only. No cloud workers, installations, paid keys, fee-account creation, signing, swaps or video generation started. Promote focused tasks with reproduction and executable checks before running.",
       "stack": "TypeScript MVP; optional later Rust ADR, no SDK-wide migration",
       "dependencies": [],
@@ -2904,9 +2904,9 @@
           "title": "Package a portfolio-building AI Skill with typed import output",
           "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
           "files": [
-            "skills/token-monitor-portfolio/SKILL.md",
-            "skills/token-monitor-portfolio/examples",
-            "lib/portfolioImportFormat.ts"
+            ".agents/skills/token-monitor-portfolio/SKILL.md",
+            ".agents/skills/token-monitor-portfolio/scripts/validate.ts",
+            "tests/verify_portfolio_skill.ts"
           ],
           "dependencies": [],
           "acceptance": [
@@ -2918,8 +2918,10 @@
             "tests/verify_portfolio_import.ts"
           ],
           "role": "implementation",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            "ai-portfolio-skill-current.json; 6CLItests0,existingimport0,quick_validate0,typegen/tsc0,explicit hidden-script tsc0,independent supplied-identity forward-test0; no hosted import/trade or provider availability claim."
+          ]
         },
         {
           "id": "AI-PORTFOLIO-IMPORT-001",
