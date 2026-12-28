@@ -8,36 +8,51 @@ import {
 } from '@/lib/portfolioDb';
 import { parseUsdToCents } from '@/lib/portfolioAccounting';
 import { membership } from '@/lib/entitlements';
+import { readRequestJson, RequestJsonError } from '@/lib/requestJson';
+import { safeErrorDetails } from '@/lib/safeError';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    return NextResponse.json(
-      { error: 'Authentication required', code: 'AUTH_REQUIRED' },
-      { status: 401 }
-    );
-  }
-  const [portfolios, access] = await Promise.all([listUserPortfolios(user.id), membership(user.id)]);
-  return NextResponse.json({ portfolios, plan: access.plan }, {
-    headers: { 'Cache-Control': 'private, no-store' },
+function unavailable(error: unknown) {
+  console.error('Demo portfolio request failed:', safeErrorDetails(error));
+  return NextResponse.json({ error: 'Demo portfolios are temporarily unavailable.' }, {
+    status: 503, headers: { 'Cache-Control': 'private, no-store' },
   });
 }
 
-export async function POST(request: NextRequest) {
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    return NextResponse.json(
-      { error: 'Authentication required', code: 'AUTH_REQUIRED' },
-      { status: 401 }
-    );
-  }
+export async function GET() {
   try {
-    const body = await request.json();
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required', code: 'AUTH_REQUIRED' },
+        { status: 401 }
+      );
+    }
+    const [portfolios, access] = await Promise.all([listUserPortfolios(user.id), membership(user.id)]);
+    return NextResponse.json({ portfolios, plan: access.plan }, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
+  } catch (error) {
+    return unavailable(error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required', code: 'AUTH_REQUIRED' },
+        { status: 401 }
+      );
+    }
+    const body = await readRequestJson(request, 4096);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'A JSON object is required' }, { status: 400 });
+    }
     const portfolioType =
-      body?.portfolioType === 'stocks' ||
-      body?.portfolioType === 'crypto'
+      'portfolioType' in body && (body.portfolioType === 'stocks' || body.portfolioType === 'crypto')
         ? body.portfolioType as PortfolioType
         : null;
     if (!portfolioType) {
@@ -47,8 +62,9 @@ export async function POST(request: NextRequest) {
       );
     }
     const startingCapitalCents =
-      body?.startingCapitalUsd !== undefined
-        ? parseUsdToCents(body.startingCapitalUsd)
+      'startingCapitalUsd' in body
+        ? typeof body.startingCapitalUsd === 'string' || typeof body.startingCapitalUsd === 'number'
+          ? parseUsdToCents(body.startingCapitalUsd) : null
         : parseUsdToCents('100000');
     if (
       startingCapitalCents === null ||
@@ -74,14 +90,9 @@ export async function POST(request: NextRequest) {
       demo: true,
     }, { status: existing ? 200 : 201 });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Unable to create demo portfolio',
-      },
-      { status: 400 }
-    );
+    if (error instanceof RequestJsonError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return unavailable(error);
   }
 }
