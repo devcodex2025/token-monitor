@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
 import { parseUsdToCents } from '@/lib/portfolioAccounting';
+import { readRequestJson, RequestJsonError } from '@/lib/requestJson';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,15 +20,22 @@ export async function POST(
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
-  let startingCapitalCents = parseUsdToCents('100000');
+  let body: unknown;
   try {
-    const body = await request.json();
-    if (body?.startingCapitalUsd !== undefined) {
-      startingCapitalCents = parseUsdToCents(body.startingCapitalUsd);
+    body = await readRequestJson(request, 4096);
+  } catch (error) {
+    if (error instanceof RequestJsonError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
-  } catch {
-    startingCapitalCents = parseUsdToCents('100000');
+    throw error;
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'A JSON object is required' }, { status: 400 });
+  }
+  const startingCapitalCents = 'startingCapitalUsd' in body
+    ? typeof body.startingCapitalUsd === 'string' || typeof body.startingCapitalUsd === 'number'
+      ? parseUsdToCents(body.startingCapitalUsd) : null
+    : parseUsdToCents('100000');
   if (
     startingCapitalCents === null ||
     startingCapitalCents < 1000n ||
