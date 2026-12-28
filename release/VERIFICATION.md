@@ -20,6 +20,9 @@ The missing source-side preview build guard is now implemented and verified in `
 
 ## Current scoped evidence
 
+CURRENT-APPLICATION-BUILD-20261227 (external verification task) — Протестовано; Виконано (VERIFIED). Committed source e87df7c exported to C staging:610files exactly match the commit-tagged Git ZIP; Windows CRLF conversion explains two initial comparison failures (recorded). Production build exit0,49static pages, embedded/explicit TypeScript0, existing route inventory0(110routes), metadata0 and11Smart Money provider-failure regressions0. Provider fetch/HTTP/HTTPS and background workers blocked by verification harness, credentials removed; guard assertions0. This is not an OS-level network sandbox. Independent read-only review passed.27standalone trace omissions caused by dependency junction remain: portability and hosted final build are not verified. External current-application-build-task.json records commands/exits/limits and local evidence commit.
+
+
 RUNNER-STATE-ADOPTION-20261227 (external operations task) — Протестовано; Виконано (VERIFIED). Fresh reviewed plan82e65ea applied29terminal transitions under both locks (exit0). Exact content-addressed backup, unchanged globals/pause/old attempts/counters and58VERIFIED(including pilot)/7BLOCKED/0READY/0RUNNING verified. Runner.load preserved all adopted items; only existing non-adopted BLOCKED evidence/reason refresh in memory. An initial overbroad equality assertion exit1 is retained with diagnosis; corrected invariants exit0 and independent post-review confirmed results. Service inactive(exit3)/disabled(exit1), no cloud calls. External runner-state-adoption-current.json records plan/backup/local evidence commit; report.md refreshed with historical-pause annotation. Main table counts exclude pilot and this separate operations receipt.
 
 
