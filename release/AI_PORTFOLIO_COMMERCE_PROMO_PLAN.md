@@ -40,7 +40,7 @@
 
 ## Комісія: рішення перед увімкненням
 
-Поки не визначені: ставка в basis points, гаманець/authority отримувача, fee mint/accounts та правила для тарифів. Не підставляти самостійно 0.5% чи іншу ставку. Ініціалізація on-chain fee/referral accounts може вимагати rent і підпису; не виконувати її автоматично.
+Користувач погодив 50 bps (0,5%) для всіх тарифів та authority `kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95`. Pure helper JUPITER-FEE-POLICY-001 перевірений локально; JUPITER-QUOTE-FEES-001 загалом IN_PROGRESS. Fee mint/accounts, RPC-read freshness, транзакційна перевірка та фактичний receipt ще не підтверджені. Ініціалізація on-chain fee/referral accounts може вимагати rent і підпису; не виконувати її автоматично.
 
 За перевіреною 2026-12-27 документацією /order підтримує referralAccount/referralFee з вимогами Referral Program, а /build — platformFeeBps/feeAccount та власну збірку транзакції. Це варіанти для ADR, а не вже обраний контракт. Перевіряти response fee fields: відсутній потрібний referral token account може призвести до виконання без нашої комісії. У такому випадку MVP має повідомити про проблему й заблокувати очікуваний fee-bearing checkout.
 

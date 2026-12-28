@@ -32,8 +32,9 @@ show the integrator fee and its mint separately from network/rent/priority costs
 and require actual confirmed fee-account credit before treating revenue as earned.
 The user subsequently supplied recipient authority
 `kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95` and requested uniform pricing.
-The numeric rate and mint-specific receiving accounts remain unapproved or
-unverified; no revenue projection is established. See [fee research](SWAP_FEE_BENCHMARK.md).
+The user subsequently approved50bps uniformly. Mint-specific receiving accounts
+remain unconfigured/unverified; no revenue projection is established.
+See [fee research](SWAP_FEE_BENCHMARK.md).
 
 ## Access and bounded route evidence
 
@@ -76,9 +77,9 @@ the chosen mainnet RPC only after the user approves the specific real action.
 
 ## Required decisions and next work
 
-Before enabling JUPITER-QUOTE-FEES-001 / real buy, obtain the user's fee basis
-points and allowed fee mint/accounts; use the supplied authority and uniform
-plan policy described in the fee research. Verify
+Before enabling JUPITER-QUOTE-FEES-001 / real buy, configure the allowed fee
+mint/accounts; use the approved50bps,supplied authority and uniform plan policy
+described in the fee research. Verify
 the account's onchain mint/owner/token program, supported token extensions and
 RPC budget. Account creation can require rent and signing; never initialize it
 automatically. Production flags must fail closed when policy is absent.

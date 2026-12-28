@@ -2997,8 +2997,18 @@
           ],
           "existing_tests": [],
           "role": "implementation",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "IN_PROGRESS",
+          "evidence": [
+            "User approved uniform50bps and suppliedrecipient. JUPITER-FEE-POLICY-001 purehelper VERIFIED after5tests/TypeScript/review; full quote/transaction/account/RPC/fee receipts remainopen."
+          ],
+          "implementation_children": [
+            {
+              "id": "JUPITER-FEE-POLICY-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-fee-policy-current.json",
+              "scope": "Pure policy helper only; no endpoint or network enforcement yet"
+            }
+          ]
         },
         {
           "id": "JUPITER-WALLET-BUY-001",

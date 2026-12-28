@@ -17,13 +17,13 @@ Solflare's published0.5% default slippage is not a swap platform fee and was
 excluded. BullX's old published1% schedule was not treated as a current active
 competitor quote without verifying its trading availability.
 
-## Recommendation awaiting rate approval
+## Approved rate
 
-Recommend **50bps (0.5%) per successful swap**, uniformly for all plans and both
+User approved **50bps (0.5%) per successful swap**, uniformly for all plans and both
 crypto/tokenized-stock swaps; no volume tiers or cashback required for MVP.
 This is below the four headline comparator fees while retaining a simple fee
 model. It is not a profitability forecast; provider/RPC/support costs and actual
-volumes remain to be measured. The user approved uniformity, not a numeric rate.
+volumes remain to be measured. Approval of the rate is not activation of real buys.
 
 Illustrative fee arithmetic only:100USD swap notional →0.50USD platform fee;
 1000USD →5USD. On /order referrals, Jupiter's documented20% integrator share
@@ -46,7 +46,7 @@ matching and demo accounting are unchanged. If the user intends a surcharge on
 subscription payments too, its basis and disclosure need a separate explicit
 contract rather than silently modifying existing billing.
 
-Before real-buy activation: approved bps, supported fee mint/token account,
+Before real-buy activation: supported fee mint/token account,
 transaction verification, exact fee display and receipt reconciliation, plus
 current trading/account/provider release gates. Pending decision does not block
 offline implementation of the fail-closed policy and validation tests.
