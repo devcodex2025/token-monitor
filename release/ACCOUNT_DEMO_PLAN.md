@@ -1,6 +1,6 @@
 # Кабінет користувача та демо-портфоліо: одна завершена production-фіча
 
-Epic: `ACCOUNT-DEMO-001`, priority P2. Requested 2026-12-26. Status: **IN_PROGRESS**. Local verification and isolated hosted wallet acceptance passed. Current interactive Google round trip remains pending. Production baseline: `d5ab71b`.
+Epic: `ACCOUNT-DEMO-001`, priority P2. Requested 2026-12-26. Status: **IN_PROGRESS**. Local verification and isolated hosted wallet acceptance passed. Current-source Google round trip, settings reload and responsive account smoke passed on isolated preview `95440ee` (2026-12-28). Hosted two-user ownership and successful fresh-quote demo trades remain open. Production baseline: `61d0444`; this epic is not fully released.
 
 Наступний продуктовий етап після контрольної перевірки Live Monitor та його квот. Семиденне спостереження за сигналами може тривати паралельно після налаштування його провайдера/воркера. Роботи з безпеки, ізоляції даних та білінгу зберігають пріоритет P0.
 
