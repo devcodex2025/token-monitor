@@ -659,9 +659,10 @@
       ],
       "status": "BLOCKED",
       "evidence": [
-        "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26."
+        "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26.",
+        "PREVIEW-ROLLBACK-HTTP-20261228 external child VERIFIED: existing isolated stable preview alias9Nq→8ho→9Nq, bothphase HTTP billing/providers/401/clientCSS markers pass; production unchanged. InitialrestoreCSS anomaly retained/rootcauseunknown; finalboundedplain/cachebusted probes pass. NoactualOAuth/currentlocalcandidate/DBorproductionrollbackclaim. Receipt preview-rollback-http-current.json."
       ],
-      "blocker": "Protected preview, interactive OAuth and read-only production smoke are verified. Public GA funnel instrumentation is locally VERIFIED; actual receipt in existing authorized GA property, monitoring alert delivery and rollback rehearsal remain open.",
+      "blocker": "Public GA funnel instrumentation and existing preview HTTP rollback/restoration are VERIFIED. Actual authorized GA property receipt, monitoring alert delivery and complete authenticated/current-candidate rollback rehearsal remain open.",
       "checkpoint_status": "BLOCKED",
       "checkpoint_commit": null
     },
