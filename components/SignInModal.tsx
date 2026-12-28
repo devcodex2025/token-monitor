@@ -7,6 +7,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { getProviders, signIn } from 'next-auth/react';
 import bs58 from 'bs58';
 import { ShimmeringText } from '@/components/bklit/shimmering-text';
+import { trackProductIntent } from '@/lib/productAnalytics';
 
 export default function SignInModal({
   open,
@@ -147,11 +148,12 @@ export default function SignInModal({
           <button
             type="button"
             disabled={googleState !== 'available'}
-            onClick={() =>
+            onClick={() => {
+              trackProductIntent({ name: 'sign_in_started', method: 'google' });
               void signIn('google', {
                 callbackUrl: window.location.pathname,
-              })
-            }
+              });
+            }}
             className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] px-3 py-2 text-left text-sm font-semibold text-[#e3e3e3] transition-colors hover:bg-[#232324] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-accent disabled:cursor-not-allowed disabled:opacity-70"
           >
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white" aria-hidden="true">
@@ -170,6 +172,7 @@ export default function SignInModal({
             type="button"
             onClick={() => {
               if (connected && !signMessage) { setMessage('This wallet does not support message signing. Choose another wallet.'); return; }
+              trackProductIntent({ name: 'sign_in_started', method: 'wallet' });
               setWalletRequested(true); if (!connected) setVisible(true);
             }}
             className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-terminal-outline bg-terminal-bg px-3 py-2 text-left text-sm font-semibold text-terminal-text transition-colors hover:bg-terminal-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terminal-accent"

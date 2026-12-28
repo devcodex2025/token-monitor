@@ -19,6 +19,7 @@ import {
   USDC,
 } from '@/lib/plans';
 import SignInModal from './SignInModal';
+import { trackProductIntent, trackVerifiedCheckout } from '@/lib/productAnalytics';
 import PlanComparison, { planIds } from './PlanComparison';
 
 const standardSavings = annualSavings('standard');
@@ -134,6 +135,7 @@ export default function PlanCheckout() {
     setAccount(data.account);
     setPending(null);
     setMessage('Payment verified. Your plan is active.');
+    trackVerifiedCheckout(receipt.reference);
     try {
       localStorage.removeItem(key);
     } catch {}
@@ -164,14 +166,15 @@ export default function PlanCheckout() {
       return;
     }
     setOffer(null);
-    void run(async () =>
+    void run(async () => {
       setOffer({
         ...(await api({ action: 'prepare', plan, wallet, period, price: planPrice(plan, period) })),
         wallet,
         plan,
         period,
-      }),
-    );
+      });
+      trackProductIntent({ name: 'checkout_quote_ready', plan, period });
+    });
   }
   return (
     <>

@@ -661,7 +661,7 @@
       "evidence": [
         "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26."
       ],
-      "blocker": "Protected Preview, interactive OAuth and read-only production smoke are verified. Conversion event receipt, monitoring alert delivery and rollback rehearsal remain open.",
+      "blocker": "Protected preview, interactive OAuth and read-only production smoke are verified. Public GA funnel instrumentation is locally VERIFIED; actual receipt in existing authorized GA property, monitoring alert delivery and rollback rehearsal remain open.",
       "checkpoint_status": "BLOCKED",
       "checkpoint_commit": null
     },
@@ -2495,6 +2495,40 @@
         "Actual read-only dry-run against owned integration5932349 — exit0,28terminal changes. First-parent plan equals prior reviewed mapping; no actual state change. New plan required after this code commit before apply.",
         "Independent read-only review: no blocking safety defects; first-parent semantics and verification-history regressions addressed. Added queue-evidence docs-only regression also passed.",
         "Виконано (VERIFIED): offline checkpoint adoption utility only; actual state adoption and service resume remain separate actions. No cloud calls. Commit hash in external runner-checkpoint-sync-current.json."
+      ],
+      "checkpoint_commit": null
+    },
+    {
+      "id": "CONVERSION-EVENTS-20261228",
+      "priority": 4,
+      "title": "Instrument existing GA public onboarding and server-verified checkout funnel without identity leakage",
+      "source": "Original P4 onboarding/conversion analytics; PREVIEW-001 missing conversion receipt",
+      "files": [
+        "lib/productAnalytics.ts",
+        "components/GoogleAnalytics.tsx",
+        "components/PlanCheckout.tsx",
+        "components/SignInModal.tsx",
+        "tests/verify_product_analytics.ts",
+        "tests/verify_conversion_browser.mjs",
+        "release/CONVERSION_TRACKING.md"
+      ],
+      "dependencies": [],
+      "acceptance": [
+        "Use existing GA integration only; fixed event and parameter allowlists, no wallet/email/signature/order reference outbound",
+        "No events on private routes, absent GA sink, Do Not Track/global privacy preference or disabled analytics",
+        "Emit payment verification only after successful server verification, never pending/failed; per-page receipt dedupe",
+        "Unit tests, TypeScript and actual client browser390/1365both themes with mocked payment responses and no real signing/funds",
+        "Independent review and focused local commit; actual GA property receipt remains separate hosted gate"
+      ],
+      "status": "VERIFIED",
+      "checkpoint_status": "VERIFIED",
+      "evidence": [
+        "Протестовано: node tests/verify_conversion_browser.mjs against old C-built client reproduced absent verified-payment event (exit1,0 !=1). New production client final suite exit0,28scenarios390/1365px standard/orange:confirmed/pending/failed payment,privatepath,DNT,GPC,Googleintent. No signing,funds,realOAuth or external browser requests.",
+        "Протестовано: node node_modules/tsx/dist/cli.mjs tests/verify_product_analytics.ts — exit0; allowlists,throwing/missing sink,invalid input,per-page dedupe and capacity. node node_modules/typescript/bin/tsc --noEmit --incremental false — exit0; git diff --check — exit0.",
+        "Final C production build — exit0;339application source text files match focused working source (line endings normalized). Initial build HTTP guard blocked existing Google Font (exit1); verified fonts-only allowlist harness solved that with market providers still blocked.27standalone omissions remain.",
+        "First postpatch browser attempt failed on mockNextAuth navigation context after six passing cases (exit1); corrected navigation wait, final28cases passed. No product defect hidden.",
+        "Independent read-only implementation/final review passed. Wallet intent and quote-ready are helper/unit+code-review covered, not connected-wallet browser cases. No claim of actual GA property delivery, site-wide analytics opt-out or exact financial counts.",
+        "Виконано (VERIFIED): scoped existing-GA public funnel instrumentation. PREVIEW-001 delivery/monitoring/rollback remains BLOCKED. External conversion-events-current.json contains command exits/limits/source hashes and local commit after commit."
       ],
       "checkpoint_commit": null
     }

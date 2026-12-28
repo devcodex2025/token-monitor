@@ -8,9 +8,9 @@ Updated 2026-12-27 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 | P1 | 11 | 1 |
 | P2 | 16 | 2 |
 | P3 | 7 | 0 |
-| P4 | 8 | 1 |
+| P4 | 9 | 1 |
 | P5 | 0 | 1 |
-| Total | 57 | 7 |
+| Total | 58 | 7 |
 
 The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANNED implementation tasks (Rust optional); only its planning artifact is VERIFIED, no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is an eighth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
@@ -19,6 +19,9 @@ The verified pilot is additional. The new AI Skill/Jupiter/promo epic has10PLANN
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+CONVERSION-EVENTS-20261228 — Протестовано; Виконано (VERIFIED). Existing GA gets fixed public sign-in intent,quote-ready and server-verified payment observations. No IDs/signatures/reference/amount sent; bounded per-page dedupe and failure isolation. Unit/TypeScript/final production build/diff checks exit0;28actual compiled client browser cases390/1365px both themes exit0 with fully mocked APIs and external requests aborted. Initial missing-event baseline and font-isolation/navigation-fixture failures are recorded. Independent review passed. DNT/GPC affect new funnel events only, not existing pageviews/script loading; wallet intent/quote-ready are helper+review covered. No real GA delivery or financial-ledger claim. See CONVERSION_TRACKING.md and external conversion-events-current.json. PREVIEW-001 remains BLOCKED. This new reviewed task is not yet imported into the paused CLI state; a fresh checkpoint plan after authorized cache cleanup is required before resume.
+
 
 CURRENT-APPLICATION-BUILD-20261227 (external verification task) — Протестовано; Виконано (VERIFIED). Committed source e87df7c exported to C staging:610files exactly match the commit-tagged Git ZIP; Windows CRLF conversion explains two initial comparison failures (recorded). Production build exit0,49static pages, embedded/explicit TypeScript0, existing route inventory0(110routes), metadata0 and11Smart Money provider-failure regressions0. Provider fetch/HTTP/HTTPS and background workers blocked by verification harness, credentials removed; guard assertions0. This is not an OS-level network sandbox. Independent read-only review passed.27standalone trace omissions caused by dependency junction remain: portability and hosted final build are not verified. External current-application-build-task.json records commands/exits/limits and local evidence commit.
 
