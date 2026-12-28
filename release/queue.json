@@ -2970,8 +2970,11 @@
           ],
           "existing_tests": [],
           "role": "triage",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            "jupiter-feasibility-current.json; officialcurrentdocs and2keylessno-takerGET200; selected/buildTypeScriptv0; devnetunverified,real execution/fee policy notverified.",
+            "Independent read-only docs/receipt review passed; diff0; researchonly,no live trading/devnet claim."
+          ]
         },
         {
           "id": "JUPITER-QUOTE-FEES-001",
