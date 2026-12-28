@@ -1,6 +1,6 @@
 # Release verification dashboard
 
-Updated 2026-12-28 UTC. This snapshot supersedes the older 2026-12-26 dashboard. Source: `release/queue.json` checkpoint statuses plus the external account release gate. Counts describe scoped tasks, not complete product features.
+Updated 2026-12-29 UTC. This snapshot supersedes the older 2026-12-26 dashboard. Source: `release/queue.json` checkpoint statuses plus the external account release gate. Counts describe scoped tasks, not complete product features.
 
 | Priority | VERIFIED | BLOCKED |
 |---|---:|---:|
@@ -19,6 +19,8 @@ The verified pilot is additional. The AI Skill/Jupiter/promo epic has3VERIFIED s
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
 ## Current scoped evidence
+
+JUPITER-BUILD-PREPARATION-001 - Протестовано; Виконано (VERIFIED), request-preparation scope. Independent read-only review passed. A pure server preparation adapter composes approved50bps fee policy with strict5-field client input,canonical addresses,positiveu64 native amount and explicit integer slippage0-500bps (MVP5%cap,not a default recommendation). Trusted caller fee snapshot must be mainnet-labelled,positive safe slot and younger15seconds with no future time; label/clock are caller assertions,not RPC authentication. Fixed/build URL,v0,serverfeeaccount; unsupported clientfee/recipient/network/URL fields rejected. Current official/build reference does not list swapMode query,so ExactIn is carried as required response metadata for the next validation gate rather than sent as an undocumented parameter. Missing-module red1,combined11tests0,typegen/TypeScript/diff0. No fetch,endpoint,quote-response validation,signing or execution; full quote/trading gate remains IN_PROGRESS. External jupiter-build-preparation-current.json records evidence.
 
 JUPITER-FEE-POLICY-001 - Протестовано; Виконано (VERIFIED), pure policy helper scope. Independent read-only review passed; diff exit0. User approved50bps uniformly after competitor analysis. New pure TypeScript policy helper fixes50bps/recipient and exactu64 integer floor fee; rejects dust-zero fee. Trusted-server caller must supply configured fee account and fresh trusted-RPC snapshot: canonical pair/fee mint,matching account address,legacySPLprogram/165byte/non-executable/initialized state,mint/authority,no delegates and safe close authority required. Missing/mismatched/Token2022 fee accounts fail closed; Token2022 extensions need separate support,not silently accepted. Five fixture tests exit0; missing-module red1; typegen/TypeScript exit0. Helper is not yet connected to a quote/execute endpoint; it does not establish RPC freshness,transaction fee instructions or actual receipts. Full JUPITER-QUOTE-FEES-001 and real-buy release remain open. No network/account creation/signing/funds,billing/demo changes. External jupiter-fee-policy-current.json retains commands/scope.
 
