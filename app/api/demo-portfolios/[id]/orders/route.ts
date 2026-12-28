@@ -13,6 +13,8 @@ import {
 import crypto from 'node:crypto';
 import { checkPortfolioAsset } from '@/lib/portfolioAssets';
 import { getPortfolioQuote } from '@/lib/portfolioQuotes';
+import { readRequestJson, RequestJsonError } from '@/lib/requestJson';
+import { safeErrorDetails } from '@/lib/safeError';
 import {
   executeMarketOrder,
   PortfolioTradingError,
@@ -20,71 +22,86 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+function unavailable(error: unknown) {
+  console.error('Demo order request failed:', safeErrorDetails(error));
+  return NextResponse.json({ error: 'Demo orders are temporarily unavailable.' }, {
+    status: 503, headers: { 'Cache-Control': 'private, no-store' },
+  });
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  try {
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+    const { id: portfolioId } = await params;
+    const portfolio = await getPortfolioById(portfolioId, user.id);
+    if (!portfolio) {
+      return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
+    }
+    const status =
+      request.nextUrl.searchParams.get('status') || 'all';
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(request.nextUrl.searchParams.get('limit') || 50))
+    );
+    let sql = `
+      SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
+        asset_mint AS "assetMint", asset_name AS "assetName",
+        asset_symbol AS "assetSymbol", side, order_type AS "orderType",
+        quantity_units AS "quantityUnits", limit_price_cents AS "limitPriceCents",
+        stop_price_cents AS "stopPriceCents",
+        limit_price_units AS "limitPriceUnits", stop_price_units AS "stopPriceUnits",
+        reserved_cash_cents AS "reservedCashCents",
+        reserved_quantity_units AS "reservedQuantityUnits",
+        status, expires_at AS "expiresAt", created_at AS "createdAt",
+        updated_at AS "updatedAt", idempotency_key AS "idempotencyKey",
+        rejection_reason AS "rejectionReason"
+      FROM token_monitor.demo_portfolio_orders
+      WHERE portfolio_id = ?
+    `;
+    const args: Array<string | number> = [portfolio.id];
+    if (status !== 'all') {
+      sql += ' AND status = ?';
+      args.push(status);
+    }
+    sql += ' ORDER BY created_at DESC LIMIT ?';
+    args.push(limit);
+    const rows = await getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
+    const orders = rows.map((row) => {
+      const limit = typeof row.limitPriceUnits === 'string' ? BigInt(row.limitPriceUnits) : typeof row.limitPriceCents === 'string' ? BigInt(row.limitPriceCents) * PRICE_UNITS_PER_CENT : null;
+      const stop = typeof row.stopPriceUnits === 'string' ? BigInt(row.stopPriceUnits) : typeof row.stopPriceCents === 'string' ? BigInt(row.stopPriceCents) * PRICE_UNITS_PER_CENT : null;
+      return { ...row, limitPriceCents: limit === null ? null : legacyPriceCents(limit), stopPriceCents: stop === null ? null : legacyPriceCents(stop), limitPriceUsd: limit === null ? null : priceUnitsToUsdString(limit), stopPriceUsd: stop === null ? null : priceUnitsToUsdString(stop) };
+    });
+    return NextResponse.json({ orders });
+  } catch (error) {
+    return unavailable(error);
   }
-  const { id: portfolioId } = await params;
-  const portfolio = await getPortfolioById(portfolioId, user.id);
-  if (!portfolio) {
-    return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
-  }
-  const status =
-    request.nextUrl.searchParams.get('status') || 'all';
-  const limit = Math.min(
-    100,
-    Math.max(1, Number(request.nextUrl.searchParams.get('limit') || 50))
-  );
-  let sql = `
-    SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
-      asset_mint AS "assetMint", asset_name AS "assetName",
-      asset_symbol AS "assetSymbol", side, order_type AS "orderType",
-      quantity_units AS "quantityUnits", limit_price_cents AS "limitPriceCents",
-      stop_price_cents AS "stopPriceCents",
-      limit_price_units AS "limitPriceUnits", stop_price_units AS "stopPriceUnits",
-      reserved_cash_cents AS "reservedCashCents",
-      reserved_quantity_units AS "reservedQuantityUnits",
-      status, expires_at AS "expiresAt", created_at AS "createdAt",
-      updated_at AS "updatedAt", idempotency_key AS "idempotencyKey",
-      rejection_reason AS "rejectionReason"
-    FROM token_monitor.demo_portfolio_orders
-    WHERE portfolio_id = ?
-  `;
-  const args: Array<string | number> = [portfolio.id];
-  if (status !== 'all') {
-    sql += ' AND status = ?';
-    args.push(status);
-  }
-  sql += ' ORDER BY created_at DESC LIMIT ?';
-  args.push(limit);
-  const rows = await getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
-  const orders = rows.map((row) => {
-    const limit = typeof row.limitPriceUnits === 'string' ? BigInt(row.limitPriceUnits) : typeof row.limitPriceCents === 'string' ? BigInt(row.limitPriceCents) * PRICE_UNITS_PER_CENT : null;
-    const stop = typeof row.stopPriceUnits === 'string' ? BigInt(row.stopPriceUnits) : typeof row.stopPriceCents === 'string' ? BigInt(row.stopPriceCents) * PRICE_UNITS_PER_CENT : null;
-    return { ...row, limitPriceCents: limit === null ? null : legacyPriceCents(limit), stopPriceCents: stop === null ? null : legacyPriceCents(stop), limitPriceUsd: limit === null ? null : priceUnitsToUsdString(limit), stopPriceUsd: stop === null ? null : priceUnitsToUsdString(stop) };
-  });
-  return NextResponse.json({ orders });
 }
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  }
-  const { id: portfolioId } = await params;
-  const portfolio = await getPortfolioById(portfolioId, user.id);
-  if (!portfolio) {
-    return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
-  }
   try {
-    const body = await request.json();
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+    const { id: portfolioId } = await params;
+    const portfolio = await getPortfolioById(portfolioId, user.id);
+    if (!portfolio) {
+      return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
+    }
+    const payload = await readRequestJson(request, 4096);
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return NextResponse.json({ error: 'A JSON object is required' }, { status: 400 });
+    }
+    const body = payload as Record<string, unknown>;
     const orderType =
       typeof body?.orderType === 'string'
         ? body.orderType
@@ -345,16 +362,12 @@ export async function POST(
       executionPriceUsd: priceUnitsToUsdString(result.executionPriceUnits),
     });
   } catch (error) {
-    const status =
-      error instanceof PortfolioTradingError ? 409 : 400;
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Unable to execute simulated market order',
-      },
-      { status }
-    );
+    if (error instanceof RequestJsonError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof PortfolioTradingError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    return unavailable(error);
   }
 }
