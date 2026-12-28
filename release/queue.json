@@ -660,9 +660,10 @@
       "status": "BLOCKED",
       "evidence": [
         "Clean build and route inventory passed in UI-001. OPS-001 verified production route availability. Preview runtime-log retrieval recorded the Smart Money directory request on 2026-12-26.",
-        "PREVIEW-ROLLBACK-HTTP-20261228 external child VERIFIED: existing isolated stable preview alias9Nq→8ho→9Nq, bothphase HTTP billing/providers/401/clientCSS markers pass; production unchanged. InitialrestoreCSS anomaly retained/rootcauseunknown; finalboundedplain/cachebusted probes pass. NoactualOAuth/currentlocalcandidate/DBorproductionrollbackclaim. Receipt preview-rollback-http-current.json."
+        "PREVIEW-ROLLBACK-HTTP-20261228 external child VERIFIED: existing isolated stable preview alias9Nq→8ho→9Nq, bothphase HTTP billing/providers/401/clientCSS markers pass; production unchanged. InitialrestoreCSS anomaly retained/rootcauseunknown; finalboundedplain/cachebusted probes pass. NoactualOAuth/currentlocalcandidate/DBorproductionrollbackclaim. Receipt preview-rollback-http-current.json.",
+        "PREVIEW-POST-ROLLBACK-GOOGLE-20261228 external child VERIFIED: afterstablealiasrestored to d11, approvedtestGoogle session observed; actualsignout/chooser/relogin/settings/reload passed. No credentials/codes/cookies retained or profile changes. Scope excludes authenticatedsessionwhile8hoactive/currentlocalcandidate/two-user/demo. Receipt preview-post-rollback-google-current.json."
       ],
-      "blocker": "Public GA funnel instrumentation and existing preview HTTP rollback/restoration are VERIFIED. Actual authorized GA property receipt, monitoring alert delivery and complete authenticated/current-candidate rollback rehearsal remain open.",
+      "blocker": "Existing preview HTTP rollback/restoration and post-restoration Google relogin/reload are VERIFIED. Actual authorized GA property receipt, monitoring alert delivery and full current-candidate/authenticated rollback acceptance remain open.",
       "checkpoint_status": "BLOCKED",
       "checkpoint_commit": null
     },

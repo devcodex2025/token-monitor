@@ -20,6 +20,9 @@ The missing source-side preview build guard is now implemented and verified in `
 
 ## Current scoped evidence
 
+PREVIEW-POST-ROLLBACK-GOOGLE-20261228 (external browser task) — Протестовано; Виконано (VERIFIED). On restored d11b62a stablepreview:existing approved Google session observed, actualsignout→Googleaccountchooser→approvedaccountcallback→settings→reload passed. Email/methodgoogle,Free/defaultproviderprofile retained; profile not changed. Temporarytabclosed,user tabs untouched,no codes/cookies/credentials retained. CUA returns UI outcomes, not shell exits; scope assertions/read-only evidence review exit0. Does not prove session while rollback snapshot active,current localcandidate,two-user or demo trades. External preview-post-rollback-google-current.json stores observations/local evidence commit.
+
+
 PREVIEW-ROLLBACK-HTTP-20261228 (external operations task) — Протестовано; Виконано (VERIFIED). Existing isolated stable preview alias9Nq(d11b62a)→8ho(56dbf74)→9Nq; fresh mapping guards and finally restore. Both phases passed billing200/disabled,providers200/stableGooglecallback,anonymousdemo401 and distinct CSS build markers. Initial restored CSS smoke failed; later cache-busted and bounded plain probes passed. Root cause unknown; cache/propagation only suspected. Manifest assertions/source equivalence exit0; independent pre/post review passed. Production61d/dpl6m READY unchanged. No actual OAuth/current local candidate/DB/production rollback claim. External preview-rollback-http-current.json holds per-phase evidence/recovery rule and local commit.
 
 
