@@ -20,6 +20,9 @@ The missing source-side preview build guard is now implemented and verified in `
 
 ## Current scoped evidence
 
+HOSTED-DEMO-WORKFLOW-20261228 (external acceptance task) — BLOCKED, not completed. Approved Google QA user baseline0portfolios/sessions; bothstock/crypto created1000virtualUSD, capturedIDs/session pairs, reloadcash persisted. Actual NVDAx andWrappedSOL quotes returned Fresh market quote unavailable; validquantity1stilldisabledSimulateBuy,0submissions/trades/orders/positions. Cryptohistory empty. Guardedsingletransactioncleanup restoredcapturedrows0acrossall11demo tables; QAuserpreserved andportfolio/sessioncounts0. Independentpre/post review passed. Successfultrade/P&L andprovider rootcause remain unverified; no syntheticprices/timestamps used. Evidence/cleanupSQL: external hosted-demo-workflow-current.json and hosted-demo-cleanup-20261228.sql. No VERIFIED task marker or full release claim.
+
+
 PREVIEW-POST-ROLLBACK-GOOGLE-20261228 (external browser task) — Протестовано; Виконано (VERIFIED). On restored d11b62a stablepreview:existing approved Google session observed, actualsignout→Googleaccountchooser→approvedaccountcallback→settings→reload passed. Email/methodgoogle,Free/defaultproviderprofile retained; profile not changed. Temporarytabclosed,user tabs untouched,no codes/cookies/credentials retained. CUA returns UI outcomes, not shell exits; scope assertions/read-only evidence review exit0. Does not prove session while rollback snapshot active,current localcandidate,two-user or demo trades. External preview-post-rollback-google-current.json stores observations/local evidence commit.
 
 
