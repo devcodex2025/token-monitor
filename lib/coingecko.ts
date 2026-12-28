@@ -56,8 +56,9 @@ globalForCache.__cgInFlight = inFlight;
 globalForCache.__cgBackgroundRefreshes = backgroundRefreshes;
 globalForCache.__cgCooldowns = cooldowns;
 
-function providerBucket(headers: Record<string, string>): string {
-  return headers['x-cg-pro-api-key'] ? 'pro' : headers['x-cg-demo-api-key'] ? 'demo' : 'public';
+function providerBucket(headers: Record<string, string>, url?: string): string {
+  return headers['x-cg-pro-api-key'] ? 'pro' : headers['x-cg-demo-api-key'] ? 'demo'
+    : url && new URL(url).origin === 'https://api.coingecko.com' ? 'coingecko-public' : 'public';
 }
 
 function retryAfterMs(value: unknown, now: number): number {
@@ -67,8 +68,8 @@ function retryAfterMs(value: unknown, now: number): number {
   return Number.isFinite(delay) ? Math.max(1000, Math.min(300_000, delay)) : 60_000;
 }
 
-function isProviderCoolingDown(headers: Record<string, string>): boolean {
-  const cooldown = cooldowns.get(providerBucket(headers));
+function isProviderCoolingDown(headers: Record<string, string>, url: string): boolean {
+  const cooldown = cooldowns.get(providerBucket(headers, url));
   return Boolean(cooldown && cooldown.until > Date.now());
 }
 
@@ -82,7 +83,7 @@ export function providerErrorHeaders(status: number) {
 }
 
 async function requestCoinGecko<T>(url: string, headers: Record<string, string>, attempt = 0): Promise<{data:T}> {
-  const bucket = providerBucket(headers);
+  const bucket = providerBucket(headers, url);
   const cooldown = cooldowns.get(bucket);
   if (cooldown && cooldown.until > Date.now()) throw cooldown.error;
   if (cooldown) cooldowns.delete(bucket);
@@ -224,7 +225,7 @@ async function fetchJsonWithCache<T>(
 
     const stale = staleCache.get(cacheKey);
     if (stale && Date.now() < stale.staleExpiresAt) {
-      if (!backgroundRefreshes.has(cacheKey) && !inFlight.has(cacheKey) && !isProviderCoolingDown(headers)) {
+      if (!backgroundRefreshes.has(cacheKey) && !inFlight.has(cacheKey) && !isProviderCoolingDown(headers, url)) {
         backgroundRefreshes.add(cacheKey);
         void (async () => {
           try {
@@ -461,10 +462,12 @@ export async function fetchSolanaTokenPools(tokenAddress: string, bypassCache = 
 
 export async function fetchSimpleTokenPricesSolanaWithMeta(
   addresses: string[],
-  bypassCache = false
+  bypassCache = false,
+  allowPublic = false
 ): Promise<{ prices: Record<string, SimpleUsdPrice>; fetchedAt: number | null }> {
   const cfg = resolveCoinGeckoConfig();
-  if (cfg.dataSource === 'geckoterminal-public') {
+  // Keep keyless requests opt-in for dated portfolio quotes; wallet scans retain their existing call budget.
+  if (cfg.dataSource === 'geckoterminal-public' && !allowPublic) {
     return { prices: {}, fetchedAt: null };
   }
   const uniqueAddresses = Array.from(new Set(addresses.filter(Boolean)));
