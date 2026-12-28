@@ -4,6 +4,7 @@ import { getPortfolioById } from '@/lib/portfolioDb';
 import { canonicalMintAddress, getPortfolioQuote } from '@/lib/portfolioQuotes';
 import { checkPortfolioAsset } from '@/lib/portfolioAssets';
 import { priceUnitsToUsdString } from '@/lib/portfolioAccounting';
+import { readRequestJson, RequestJsonError } from '@/lib/requestJson';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +21,18 @@ export async function POST(
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
-  const body = await request.json();
+  let body: unknown;
+  try {
+    body = await readRequestJson(request, 4096);
+  } catch (error) {
+    if (error instanceof RequestJsonError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    throw error;
+  }
   const mintAddress =
-    typeof body?.assetMint === 'string' ? body.assetMint.trim() : '';
+    body && typeof body === 'object' && 'assetMint' in body && typeof body.assetMint === 'string'
+      ? body.assetMint.trim() : '';
   if (!canonicalMintAddress(mintAddress)) {
     return NextResponse.json(
       { error: 'Invalid Solana mint address' },
