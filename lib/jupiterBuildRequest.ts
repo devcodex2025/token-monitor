@@ -5,6 +5,7 @@ export const MAX_SWAP_SLIPPAGE_BPS = 500;
 export const MAX_FEE_ACCOUNT_AGE_MS = 15000;
 const maxUnits = 18_446_744_073_709_551_615n;
 const fields = ['inputMint', 'outputMint', 'taker', 'amount', 'slippageBps'];
+const preparations = new WeakSet<object>();
 
 export class JupiterBuildRequestError extends Error {}
 
@@ -67,11 +68,19 @@ export function prepareJupiterBuildRequest(
     transactionVersion: '0',
     platformFeeBps: String(policy.platformFeeBps), feeAccount: policy.feeAccount,
   });
-  return Object.freeze({
+  const prepared = Object.freeze({
     url: `https://api.jup.ag/swap/v2/build?${params}`,
     feeMint: policy.feeMint,
     feeAccountContextSlot: snapshot.contextSlot,
+    feeAccountObservedAt: snapshot.observedAt,
     requiredSwapMode: 'ExactIn' as const,
     requiresTransactionReview: true as const,
   });
+  preparations.add(prepared);
+  return prepared;
+}
+
+/** Reject deserialized/client-forged preparations at the provider boundary. */
+export function isJupiterBuildPreparation(value: unknown): value is ReturnType<typeof prepareJupiterBuildRequest> {
+  return typeof value === 'object' && value !== null && preparations.has(value);
 }
