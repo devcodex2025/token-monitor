@@ -3001,7 +3001,8 @@
           "evidence": [
             "User approved uniform50bps and suppliedrecipient. JUPITER-FEE-POLICY-001 purehelper VERIFIED after5tests/TypeScript/review; full quote/transaction/account/RPC/fee receipts remainopen.",
             "JUPITER-BUILD-PREPARATION-001: combined11tests,typegen,tsc,diff exit0,independent review; no fetch/endpoint/execution.",
-            "JUPITER-BUILD-QUOTE-TRANSPORT-001:19combinedtests/typegen/tsc/diff0,independentreview;no actualprovider/signing/fee receipt claim."
+            "JUPITER-BUILD-QUOTE-TRANSPORT-001:19combinedtests/typegen/tsc/diff0,independentreview;no actualprovider/signing/fee receipt claim.",
+            "Unsigned2ATAsetup8tests/typegen/tsc/diff0;readRPCestimate1513950lamports,independentreview;noaccountcreated."
           ],
           "implementation_children": [
             {
@@ -3027,6 +3028,12 @@
               "status": "BLOCKED",
               "receipt": "jupiter-fee-account-discovery-current.json",
               "scope": "ActualUSDC/WSOLmint-specificownerreadsHTTP200/accountCount0;no creation/signing"
+            },
+            {
+              "id": "JUPITER-FEE-ACCOUNT-SETUP-PLAN-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-fee-setup-current.json",
+              "scope": "Unsignedsetup helper and readonlycostestimate;actualcreation/simulation/signing pending"
             }
           ],
           "external_dependencies": [
