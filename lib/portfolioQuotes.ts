@@ -60,7 +60,7 @@ function parseDatedPrice(price: unknown, seconds: unknown, onchain = false): Dat
 }
 
 async function loadDatedPrices(mints: string[], bypassCache: boolean, maxAge: number) {
-  const { prices } = await fetchSimpleTokenPricesSolanaWithMeta(mints, bypassCache);
+  const { prices } = await fetchSimpleTokenPricesSolanaWithMeta(mints, bypassCache, true);
   const selected = new Map<string, DatedPrice>();
   const needsOnchain = mints.filter(mint => {
     const price = parseDatedPrice(prices[mint]?.usd, prices[mint]?.last_updated_at);
@@ -104,8 +104,9 @@ function buildPortfolioQuote(
     marketCapUsdCents: parseUsdToCentsForQuote(attrs?.market_cap_usd),
     volume24hUsdCents: parseUsdToCentsForQuote(attrs?.volume_usd?.h24),
     liquidityUsdCents: liquidity,
-    dataSource: source === 'geckoterminal-public' ? 'GeckoTerminal public API'
-      : price.onchain ? 'CoinGecko Onchain' : `CoinGecko ${source}`,
+    dataSource: price.onchain
+      ? source === 'geckoterminal-public' ? 'GeckoTerminal public API' : 'CoinGecko Onchain'
+      : source === 'geckoterminal-public' ? 'CoinGecko public API' : `CoinGecko ${source}`,
     quoteTimestamp: timestamp,
     marketTimestamp: market?.fetchedAt ?? null,
     stale: ageMs < 0 || ageMs >= maxFreshnessMs,
