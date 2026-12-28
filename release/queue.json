@@ -3021,7 +3021,16 @@
               "status": "VERIFIED",
               "receipt": "jupiter-build-quote-current.json",
               "scope": "Offline boundedGET/response-summary only;instructions/feeapplication/RPC/endpoint integration pending"
+            },
+            {
+              "id": "JUPITER-FEE-ACCOUNT-DISCOVERY-001",
+              "status": "BLOCKED",
+              "receipt": "jupiter-fee-account-discovery-current.json",
+              "scope": "ActualUSDC/WSOLmint-specificownerreadsHTTP200/accountCount0;no creation/signing"
             }
+          ],
+          "external_dependencies": [
+            "SuitableinitialUSDC/WSOLfeeaccountsnotfound;explicitwallet-approvedprovisioningrequired. Offlinevalidationworkstillactionable."
           ]
         },
         {
