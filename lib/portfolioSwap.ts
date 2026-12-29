@@ -19,7 +19,8 @@ const feeOwner = new PublicKey(SWAP_FEE_AUTHORITY);
 export const feeAddress = getAssociatedTokenAddressSync(USDC_MINT, feeOwner);
 const mainnetGenesis = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const slippage = 50;
-const jupiter = new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
+export const portfolioSwapProgram = new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
+const jupiter = portfolioSwapProgram;
 const eventAuthority = PublicKey.findProgramAddressSync([Buffer.from('__event_authority')], jupiter)[0];
 type Candidate = Awaited<ReturnType<typeof fetchJupiterBuildCandidate>>;
 type Leg = { mint: PublicKey; amount: bigint; fee: bigint };
@@ -111,6 +112,18 @@ export async function checkPortfolioAvailability(connection: Pick<Connection, 'g
   } catch {
     return 'fee-account-invalid';
   }
+}
+
+export async function confirmPortfolioPurchase(connection: Pick<Connection, 'getSignatureStatus' | 'getBlockHeight'>,
+  signature: string, lastValidBlockHeight: number) {
+  const deadline = Date.now() + 90_000;
+  do {
+    const {value} = await connection.getSignatureStatus(signature);
+    if (value?.confirmationStatus === 'confirmed' || value?.confirmationStatus === 'finalized') return value;
+    if (await connection.getBlockHeight('confirmed') > lastValidBlockHeight) break;
+    await new Promise(resolve => setTimeout(resolve, 2500));
+  } while (Date.now() < deadline);
+  throw new Error('Checkout confirmation unavailable.');
 }
 
 export function portfolioBatch(plan: ReturnType<typeof allocatePortfolio>, start: number, size: number) {

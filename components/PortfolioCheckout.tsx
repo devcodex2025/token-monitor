@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
+import { Connection } from '@solana/web3.js';
 import bs58 from 'bs58';
-import { allocatePortfolio, checkPortfolioAvailability, portfolioBatch, preparePortfolio } from '@/lib/portfolioSwap';
+import { allocatePortfolio, checkPortfolioAvailability, confirmPortfolioPurchase, portfolioBatch, preparePortfolio } from '@/lib/portfolioSwap';
 import type { WeightedImportRow } from '@/lib/portfolioImportFormat';
 
 type Order = Awaited<ReturnType<typeof preparePortfolio>>;
@@ -21,7 +22,10 @@ const units = (n: bigint, decimals=6) => {
 };
 
 export default function PortfolioCheckout({rows,symbols,account}:{account?:boolean; rows: WeightedImportRow[]; symbols?: string[]}) {
-  const {connection} = useConnection();
+  const connection = useMemo(() => typeof window === 'undefined' ? undefined : new Connection(
+    new URL('/api/portfolio-checkout/rpc', window.location.origin).href,
+    {commitment:'confirmed', disableRetryOnRateLimit:true},
+  ), []);
   const {publicKey,signTransaction} = useWallet();
   const {setVisible} = useWalletModal();
   const wallet = publicKey?.toBase58();
@@ -59,6 +63,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
     return ()=>{active.current=false};
   },[connection,key,wallet]);
   useEffect(()=>{
+    if (!connection) return;
     let cancelled=false;
     setAvailability(undefined);
     void checkPortfolioAvailability(connection).then(result=>{
@@ -81,7 +86,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   const frozen=busy || !!receipt || start>0 || confirmed || wrongWallet;
 
   async function review() {
-    if(!publicKey || busy || !available || wrongWallet || confirmed || !batch) return;
+    if(!connection || !publicKey || busy || !available || wrongWallet || confirmed || !batch) return;
     setBusy(true);
     setStatus('Checking every swap and simulating the full transaction…');
     try {
@@ -95,7 +100,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   }
 
   async function buy() {
-    if(confirmed || wrongWallet || !order || order.wallet!==wallet || !signTransaction || busy || !available) return;
+    if(!connection || confirmed || wrongWallet || !order || order.wallet!==wallet || !signTransaction || busy || !available) return;
     setBusy(true);
     setOrder(undefined);
     let sent=false;
@@ -120,9 +125,9 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
         sent=true;
         const signature=await connection.sendRawTransaction(signed.serialize(),{skipPreflight:false,maxRetries:2,preflightCommitment:'confirmed'});
         if(signature!==id) throw new Error();
-        const confirmation=await connection.confirmTransaction({...order.lifetime,signature},'confirmed');
-        if(!confirmation.value.err) setConfirmed(true);
-        setStatus(confirmation.value.err ? 'Transaction failed. Network fees may apply.' :
+        const confirmation=await confirmPortfolioPurchase(connection,signature,order.lifetime.lastValidBlockHeight);
+        if(!confirmation.err) setConfirmed(true);
+        setStatus(confirmation.err ? 'Transaction failed. Network fees may apply.' :
           end===rows.length ? 'Portfolio purchase confirmed.' : 'Group confirmed. Review the next group separately.');
       });
     } catch {

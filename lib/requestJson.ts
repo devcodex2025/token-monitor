@@ -8,6 +8,10 @@ export async function readRequestJson(request: Request, maxBytes: number): Promi
   if (request.headers.get('sec-fetch-site') === 'cross-site') {
     throw new RequestJsonError('Cross-site requests are not allowed.', 403);
   }
+  return readBoundedJson(request, maxBytes);
+}
+
+export async function readBoundedJson(request: Request | Response, maxBytes: number): Promise<unknown> {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     throw new RequestJsonError('Send an application/json request.', 415);
   }

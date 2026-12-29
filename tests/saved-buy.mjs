@@ -23,9 +23,9 @@ try {
     return route.fulfill({json});
   });
   let rpcUnavailable=true;
-  await page.route('https://api.mainnet-beta.solana.com/**',route=>{
+  await page.route('**/api/portfolio-checkout/rpc',route=>{
     const body=route.request().postDataJSON();
-    if(rpcUnavailable) return route.fulfill({status:403,json:{}});
+    if(rpcUnavailable) return route.fulfill({status:503,json:{}});
     if(body.method==='getGenesisHash') return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'}});
     assert.equal(body.method,'getAccountInfo');
     return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:{context:{slot:123},value:null}}});

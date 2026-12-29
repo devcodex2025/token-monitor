@@ -11,7 +11,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/**', route => route.fulfill({status:503,json:{}}));
-  await page.route('https://api.mainnet-beta.solana.com/**',route=>{
+  await page.route('**/api/portfolio-checkout/rpc',route=>{
     const body=route.request().postDataJSON();
     if(body.method==='getGenesisHash') return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'}});
     assert.equal(body.method,'getAccountInfo');
