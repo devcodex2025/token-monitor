@@ -66,7 +66,7 @@ export default function AssetLogo({
   return (
     <span className="relative inline-flex shrink-0 align-middle">
       {logo}
-      <span className="absolute -bottom-1 -right-1 flex rounded-full ring-1 ring-terminal-panel">
+      <span className="tm-asset-logo-badge">
         {verified ? <VerifiedBadge type={type} /> : mint && <MintBadge type={type} mint={mint} />}
       </span>
     </span>

@@ -23,10 +23,9 @@ function directory(type: Kind) {
 export function VerifiedBadge({ type }: { type: Kind }) {
   const label = type === 'stocks' ? 'Verified stock or ETF mint' : 'Token mint verified by Jupiter';
   return (
-    <span role="img" aria-label={label} title={label}
-      className="inline-flex shrink-0 align-middle rounded-full bg-blue-600 text-white" style={{ width: 15, height: 15 }}>
-      <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none">
-        <path d="m4 8 2.6 2.6L12 5.3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <span role="img" aria-label={label} title={label} className="tm-verified-badge">
+      <svg aria-hidden="true" viewBox="0 0 12 12" width="11" height="11" fill="none">
+        <path d="m2.5 6 2.25 2.25L9.5 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   );

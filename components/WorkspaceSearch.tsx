@@ -207,7 +207,14 @@ export default function WorkspaceSearch() {
             {results.map((item, index) => (
               <div key={item.href} id={`${listId}-${index}`} role="option" aria-selected={index === active} className="tm-search-result" onClick={() => navigate(item)}>
                 <HeroIcon name={item.icon} />
-                <span className="tm-search-result-copy"><strong>{item.label} {item.verifiedStock && <VerifiedBadge type="stocks" />}{item.tokenMint && <MintBadge mint={item.tokenMint} />}</strong><small>{item.detail}</small></span>
+                <span className="tm-search-result-copy">
+                  <strong>
+                    <span>{item.label}</span>
+                    {item.verifiedStock && <VerifiedBadge type="stocks" />}
+                    {item.tokenMint && <MintBadge mint={item.tokenMint} />}
+                  </strong>
+                  <small>{item.detail}</small>
+                </span>
                 {value ? <span className="tm-search-kind">{item.kind}</span> : <span aria-hidden="true" className="tm-search-arrow">↗</span>}
               </div>
             ))}
