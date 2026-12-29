@@ -34,7 +34,7 @@ export default function SearchGraph({ path }: { path: PublicPath }) {
             isPartOf: { '@id': website },
             publisher,
             ...(path.startsWith('/guides/')
-              ? { headline: name, author: publisher, image: absolute('/social-card') }
+              ? { headline: name, author: publisher, image: absolute('/social-card?v=portfolio-2') }
               : {}),
           },
           ...(path.startsWith('/guides')

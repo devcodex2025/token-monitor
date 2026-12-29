@@ -77,12 +77,16 @@ export function pageMetadata(path: PublicPath): Metadata {
   const [subject, description] = pages[path];
   const title = subject + ' | Token Monitor';
   const url = absolute(path);
+  const social = path === '/' ? {
+    title: 'Token Monitor | Solana Portfolio Builder & Live Tracker',
+    description: 'Build a portfolio with an AI skill, import your JSON and watch Solana token prices in real time.',
+  } : { title, description };
   const images = [
     {
-      url: absolute('/social-card'),
+      url: absolute('/social-card?v=portfolio-2'),
       width: 1200,
       height: 630,
-      alt: 'Token Monitor — Solana token research',
+      alt: 'Token Monitor — Build a Solana portfolio and track prices in real time',
     },
   ];
   return {
@@ -92,12 +96,11 @@ export function pageMetadata(path: PublicPath): Metadata {
     robots: { index: process.env.VERCEL_ENV !== 'preview', follow: true },
     openGraph: {
       type: path.startsWith('/guides/') ? 'article' : 'website',
-      title,
-      description,
+      ...social,
       url,
       siteName: 'Token Monitor',
       images,
     },
-    twitter: { card: 'summary_large_image', title, description, images },
+    twitter: { card: 'summary_large_image', ...social, images },
   };
 }
