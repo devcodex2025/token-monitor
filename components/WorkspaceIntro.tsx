@@ -6,6 +6,8 @@ import PortfolioCheckout from './PortfolioCheckout';
 import SavedPortfolioPicker from './SavedPortfolioBuy';
 import { useSession } from 'next-auth/react';
 import HeroIcon from './HeroIcon';
+import ParticleRays from './ParticleRays';
+import { useThemeAccent } from './Preloader';
 import { MAX_IMPORT_BYTES, type WeightedImportRow } from '@/lib/portfolioImportFormat';
 import { portfolioRows } from '@/lib/portfolioSwap';
 
@@ -192,6 +194,7 @@ function Preview({ index, imported, onImport, openImport }: { openImport: () => 
 }
 
 export default function WorkspaceIntro() {
+  const { accentColor } = useThemeAccent();
   const [index, setIndex] = useState(0);
   const [imported, setImported] = useState<WeightedImportRow[] | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -206,6 +209,8 @@ export default function WorkspaceIntro() {
   }, []);
   const step = steps[index];
   return <section className="ws-intro" id="portfolio-tour" ref={ref} aria-labelledby="intro-title">
+    <ParticleRays color={accentColor} particleColor={accentColor} originX={0.51}
+      spread={1.45} angle={-5} particleCount={8000} particleSize={1.5} speed={0.7} />
     <div className="tour-body" onPointerDown={() => setPlaying(false)} onFocus={() => setPlaying(false)}>
       <div className="tour-copy">
         <small>Solana portfolio builder</small>

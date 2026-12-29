@@ -66,9 +66,14 @@
 }
 
 .ws-intro {
+  position: relative; isolation: isolate;
   background: radial-gradient(ellipse at 80% 45%, rgb(var(--tm-accent)/.13), transparent 55%), rgb(var(--tm-panel));
   border: 1px solid var(--edge); border-radius: 26px; overflow: hidden;
   color: rgb(var(--tm-text)); container-type: inline-size; display:flex; flex-direction:column; scroll-margin-top:80px;
+}
+.ws-intro .particle-rays {
+  position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none;
+  mask-image:linear-gradient(90deg, #0002 20%, #0005 40%, #000a 51%, #0007 75%);
 }
 .tour-body {display:grid; grid-template-columns:1.05fr 1fr; align-items:center; padding:clamp(20px,3cqw,48px); gap:4cqw}
 .tour-copy > small {color:var(--ember); text-transform:uppercase; letter-spacing:.14em; font-weight:600; font-size:11px}
@@ -135,6 +140,7 @@
   .tour-body {gap:2cqw}
 }
 @container (max-width:700px) {
+  .ws-intro .particle-rays {mask-image:linear-gradient(#0006, #0002 10%, #0002 30%, #0008 55%)}
   .tour-body {display:contents}
   .tour-copy {padding:18px 14px 10px}
   .tour-copy > p {font-size:14px}
