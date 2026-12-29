@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import HeroIcon from './HeroIcon';
 import SignInModal from '@/components/SignInModal';
 import { PreloaderPanel } from '@/components/Preloader';
 import { SavedPortfolioBuy } from './SavedPortfolioBuy';
@@ -476,36 +477,36 @@ export default function DemoPortfolioModule({
     : 'N/A';
 
   return (
-    <main className="min-h-screen p-4 md:p-6">
+    <main className="paper-dashboard min-h-screen p-4 md:p-6">
       <div className="mx-auto max-w-[1500px] space-y-5">
-        <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <header className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e1bf67]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-terminal-accent">
               DEMO / PAPER TRADING
             </p>
             <h1 className="mt-1 text-2xl font-bold text-white">
               {type === 'stocks' ? 'Stock' : 'Crypto'} Demo Portfolio
             </h1>
-            <p className="mt-2 text-sm text-[#8e9db1]">
+            <p className="mt-2 text-sm text-terminal-secondary">
               Paper trades use virtual USD. Buying with USDC requires separate wallet approval.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="paper-tools">
             <Link href="/portfolios" className="rounded-md border border-terminal-line px-3 py-2 text-xs text-terminal-secondary">
-              Overview
+              <HeroIcon name="Briefcase"/>Overview
             </Link>
             <Link href={`/portfolios/${type}/history`} className="rounded-md border border-terminal-line px-3 py-2 text-xs text-terminal-secondary">
-              History
+              <HeroIcon name="DocumentChartBar"/>History
             </Link>
             <Link href={`/portfolios/${type}/analytics`} className="rounded-md border border-terminal-line px-3 py-2 text-xs text-terminal-secondary">
-              Analytics
+              <HeroIcon name="activity"/>Analytics
             </Link>
             {portfolio && (
               <a
                 href={`/api/demo-portfolios/${portfolio.id}/export`}
                 className="rounded-md border border-terminal-line px-3 py-2 text-xs text-terminal-link"
               >
-                Export CSV
+                <HeroIcon name="ArrowUpRight"/>Export CSV
               </a>
             )}
           </div>
@@ -517,7 +518,7 @@ export default function DemoPortfolioModule({
           </div>
         )}
 
-        <section aria-label="Portfolio metrics" className="grid grid-cols-2 gap-x-5 border-y border-terminal-border py-3 sm:grid-cols-4">
+        <section aria-label="Portfolio metrics" className="paper-metrics grid grid-cols-2 sm:grid-cols-4">
           {[
             ['Portfolio value', String(analytics?.portfolioValueCents ? cents(String(analytics.portfolioValueCents)) : 'N/A')],
             ['Initial investment', initialCapital],
@@ -529,7 +530,7 @@ export default function DemoPortfolioModule({
             ['Completed trades', String(analytics?.completedTradeCount ?? 'N/A')],
           ].map(([label, value]) => (
             <div key={label} className="min-w-0 py-3">
-              <div className="text-[10px] uppercase text-terminal-muted">{label}</div>
+              <div className="text-xs text-terminal-secondary">{label}</div>
               <div className="mt-1 text-base font-semibold tabular-nums text-white">{value}</div>
             </div>
           ))}
@@ -545,11 +546,9 @@ export default function DemoPortfolioModule({
                   No positions in this demo portfolio.
                 </div>
               ) : (
-                <><p className="px-4 pt-3 text-xs text-terminal-muted sm:hidden">Scroll horizontally to see all holdings columns.</p>
-                <div className="overflow-x-auto" role="region" aria-label="Holdings table; scroll horizontally for all columns" tabIndex={0}>
-                  <table className="w-full min-w-[900px] text-left text-xs tabular-nums">
+                <table className="paper-table w-full text-left tabular-nums">
                     <caption className="sr-only">Demo portfolio holdings</caption>
-                    <thead className="border-b border-terminal-border text-[10px] uppercase text-terminal-muted">
+                    <thead className="border-b border-terminal-border text-xs text-terminal-muted">
                       <tr>
                         <th className="p-3">Asset</th>
                         <th className="p-3 text-right">Quantity</th>
@@ -566,17 +565,16 @@ export default function DemoPortfolioModule({
                           <td className="p-3">
                             <div className="flex items-center gap-2"><PortfolioAssetLogo type={type} mint={String(position.assetMint || '')} symbol={String(position.assetSymbol || '?')} src={assets.find(asset => asset.mintAddress === position.assetMint)?.imageUrl} images={images} /><div><div className="font-semibold text-white">{String(position.assetName)}</div><div className="mt-1 text-terminal-muted">{String(position.assetSymbol)}</div></div></div>
                           </td>
-                          <td className="p-3 text-right font-mono text-terminal-secondary">{formatQuantity(String(position.quantityUnits))}</td>
-                          <td className="p-3 text-right text-terminal-secondary">{typeof position.averageEntryPriceUsd === 'string' ? `$${position.averageEntryPriceUsd}` : cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
-                          <td className="p-3 text-right text-terminal-secondary">{typeof position.currentPriceUsd === 'string' ? `$${position.currentPriceUsd}` : cents(typeof position.currentPriceCents === 'string' ? position.currentPriceCents : null)}</td>
-                          <td className="p-3 text-right text-white">{cents(typeof position.marketValueCents === 'string' ? position.marketValueCents : null)}</td>
-                          <td className="p-3 text-right">{cents(typeof position.unrealizedPnlCents === 'string' ? position.unrealizedPnlCents : null)}</td>
-                          <td className="p-3 text-right">{position.returnPct === null || position.returnPct === undefined ? 'N/A' : `${Number(position.returnPct).toFixed(2)}%`}</td>
+                          <td data-label="Quantity" className="p-3 text-right font-mono text-terminal-secondary">{formatQuantity(String(position.quantityUnits))}</td>
+                          <td data-label="Avg entry" className="p-3 text-right text-terminal-secondary">{typeof position.averageEntryPriceUsd === 'string' ? `$${position.averageEntryPriceUsd}` : cents(typeof position.averageEntryPriceCents === 'string' ? position.averageEntryPriceCents : null)}</td>
+                          <td data-label="Current price" className="p-3 text-right text-terminal-secondary">{typeof position.currentPriceUsd === 'string' ? `$${position.currentPriceUsd}` : cents(typeof position.currentPriceCents === 'string' ? position.currentPriceCents : null)}</td>
+                          <td data-label="Market value" className="p-3 text-right text-white">{cents(typeof position.marketValueCents === 'string' ? position.marketValueCents : null)}</td>
+                          <td data-label="Unrealized PnL" className="p-3 text-right">{cents(typeof position.unrealizedPnlCents === 'string' ? position.unrealizedPnlCents : null)}</td>
+                          <td data-direction={Math.sign(Number(position.returnPct))} data-label="Return" className="p-3 text-right"><span>{position.returnPct === null || position.returnPct === undefined ? 'N/A' : `${Number(position.returnPct).toFixed(2)}%`}</span></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div></>
               )}
             </section>
 

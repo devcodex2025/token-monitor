@@ -108,3 +108,54 @@
   mask-image: linear-gradient(235deg, black, transparent 48%);
 }
 .tm-portfolio-card:nth-child(even)::before {transform: scaleY(-1)}
+
+.paper-tools {display:flex; flex-wrap:wrap; gap:8px}
+.paper-tools a, .tm-portfolio-card > a {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  border:1px solid rgb(var(--tm-line)); background:rgb(var(--tm-side));
+  color:rgb(var(--tm-text)); border-radius:12px; min-height:42px; padding:10px 14px;
+  font-size:13px; font-weight:550; transition:background .18s,border-color .18s
+}
+.paper-tools .tm-icon {width:16px; height:16px; color:var(--ember)}
+.paper-tools a:hover, .tm-portfolio-card > a:hover {border-color:var(--ember);background:rgb(var(--tm-tint))}
+.paper-dashboard :is(section,article).rounded-lg, #demo-portfolio-holdings {border-radius:20px}
+.paper-dashboard button.rounded-md {min-height:42px; border-radius:12px; font-weight:600}
+.paper-metrics {border:1px solid var(--edge); border-radius:20px; background:linear-gradient(110deg,rgb(var(--tm-accent)/.08),transparent 45%),rgb(var(--tm-side)); padding:8px}
+.paper-metrics > div {padding:14px; overflow-wrap:anywhere}
+.paper-metrics > div > div:last-child {font-size:clamp(16px,1.4vw,22px); letter-spacing:-.03em}
+.paper-metrics > div:first-child > div:last-child {color:var(--ember)}
+#demo-portfolio-holdings {container-type:inline-size}
+.paper-table {font-size:14px; overflow-wrap:anywhere; table-layout:fixed}
+.paper-table thead {background:rgb(var(--tm-side)); border-top:1px solid var(--edge)}
+.paper-table th {font-weight:500; padding:12px 10px; color:rgb(var(--tm-secondary))}
+.paper-table td {padding:16px 10px}
+.paper-table :is(td,th):first-child {width:20%; padding-left:20px}
+.paper-table :is(td,th):last-child {padding-right:20px}
+.paper-table tr:last-child {border-bottom:0}
+.paper-table tbody tr:hover {background:rgb(var(--tm-accent)/.045)}
+.paper-table td[data-label="Market value"] {font-weight:600}
+.paper-table [data-direction] span {padding:5px 9px; border-radius:8px; background:rgb(var(--tm-hover)); font-weight:600; font-size:13px}
+.paper-table [data-direction="1"] span {color:#60e5b1; background:#39de9517}
+.paper-table [data-direction="-1"] span {color:#ff929a; background:#ff647417}
+@container (max-width:940px) {
+  .paper-table,.paper-table tbody {display:block}
+  .paper-table thead {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  .paper-table tbody tr {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:18px; border-top:1px solid var(--edge);border-bottom:0}
+  .paper-table tr td:nth-child(n) {width:auto; padding:0; text-align:left}
+  .paper-table tr td:first-child {grid-column:1/-1}
+  .paper-table tr td:nth-child(odd) {text-align:right}
+  .paper-table td[data-label]::before {content:attr(data-label);display:block;color:var(--soft); font-size:12px;margin-bottom:5px}
+}
+@container (max-width:440px) {
+  .holdings-head .saved-order {width:100%}
+}
+@media(max-width:600px) {
+  .paper-tools {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+  .paper-tools a {padding-inline:5px}
+  .paper-metrics > div {padding:10px 6px}
+}
+
+.saved-order .tour-action .tm-icon {color:rgb(var(--tm-bg))}
+@media(min-width:1280px) {
+  .paper-tools {flex-shrink:0}
+}

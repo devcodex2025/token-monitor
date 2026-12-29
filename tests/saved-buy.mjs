@@ -11,6 +11,7 @@ try {
   let positions=holdings, saved=portfolios;
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
+    if(path==='/api/analytics/discovery' && page.url().includes('/portfolios/crypto')) return route.fulfill({json:{data:[]}});
     if(!path.startsWith('/api/demo-portfolios') && path!='/api/auth/session') return route.fulfill({status:503,json:{}});
     const json=path==='/api/auth/session'?{user:{id:'test',name:'Tester'},expires:'2099-01-01'}:
       path==='/api/demo-portfolios'?{portfolios:saved}:path.endsWith('/positions')?{positions}:{};
@@ -43,6 +44,16 @@ try {
     assert.equal(await page.locator('.saved-review input').count(),0);
   }
   await buy.click();
+  for(const theme of ['standard','orange']){
+    if(theme==='orange') await page.getByRole('switch',{name:'Orange theme'}).click();
+    await page.waitForSelector('html[data-theme='+theme+']');
+    for(const width of [1440,1024,768,390,320,1280]){
+    await page.setViewportSize({width,height:960});
+    assert.equal(await page.locator('.paper-table td').count(),14);
+    assert(await page.locator('#demo-portfolio-holdings').evaluate(el=>el.scrollWidth<=el.clientWidth+1),String(width));
+    assert(await page.locator('.paper-tools').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  }
   if(process.env.TM_SCREEN) await page.screenshot({path:process.env.TM_SCREEN});
   saved=[];
   await page.goto('/');
