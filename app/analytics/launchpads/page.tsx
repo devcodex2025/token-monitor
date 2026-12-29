@@ -81,7 +81,8 @@ async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
   );
 }
 
-export default function Page({ searchParams }: { searchParams: { sample?: string } }) {
+export default async function Page({ searchParams: query }: { searchParams: Promise<{ sample?: string }> }) {
+  const searchParams = await query;
   const mode = searchParams.sample === 'new' || searchParams.sample === 'trending' ? searchParams.sample : 'both';
   return (
     <AnalyticsView title="Launchpads" description="Compare Solana launch curves by trading volume, liquidity and graduation progress. Expand a venue to inspect its pools."

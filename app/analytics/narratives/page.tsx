@@ -81,7 +81,8 @@ async function Activity({ field }: { field: 'volume' | 'reserve' }) {
   );
 }
 
-export default function Page({ searchParams }: { searchParams: { sort?: string } }) {
+export default async function Page({ searchParams: query }: { searchParams: Promise<{ sort?: string }> }) {
+  const searchParams = await query;
   return (
     <AnalyticsView title="Narratives" description="Compare trading volume and liquidity across Solana tokens grouped by CoinGecko category.">
       <Activity field={searchParams.sort === 'reserve' ? 'reserve' : 'volume'} />
