@@ -48,7 +48,7 @@ function rpc(failure:string) {
 test('simulation gates unsigned checkout and rejects fee, destination and output tampering',async()=>{
   const original=global.fetch;
   try {
-    for(const failure of ['','missing','fee','destination','credit','underfill','simulation']){
+    for(const failure of ['','missing','fee','destination','credit','underfill','simulation','writable','system']){
       global.fetch=async url=>{
         assert.equal(new URL(String(url)).searchParams.get('platformFeeBps'),'50');
         const program=new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
@@ -57,13 +57,13 @@ test('simulation gates unsigned checkout and rejects fee, destination and output
         const keys=[payer,getAssociatedTokenAddressSync(USDC_MINT,payer),
           failure==='destination'?feeAddress:getAssociatedTokenAddressSync(asset,payer),
           USDC_MINT,asset,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,program,
-          PublicKey.findProgramAddressSync([Buffer.from('__event_authority')],program)[0],program,feeAddress];
+          PublicKey.findProgramAddressSync([Buffer.from('__event_authority')],program)[0],program,feeAddress,failure==='system'?PublicKey.default:payer];
         return Response.json({inputMint:String(USDC_MINT),outputMint:String(asset),inAmount:'100000000',
           outAmount:'200000000',otherAmountThreshold:'199000000',swapMode:'ExactIn',transactionVersion:0,
           slippageBps:50,priceImpactPct:'0.001',routePlan:[{swapInfo:{}}],computeBudgetInstructions:[],
           setupInstructions:[],otherInstructions:[],blockhashWithMetadata:{blockhash:Array(32).fill(0),lastValidBlockHeight:100},
           swapInstruction:{programId:String(program),data:data.toString('base64'),
-            accounts:keys.map((key,i)=>({pubkey:String(key),isSigner:i===0,isWritable:[1,2,10].includes(i)}))}});
+            accounts:keys.map((key,i)=>({pubkey:String(key),isSigner:i===0,isWritable:[1,2,10].includes(i) || (i===11 && failure==='writable')}))}});
       };
       const request=preparePortfolio(rpc(failure),payer,[{mint:mints[0],weight:'100'}],'100');
       if(failure) await assert.rejects(request);

@@ -73,7 +73,11 @@ export function reviewSwap(candidate: Candidate, payer: PublicKey, leg: Leg) {
     : [payer,source,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,jupiter,eventAuthority,jupiter,feeAddress];
   requireCheck(expected.every((key,i)=>!key || key.equals(keys[i]?.pubkey ?? PublicKey.default)) &&
     keys[expected.length-1].isWritable && keys.filter(k=>k.isSigner).length===1 &&
-    keys[shared ? 1 : 0].isSigner && keys.filter(k=>k.pubkey.equals(payer)).length===1 &&
+    keys[shared ? 1 : 0].isSigner &&
+    // DEX remaining accounts may repeat the taker as a read-only account.
+    // Do not allow native transfers or additional writable taker aliases.
+    !keys.some(k=>k.pubkey.equals(PublicKey.default)) &&
+    keys.every((k,i)=>!k.pubkey.equals(payer) || (!k.isWritable && (i===(shared ? 1 : 0) || i>=expected.length))) &&
     keys.filter(k=>k.pubkey.equals(feeAddress)).length===1);
   return new TransactionInstruction({programId:jupiter,keys,data});
 }
