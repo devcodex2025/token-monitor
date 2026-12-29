@@ -149,3 +149,6 @@
 .tour-sheet label.tour-action {position:relative; cursor:pointer}
 .tour-sheet label:focus-within {outline:2px solid var(--ember); outline-offset:3px}
 .tour-clear {color:var(--ember); font-size:13px; padding:12px 4px}
+.tour-list a {color:var(--ember); font-size:12px; overflow-wrap:anywhere}
+.tour-list .tour-row {flex-wrap:wrap}
+.tour-list strong {overflow-wrap:anywhere; max-width:100%}

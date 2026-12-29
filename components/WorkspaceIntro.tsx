@@ -28,7 +28,7 @@ const steps = [
   },
   {
     title: 'Track in Real Time', icon: 'activity',
-    detail: 'Follow Solana trades as they happen. Check buys, sells and liquidity changes before you decide.',
+    detail: 'Check prices for your imported tokens every minute. Open Live Monitor to follow individual trades.',
     links: [['Live Monitor', '/monitor'], ['Early Radar', '/early-radar']],
   },
   {
@@ -85,6 +85,45 @@ function Allocation() {
   </div>;
 }
 
+function PortfolioPrices({ rows }: { rows: WeightedImportRow[] }) {
+  const [quotes,setQuotes] = useState<{prices: Map<string,number>; time: number; stale: boolean} | null>();
+  useEffect(()=>{
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function update() {
+      try {
+        const response = await fetch('/api/cg/tokens/multi/'+rows.map(row=>row.mint).join(','), {signal:controller.signal,cache:'no-store'});
+        if (!response.ok) throw new Error();
+        const {data,meta} = await response.json();
+        const prices = new Map<string,number>();
+        for (const {attributes} of data) {
+          const price = Number(attributes.price_usd);
+          if (Number.isFinite(price) && price>0) prices.set(attributes.address,price);
+        }
+        if (!controller.signal.aborted) setQuotes({prices,time:meta.fetchedAt,stale:meta.stale});
+      } catch {
+        if (!controller.signal.aborted) setQuotes(null);
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(update,60000);
+      }
+    }
+    void update();
+    return ()=>{controller.abort();clearTimeout(timer)};
+  },[rows]);
+  return <>
+    <div className="tour-list">{rows.map(({mint,weight})=>{
+      const price = quotes?.prices.get(mint);
+      return <div key={mint} className="tour-row">
+        <a href={'https://solscan.io/token/'+mint} target="_blank" rel="noopener noreferrer" title={mint}>
+          {mint.slice(0,4)}…{mint.slice(-4)} ↗
+        </a><small>{weight}%</small>
+        <strong>{price ? '$'+price.toLocaleString('en-US',{maximumSignificantDigits:6}) : '—'}</strong>
+      </div>;
+    })}</div>
+    <small>{quotes ? (quotes.stale ? 'Stale prices · ' : 'CoinGecko · ')+new Date(quotes.time).toLocaleTimeString()
+      : quotes===null ? 'Prices unavailable. Retrying in one minute.' : 'Checking prices…'}</small>
+  </>;
+}
 function PriceDemo() {
   const [point, setPoint] = useState(6);
   const prices = [1000,1012,1006,1032,1021,1034,1052,1040,1056,1075,1062,1084];
@@ -125,7 +164,7 @@ function Preview({ index, imported, onImport }: { index: number; imported: Weigh
   const [bought, setBought] = useState(false);
   return <div className="tour-preview">
     <div className="tour-sheet">
-      <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', 'Portfolio value', 'Order review'][index]}<small>{index === 1 && imported ? 'Imported' : 'Demo'}</small></header>
+      <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', imported ? 'Token prices' : 'Portfolio value', 'Order review'][index]}<small>{imported && (index === 1 || index === 2) ? 'Imported' : 'Demo'}</small></header>
       {index === 0 ? <>
         <p>“Use token-monitor-portfolio to generate portfolio.json with 50% JUP, 30% BONK and 20% WIF.”</p>
         <Allocation />
@@ -141,7 +180,7 @@ function Preview({ index, imported, onImport }: { index: number; imported: Weigh
         </label>
         {error && <p role="alert">{error}</p>}
         {imported && <button className="tour-clear" onClick={()=>onImport(null)}>Clear import</button>}
-      </> : index === 2 ? <PriceDemo /> : <>
+      </> : index === 2 ? (imported ? <PortfolioPrices rows={imported}/> : <PriceDemo />) : <>
         <div className="tour-kpi">$1,000 <small>{bought ? 'virtual USD invested' : 'virtual USD'}</small></div>
         {assets.map(({name, mint, weight}, i) => <div className="tour-row" key={name + String(bought)} style={{animationDelay: i * 160 + 'ms'}}>
           <b>{name}</b><small>{bought ? '✓ Simulated' : weight+'%'}</small>

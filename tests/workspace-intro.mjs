@@ -45,6 +45,14 @@ try {
   await upload.setInputFiles(await json.path());
   await intro.getByText('Imported',{exact:true}).waitFor();
   assert.equal(await intro.locator('.tour-list code').count(),3);
+  await page.route('**/api/cg/tokens/multi/**',route => route.fulfill({json:{
+    data:[{attributes:{address:result.rows[0].mint,price_usd:'0.2345'}}],meta:{fetchedAt:Date.now(),stale:false}
+  }}));
+  await controls.nth(2).click();
+  await intro.getByText('$0.2345',{exact:true}).waitFor();
+  assert.equal(await intro.locator('.tour-list a').count(),3);
+  assert.equal(await intro.getByText('—',{exact:true}).count(),2);
+  await controls.nth(1).click();
   await intro.getByText('Clear import').click();
   for (const theme of ['standard','orange']) {
     if (theme === 'orange') await page.getByRole('switch',{name:'Orange theme'}).click();
