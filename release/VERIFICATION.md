@@ -187,3 +187,10 @@ JUPITER-INSTRUCTION-ENVELOPE-001: Протестовано; Виконано (VE
 Initial targeted test exit1 reproduced the missing candidate entry point. Final command `node node_modules/tsx/dist/cli.mjs --test tests/verify_jupiter_build_instructions.ts tests/verify_jupiter_build_quote.ts tests/verify_jupiter_build_request.ts tests/verify_jupiter_fee_policy.ts` passed26tests (exit0); `node node_modules/next/dist/bin/next typegen`, `node node_modules/typescript/bin/tsc --noEmit`, `git diff --check` exit0. Independent read-only review PASS. No UI change or DB test required; all provider responses synthetic,zero actual requests/signatures/submissions.
 
 The candidate remains canSign:false,feeApplicationVerified:false,requiresInstructionPolicyReview:true. Instruction data limits do not prove complete wire size. Swap/fee semantics,setup/cleanup/compute costs,actual trusted-RPC ALT contents,simulation and wallet confirmation remain separate mandatory gates. This does not enable purchases or close the parent quote/release task. API contract references: https://developers.jup.ag/docs/swap/build and https://developers.jup.ag/docs/api-reference/swap/build . Receipt and commit hash:external jupiter-instruction-envelope-current.json.
+
+
+## Receipt integrity security fix
+
+JUPITER-RECEIPT-INTEGRITY-001: Протестовано; Виконано (VERIFIED). Security audit found P2 stale cross-tab settlement could erase a new receipt and P3 unvalidated storage could crash rendering. Both submit and check now hold the same WebLock; clearing requires exact signature/blockhash/lifetime/payer match. Bounded schema validation occurs before rendering; malformed uncertain storage is preserved and blocks new setup.
+
+Browser regression first exited1 on absentchecklock, then44scenarios390/1365both themes passed(exit0),includingnewerreceipt preservation and malformedreceipt.22targetedunit tests,typegen,TypeScript,diffchecks exit0; independent read-only review PASS. Commands and commit hash in external jupiter-receipt-integrity-current.json. No actual RPC/sign/send/deploy. Dropped/expired recovery remains open as separate finding;this does not close overall security/release gates.

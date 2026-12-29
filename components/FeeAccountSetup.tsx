@@ -6,6 +6,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { Connection, type VersionedTransaction } from '@solana/web3.js';
 import { SWAP_FEE_AUTHORITY } from '@/lib/jupiterFeePolicy';
+import { readSetupReceipt, removeSetupReceipt, sameSetupReceipt } from '@/lib/feeAccountSetupReceipt';
 import { checkOperatorSetup, formatSetupSol, prepareOperatorSetup, submitOperatorSetup, SetupFlowError,
   type PreparedOperatorSetup, type SetupReceipt, type SetupRpc } from '@/lib/feeAccountSetupFlow';
 
@@ -22,17 +23,18 @@ export function FeeAccountSetupPanel({ status, sessionId, wallet, rpc, supportsV
   const [phase, setPhase] = useState<'idle' | 'reading' | 'ready' | 'signing' | 'pending' | 'complete' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const [busyView, setBusyView] = useState(false);
+  const [storageBlocked, setStorageBlocked] = useState(false);
   const busy = useRef(false);
   const revision = useRef(0);
   const current = useRef({ status, sessionId, wallet, rpc });
   current.current = { status, sessionId, wallet, rpc };
   useEffect(() => {
-    revision.current++; busy.current = false; setBusyView(false); setDraft(null); setPending(null); setMessage(''); setPhase('idle');
+    revision.current++; busy.current = false; setBusyView(false); setStorageBlocked(false); setDraft(null); setPending(null); setMessage(''); setPhase('idle');
     if (status === 'authenticated' && sessionId && wallet === SWAP_FEE_AUTHORITY) {
       try {
-        const stored = localStorage.getItem(storageKey);
-        if (stored) { setPending(JSON.parse(stored)); setPhase('pending'); setMessage('A previous setup needs confirmation. Check it before preparing another.'); }
-      } catch { setPhase('error'); setMessage('Could not read the setup receipt. Enable local storage before signing.'); }
+        const stored = readSetupReceipt(localStorage, storageKey);
+        if (stored) { setPending(stored); setPhase('pending'); setMessage('A previous setup needs confirmation. Check it before preparing another.'); }
+      } catch (error) { setStorageBlocked(true); setPhase('error'); setMessage(error instanceof SetupFlowError ? error.message : 'Could not read the setup receipt. Enable local storage before signing.'); }
     }
     return () => { revision.current++; };
   }, [status, sessionId, wallet, rpc]);
@@ -45,7 +47,14 @@ export function FeeAccountSetupPanel({ status, sessionId, wallet, rpc, supportsV
     return { wallet: () => current.current.wallet, isCurrent: () => token === revision.current && current.current.rpc === rpc &&
       current.current.status === 'authenticated' && current.current.sessionId === sessionId };
   }
-  function clearReceipt() { try { localStorage.removeItem(storageKey); } catch {} setPending(null); }
+  function clearReceipt(expected: SetupReceipt) { removeSetupReceipt(localStorage, storageKey, expected); setPending(null); }
+  async function locked(action: () => Promise<void>) {
+    if (!navigator.locks) throw new SetupFlowError('Use a current browser to confirm setup safely.');
+    await navigator.locks.request(storageKey, { ifAvailable: true }, async lock => {
+      if (!lock) throw new SetupFlowError('Setup is active in another tab. Check it later.');
+      await action();
+    });
+  }
   async function run(action: (token: number) => Promise<void>) {
     if (busy.current) return;
     busy.current = true; setBusyView(true); const token = revision.current; setMessage('');
@@ -61,7 +70,7 @@ export function FeeAccountSetupPanel({ status, sessionId, wallet, rpc, supportsV
   }
   function prepare() {
     void run(async token => {
-      if (localStorage.getItem(storageKey)) throw new SetupFlowError('Check the previous setup receipt before preparing another.');
+      if (localStorage.getItem(storageKey) !== null) throw new SetupFlowError('Check the previous setup receipt before preparing another.');
       try { localStorage.setItem(storageKey + ':probe', '1'); localStorage.removeItem(storageKey + ':probe'); }
       catch { throw new SetupFlowError('Enable local storage for the pending setup receipt before signing.'); }
       setPhase('reading');
@@ -74,27 +83,31 @@ export function FeeAccountSetupPanel({ status, sessionId, wallet, rpc, supportsV
   function submit() {
     if (!draft || !sign || pending) return;
     void run(async token => {
-      if (!navigator.locks) throw new SetupFlowError('Use a current browser to confirm setup safely.');
-      await navigator.locks.request(storageKey, { ifAvailable: true }, async lock => {
-        if (!lock || localStorage.getItem(storageKey)) throw new SetupFlowError('Setup is active in another tab or has a pending receipt. Check it first.');
+      await locked(async () => {
+        if (localStorage.getItem(storageKey) !== null) throw new SetupFlowError('Setup has a pending receipt. Check it first.');
         setPhase('signing');
         const receipt = await submitOperatorSetup(draft, rpc, identity(token), sign, next => {
           localStorage.setItem(storageKey, JSON.stringify(next)); setPending(next); setDraft(null); setPhase('pending');
         });
         if (token !== revision.current) return;
-        clearReceipt(); setPhase('complete'); setMessage(`Both fee accounts are verified. Confirmed signature: ${receipt.signature}`);
+        clearReceipt(receipt); setPhase('complete'); setMessage(`Both fee accounts are verified. Confirmed signature: ${receipt.signature}`);
       });
     });
   }
   function check() {
     if (!pending) return;
     void run(async token => {
-      setPhase('reading');
-      const result = await checkOperatorSetup(rpc, identity(token), pending);
-      if (token !== revision.current) return;
-      if (result === 'confirmed') { clearReceipt(); setPhase('complete'); setMessage('Both fee accounts are verified.'); }
-      else if (result === 'failed') { clearReceipt(); setPhase('error'); setMessage('The transaction failed on Solana. Network fees may have been spent. Prepare again to review a new setup.'); }
-      else { setPhase('pending'); setMessage('Confirmation is still unknown. Check again later; do not submit a second setup.'); }
+      await locked(async () => {
+        const stored = readSetupReceipt(localStorage, storageKey);
+        if (!stored) { setPending(null); setPhase('idle'); setMessage('Receipt was settled in another tab. Prepare again to verify account state.'); return; }
+        if (!sameSetupReceipt(stored, pending)) throw new SetupFlowError('Setup receipt changed in another tab. Check the current receipt first.', stored);
+        setPhase('reading');
+        const result = await checkOperatorSetup(rpc, identity(token), pending);
+        if (token !== revision.current) return;
+        if (result === 'confirmed') { clearReceipt(pending); setPhase('complete'); setMessage('Both fee accounts are verified.'); }
+        else if (result === 'failed') { clearReceipt(pending); setPhase('error'); setMessage('The transaction failed on Solana. Network fees may have been spent. Prepare again to review a new setup.'); }
+        else { setPhase('pending'); setMessage('Confirmation is still unknown. Check again later; do not submit a second setup.'); }
+      });
     });
   }
   if (status === 'loading') return <p role="status">Loading session…</p>;
@@ -109,7 +122,7 @@ export function FeeAccountSetupPanel({ status, sessionId, wallet, rpc, supportsV
       <p>{wallet ? 'Switch to the approved recipient wallet to continue.' : 'Connect the approved recipient wallet to review setup.'}</p>
       <button className="tm-action" type="button" onClick={connect}>Connect recipient wallet</button>
     </> : !supportsV0 || !sign ? <p role="alert">This wallet must support signing v0 transactions.</p> : <>
-      {!pending && phase !== 'complete' && <button className="tm-action" type="button" disabled={working} onClick={prepare}>{working ? 'Checking setup…' : 'Prepare and simulate'}</button>}
+      {!pending && phase !== 'complete' && <button className="tm-action" type="button" disabled={working || storageBlocked} onClick={prepare}>{working ? 'Checking setup…' : 'Prepare and simulate'}</button>}
       {draft && phase === 'ready' && <div className="tm-order-summary" aria-label="Mainnet setup summary">
         <p>Simulation passed · {draft.missing} missing account{draft.missing === 1 ? '' : 's'}</p>
         <dl><dt>Rent allowance</dt><dd>{formatSetupSol((BigInt(draft.rentPerAccount) * BigInt(draft.missing)).toString())} SOL</dd>

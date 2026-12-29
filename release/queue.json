@@ -3162,6 +3162,69 @@
                 }
               ],
               "receipt": "jupiter-instruction-envelope-current.json"
+            },
+            {
+              "id": "JUPITER-RECEIPT-INTEGRITY-001",
+              "priority": 0,
+              "source": "User security audit: P2 stale cross-tab settlement can erase newer receipt;P3 malformedstoredreceipt cancrashUI",
+              "files": [
+                "components/FeeAccountSetup.tsx",
+                "lib/feeAccountSetupReceipt.ts",
+                "tests/verify_fee_account_setup_receipt.ts",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-FEE-SETUP-OPERATOR-UI-001"
+              ],
+              "acceptance": [
+                "Submission andconfirmation settlement share one cross-tab WebLock",
+                "Deleteonlyexact expectedreceipt;newer ormalformedreceipts survive stale callbacks;storagefailure remains failclosed",
+                "Bounded strictreceipt schema before rendering;corruptioncannotcrashorautomaticallyremove uncertainreceipt",
+                "Adversarial browser390/1365both themes,unit andTypeScript;independentreview;focusedlocalcommit;no realtransaction"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "evidence": [
+                {
+                  "command": "node tests/verify_fee_account_setup_browser.mjs",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "Confirmation did not hold submissionlock; deterministic second-tablockprobe false!==true"
+                },
+                {
+                  "command": "node tests/verify_fee_account_setup_browser.mjs",
+                  "exit_code": 0,
+                  "phase": "GREEN",
+                  "result": "44cases390/1365both themes;race/newreceipt preserved,corruptreceiptno crash,no realRPC/wallet"
+                },
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_receipt.ts tests/verify_fee_account_setup_flow.ts tests/verify_jupiter_fee_account_setup.ts tests/verify_jupiter_fee_policy.ts",
+                  "exit_code": 0,
+                  "result": "22passed"
+                },
+                {
+                  "command": "node node_modules/next/dist/bin/next typegen",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node node_modules/typescript/bin/tsc --noEmit",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS;1024JScharacters bound;expiredrecovery remainsopen"
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                }
+              ],
+              "receipt": "jupiter-receipt-integrity-current.json",
+              "scope": "Receipt coordination and validation only;expired recovery remainsopen"
             }
           ],
           "external_dependencies": [

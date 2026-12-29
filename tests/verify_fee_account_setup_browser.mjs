@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import bs58 from 'bs58';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const bundled = await build({ absWorkingDir: root, bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
@@ -15,6 +16,7 @@ const bundled = await build({ absWorkingDir: root, bundle: true, write: false, p
     import {SWAP_FEE_AUTHORITY} from './lib/jupiterFeePolicy';
     import {prepareOperatorSetup} from './lib/feeAccountSetupFlow';
     const fixture=mockFeeSetup(window.__mode);window.__calls=fixture.calls;
+    if(window.__mode==='receipt-race')fixture.rpc.getSignatureStatuses=()=>new Promise(resolve=>{window.__resolveOldReceipt=()=>resolve({value:[{err:'offline-failed',confirmationStatus:'confirmed'}]})});
     if(localStorage.getItem('offline-accounts-ready'))fixture.markReady();
     const send=fixture.rpc.sendRawTransaction;fixture.rpc.sendRawTransaction=async(...args)=>{if(window.__mode==='pending')localStorage.setItem('offline-accounts-ready','1');return send(...args)};
     window.__debugPrepare=async()=>{try{return await prepareOperatorSetup(fixture.rpc,{wallet:()=>SWAP_FEE_AUTHORITY,isCurrent:()=>true})}catch(error){return {message:error.message,stack:error.stack}}};
@@ -32,16 +34,40 @@ const browser = await chromium.launch({ executablePath: process.env.TEST_CHROME_
 let cases = 0;
 try {
   for (const width of [390, 1365]) for (const theme of ['standard', 'orange']) {
-    for (const mode of ['success', 'simulation-error', 'wrong-network', 'reject', 'pending', 'switch', 'storage', 'unauth', 'legacy']) {
+    for (const mode of ['success', 'simulation-error', 'wrong-network', 'reject', 'pending', 'switch', 'storage', 'unauth', 'legacy', 'receipt-race', 'corrupt-receipt']) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await context.newPage(); const errors = [];
       page.setDefaultTimeout(5000);
       page.on('pageerror', error => errors.push(error.message));
       if (mode === 'storage') await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('Offline storage fixture'); }; });
+      const receiptKey='tm-fee-setup:kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95';
+      const oldReceipt={signature:bs58.encode(new Uint8Array(64).fill(2)),blockhash:bs58.encode(new Uint8Array(32).fill(7)),lastValidBlockHeight:1000,payer:receiptKey.split(':')[1]};
+      if(['receipt-race','corrupt-receipt'].includes(mode))await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:receiptKey,raw:JSON.stringify(mode==='receipt-race'?oldReceipt:{signature:{}})});
       await context.route('**/*', route => route.request().url() === 'https://setup.test/'
         ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><html data-theme="${theme}"><head><style>body{margin:0;background:#101013;font-family:system-ui}button,a{font:inherit}${css}</style></head><body><main class="tm-page"><h1>Fee account setup</h1><div id="root"></div></main><script>window.__mode=${JSON.stringify(mode)}</script><script>${js.replaceAll('</script', '<\\/script')}</script></body></html>` })
         : route.abort());
       await page.goto('https://setup.test/');
+      if(mode==='corrupt-receipt'){
+        await page.getByRole('alert').waitFor();
+        assert.equal(await page.getByRole('button',{name:'Prepare and simulate'}).isEnabled(),false);
+        assert.deepEqual(errors,[]);assert.deepEqual(await page.evaluate(()=>window.__calls),[]);
+        assert.equal(await page.evaluate(key=>localStorage.getItem(key),receiptKey),JSON.stringify({signature:{}}));
+        cases++;await context.close();continue;
+      }
+      if(mode==='receipt-race'){
+        await page.getByRole('button',{name:'Check confirmation'}).click();
+        await page.waitForFunction(()=>typeof window.__resolveOldReceipt==='function');
+        const other=await context.newPage();await other.goto('https://setup.test/');
+        const held=await other.evaluate(key=>navigator.locks.request(key,{ifAvailable:true},lock=>lock===null),receiptKey);
+        assert.equal(held,true,'confirmation must hold the same lock as submission');
+        const newer={...oldReceipt,signature:bs58.encode(new Uint8Array(64).fill(3))};
+        await other.evaluate(({key,receipt})=>localStorage.setItem(key,JSON.stringify(receipt)),{key:receiptKey,receipt:newer});
+        await page.evaluate(()=>window.__resolveOldReceipt());
+        await page.getByText(/receipt changed|another tab/i).waitFor();
+        assert.deepEqual(JSON.parse(await other.evaluate(key=>localStorage.getItem(key),receiptKey)),newer);
+        assert.equal(await page.evaluate(()=>window.__calls.includes('send')),false);
+        assert.deepEqual(errors,[]);cases++;await context.close();continue;
+      }
       if (['unauth', 'legacy'].includes(mode)) {
         await page.getByText(mode === 'unauth' ? 'Sign in to continue' : 'This wallet must support signing v0 transactions.', { exact: true }).waitFor();
         assert.equal(await page.getByRole('button', { name: 'Prepare and simulate' }).count(), 0);
