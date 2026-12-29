@@ -6,7 +6,7 @@ import { require as tsRequire } from 'tsx/cjs/api';
 const { inspectWeightedImport, FULL_WEIGHT } = tsRequire('../lib/portfolioImportFormat.ts', import.meta.url);
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  const baseURL = 'http://localhost:3187';
+  const baseURL = process.env.TM_URL || 'http://localhost:3187';
   const page = await browser.newPage({ baseURL, reducedMotion: 'reduce', permissions:['clipboard-read','clipboard-write'] });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -38,6 +38,14 @@ try {
   const result = inspectWeightedImport(JSON.parse(await readFile(await json.path(),'utf8')));
   assert.deepEqual(result.issues,[]);
   assert.equal(result.totalWeight,FULL_WEIGHT);
+  await controls.nth(1).click();
+  const upload = intro.locator('input[type=file]');
+  await upload.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('[]')});
+  await intro.getByRole('alert').waitFor();
+  await upload.setInputFiles(await json.path());
+  await intro.getByText('Imported',{exact:true}).waitFor();
+  assert.equal(await intro.locator('.tour-list code').count(),3);
+  await intro.getByText('Clear import').click();
   for (const theme of ['standard','orange']) {
     if (theme === 'orange') await page.getByRole('switch',{name:'Orange theme'}).click();
     await page.waitForSelector('html[data-theme='+theme+']');

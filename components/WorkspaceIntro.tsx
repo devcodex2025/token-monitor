@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
 import HeroIcon from './HeroIcon';
-import { CountUp } from './react-bits/Effects';
+import { MAX_IMPORT_BYTES, type WeightedImportRow } from '@/lib/portfolioImportFormat';
+import { portfolioRows } from '@/lib/portfolioSwap';
 
 const skill = '/skills/token-monitor-portfolio/SKILL.md';
 const assets = [
@@ -22,8 +23,8 @@ const steps = [
   },
   {
     title: 'Import', icon: 'Briefcase',
-    detail: 'Upload the JSON file to a Premium demo portfolio. Check each mint and its share of the budget.',
-    links: [['Import tokens', '/portfolios/crypto#json-import'], ['Import stocks', '/portfolios/stocks#json-import']],
+    detail: 'Choose your portfolio.json. Check each Solana mint and target weight before tracking or buying.',
+    links: [['Paper tokens', '/portfolios/crypto#json-import'], ['Paper stocks', '/portfolios/stocks#json-import']],
   },
   {
     title: 'Track in Real Time', icon: 'activity',
@@ -109,18 +110,41 @@ function PriceDemo() {
   </>;
 }
 
-function Preview({ index }: { index: number }) {
+function Preview({ index, imported, onImport }: { index: number; imported: WeightedImportRow[] | null; onImport: (rows: WeightedImportRow[] | null) => void }) {
+  const [error, setError] = useState('');
+  async function read(file: File) {
+    onImport(null);
+    setError('');
+    try {
+      if (file.size > MAX_IMPORT_BYTES) throw new Error();
+      onImport(portfolioRows(JSON.parse(await file.text())));
+    } catch {
+      setError('Use a JSON file up to 16 KiB with unique Solana mints and weights totaling 100%.');
+    }
+  }
   const [bought, setBought] = useState(false);
   return <div className="tour-preview">
     <div className="tour-sheet">
-      <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', 'Portfolio value', 'Order review'][index]}<small>Demo</small></header>
+      <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', 'Portfolio value', 'Order review'][index]}<small>{index === 1 && imported ? 'Imported' : 'Demo'}</small></header>
       {index === 0 ? <>
         <p>“Use token-monitor-portfolio to generate portfolio.json with 50% JUP, 30% BONK and 20% WIF.”</p>
         <Allocation />
+      </> : index === 1 ? <>
+        <div className="tour-list">{(imported ?? assets).map(({mint,weight}) =>
+          <div className="tour-row" key={mint}><code>{mint}</code><strong>{weight}%</strong></div>)}</div>
+        <label className="tour-action">{imported ? 'Replace JSON' : 'Import portfolio.json'}
+          <input type="file" className="sr-only" accept=".json,application/json" onChange={event=>{
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void read(file);
+          }}/>
+        </label>
+        {error && <p role="alert">{error}</p>}
+        {imported && <button className="tour-clear" onClick={()=>onImport(null)}>Clear import</button>}
       </> : index === 2 ? <PriceDemo /> : <>
-        <div className="tour-kpi">$<CountUp to={1000} /> <small>{bought ? 'virtual USD invested' : 'virtual USD'}</small></div>
+        <div className="tour-kpi">$1,000 <small>{bought ? 'virtual USD invested' : 'virtual USD'}</small></div>
         {assets.map(({name, mint, weight}, i) => <div className="tour-row" key={name + String(bought)} style={{animationDelay: i * 160 + 'ms'}}>
-          <b>{name}</b><small>{bought ? '✓ Simulated' : index === 1 ? mint.slice(0,4)+'…'+mint.slice(-4) : weight+'%'}</small>
+          <b>{name}</b><small>{bought ? '✓ Simulated' : weight+'%'}</small>
           <strong>${Number(weight)*10}</strong>
         </div>)}
       </>}
@@ -134,6 +158,7 @@ function Preview({ index }: { index: number }) {
 
 export default function WorkspaceIntro() {
   const [index, setIndex] = useState(0);
+  const [imported, setImported] = useState<WeightedImportRow[] | null>(null);
   const [playing, setPlaying] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const visible = useInView(ref, { amount: 0.25 });
@@ -155,7 +180,7 @@ export default function WorkspaceIntro() {
         <div className="tour-links" onPointerEnter={() => setPlaying(false)}>{step.links.map(([label, href]) =>
           <a key={href} href={href} download={href === skill ? 'SKILL.md' : undefined}>{label}<HeroIcon name="ArrowUpRight"/></a>)}</div>
       </div>
-      <Preview key={index} index={index}/>
+      <Preview key={index} index={index} imported={imported} onImport={setImported}/>
     </div>
     <div className="tour-steps" role="group" aria-label="How Token Monitor works">
       {steps.map(({title, icon}, i) => <button key={title} aria-pressed={i === index}
