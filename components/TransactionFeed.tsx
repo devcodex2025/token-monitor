@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
+import HeroIcon from './HeroIcon';
 import { Transaction } from '@/types';
 import { shortenAddress, formatSolAmount, formatTime, formatDateTime, timeAgo } from '@/lib/utils';
 import { 
@@ -12,6 +13,7 @@ import {
 
 interface TransactionFeedProps {
   transactions: Transaction[];
+  historyLoaded?: boolean;
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
   status?: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'polling';
@@ -30,6 +32,7 @@ interface TransactionFeedProps {
 export default function TransactionFeed({ 
   transactions, 
   onLoadMore, 
+  historyLoaded,
   isLoadingMore, 
   status = 'disconnected', 
   hasMore = true, 
@@ -110,7 +113,9 @@ export default function TransactionFeed({
   }, [transactions.length]);
 
   if (transactions.length === 0) {
-    let message = 'Enter a token address and Helius API key and click "Start Monitoring" to begin.';
+    let message = historyLoaded
+      ? 'No matching trades in the latest transactions. Stop monitoring to try another mint.'
+      : 'Choose a sample mint or enter a mint address and start monitoring.';
     
     if (status === 'connecting') {
       message = 'Connecting...';
@@ -125,7 +130,7 @@ export default function TransactionFeed({
     return (
       <div className="terminal-panel p-8 text-center">
         <div className="text-terminal-muted">
-          <div className="text-4xl mb-3">📊</div>
+          <div className="mb-3"><HeroIcon name="activity" /></div>
           <p className="text-lg">Solana activity</p>
           <p className="text-sm mt-2">{message}</p>
         </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import SampleMints, { sampleMints } from './SampleMints';
 import HeroIcon from '@/components/HeroIcon';
 import { ShimmeringText } from '@/components/bklit/shimmering-text';
 import { shortenAddress, validateSolanaAddress } from '@/lib/utils';
@@ -117,12 +118,18 @@ export default function WorkspaceSearch() {
     { label: 'Inspect wallet address', detail: shortenAddress(value, 7), href: `/monitor?wallet=${encodeURIComponent(value)}#wallet-radar`, kind: 'Wallet', icon: 'wallet' },
   ] : [];
   const results = [...new Map([
-    ...direct, ...pages, ...stocks, ...poolMatches,
+    ...direct,
+    ...sampleMints.filter(({ symbol, mint }) => value && (mint === value || symbol.toLowerCase() === needle.replace(/^\$/, '')))
+      .map(({ symbol, mint }): Destination => ({
+        label: symbol + ' trades', detail: shortenAddress(mint, 7), href: '/monitor?sample=' + symbol,
+        kind: 'Recent trades', icon: 'activity',
+      })),
+    ...pages, ...stocks, ...poolMatches,
     ...(value && !address ? [{ label: `Search Discovery for “${value}”`, detail: 'Open the filtered pool table', href: `/analytics/discovery?q=${encodeURIComponent(value)}`, kind: 'Search', icon: 'search' } as const] : []),
   ].map((item) => [item.href, item])).values()];
   const active = Math.min(selected, results.length - 1);
 
-  function navigate(destination: Destination) {
+  function navigate(destination: Pick<Destination, 'href'>) {
     dialog.current?.close();
     const target = new URL(destination.href, window.location.origin);
     if (target.pathname === window.location.pathname && (target.search !== window.location.search || target.hash !== window.location.hash)) {
@@ -185,6 +192,12 @@ export default function WorkspaceSearch() {
             />
             <button type="button" className="tm-search-close" aria-label="Close search" onClick={() => dialog.current?.close()}>×</button>
           </div>
+          {!value && (
+            <>
+              <SampleMints onSelect={({ symbol }) => navigate({ href: '/monitor?sample=' + symbol })} />
+              <p className="tm-search-caption">Quick links</p>
+            </>
+          )}
           {pending && <p role="status" className="tm-search-status"><ShimmeringText text="Looking up tokens and stocks…" className="[--color:rgb(var(--tm-secondary))] [--shimmering-color:var(--bright)]" /></p>}
           {!pending && lookup && (poolFailed || stockMatch?.failed) && <p role="status" className="tm-search-status">Some search sources are temporarily unavailable.</p>}
           <div id={listId} role="listbox" aria-label="Search destinations" className="tm-search-results">
@@ -192,7 +205,7 @@ export default function WorkspaceSearch() {
               <div key={item.href} id={`${listId}-${index}`} role="option" aria-selected={index === active} className="tm-search-result" onClick={() => navigate(item)}>
                 <HeroIcon name={item.icon} />
                 <span className="tm-search-result-copy"><strong>{item.label}</strong><small>{item.detail}</small></span>
-                <span className="tm-search-kind">{item.kind}</span>
+                {value ? <span className="tm-search-kind">{item.kind}</span> : <span aria-hidden="true" className="tm-search-arrow">↗</span>}
               </div>
             ))}
           </div>
