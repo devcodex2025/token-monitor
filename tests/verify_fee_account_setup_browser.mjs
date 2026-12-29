@@ -17,6 +17,11 @@ const bundled = await build({ absWorkingDir: root, bundle: true, write: false, p
     import {prepareOperatorSetup} from './lib/feeAccountSetupFlow';
     const fixture=mockFeeSetup(window.__mode);window.__calls=fixture.calls;
     if(window.__mode==='receipt-race')fixture.rpc.getSignatureStatuses=()=>new Promise(resolve=>{window.__resolveOldReceipt=()=>resolve({value:[{err:'offline-failed',confirmationStatus:'confirmed'}]})});
+    if(['expired','expired-ready','unexpired'].includes(window.__mode)){
+      fixture.rpc.getSignatureStatuses=async()=>({value:[null]});
+      fixture.rpc.getBlockHeight=async commitment=>{if(commitment!=='finalized')throw Error('Recovery must use finalized height');return window.__mode==='unexpired'?1000:1001};
+      if(window.__mode==='expired-ready')fixture.markReady();
+    }
     if(localStorage.getItem('offline-accounts-ready'))fixture.markReady();
     const send=fixture.rpc.sendRawTransaction;fixture.rpc.sendRawTransaction=async(...args)=>{if(window.__mode==='pending')localStorage.setItem('offline-accounts-ready','1');return send(...args)};
     window.__debugPrepare=async()=>{try{return await prepareOperatorSetup(fixture.rpc,{wallet:()=>SWAP_FEE_AUTHORITY,isCurrent:()=>true})}catch(error){return {message:error.message,stack:error.stack}}};
@@ -34,7 +39,7 @@ const browser = await chromium.launch({ executablePath: process.env.TEST_CHROME_
 let cases = 0;
 try {
   for (const width of [390, 1365]) for (const theme of ['standard', 'orange']) {
-    for (const mode of ['success', 'simulation-error', 'wrong-network', 'reject', 'pending', 'switch', 'storage', 'unauth', 'legacy', 'receipt-race', 'corrupt-receipt']) {
+    for (const mode of ['success', 'simulation-error', 'wrong-network', 'reject', 'pending', 'switch', 'storage', 'unauth', 'legacy', 'receipt-race', 'corrupt-receipt', 'expired', 'expired-ready', 'unexpired']) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await context.newPage(); const errors = [];
       page.setDefaultTimeout(5000);
@@ -42,11 +47,22 @@ try {
       if (mode === 'storage') await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('Offline storage fixture'); }; });
       const receiptKey='tm-fee-setup:kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95';
       const oldReceipt={signature:bs58.encode(new Uint8Array(64).fill(2)),blockhash:bs58.encode(new Uint8Array(32).fill(7)),lastValidBlockHeight:1000,payer:receiptKey.split(':')[1]};
-      if(['receipt-race','corrupt-receipt'].includes(mode))await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:receiptKey,raw:JSON.stringify(mode==='receipt-race'?oldReceipt:{signature:{}})});
+      if(['receipt-race','corrupt-receipt','expired','expired-ready','unexpired'].includes(mode))await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:receiptKey,raw:JSON.stringify(mode==='corrupt-receipt'?{signature:{}}:oldReceipt)});
       await context.route('**/*', route => route.request().url() === 'https://setup.test/'
         ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><html data-theme="${theme}"><head><style>body{margin:0;background:#101013;font-family:system-ui}button,a{font:inherit}${css}</style></head><body><main class="tm-page"><h1>Fee account setup</h1><div id="root"></div></main><script>window.__mode=${JSON.stringify(mode)}</script><script>${js.replaceAll('</script', '<\\/script')}</script></body></html>` })
         : route.abort());
       await page.goto('https://setup.test/');
+      if(['expired','expired-ready','unexpired'].includes(mode)){
+        await page.getByRole('button',{name:'Check confirmation'}).click();
+        await page.getByText(mode==='expired'?/stored transaction expired/:mode==='expired-ready'?/verified by account state/:/Confirmation is still unknown/).waitFor();
+        const stored=await page.evaluate(key=>localStorage.getItem(key),receiptKey);
+        assert.equal(stored===null,mode!=='unexpired');
+        assert.equal(await page.getByRole('button',{name:'Prepare and simulate'}).count(),mode==='expired'?1:0);
+        const calls=await page.evaluate(()=>window.__calls);
+        assert.equal(calls.some(call=>['sign','send','simulate'].includes(call)),false);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        assert.deepEqual(errors,[]);cases++;await context.close();continue;
+      }
       if(mode==='corrupt-receipt'){
         await page.getByRole('alert').waitFor();
         assert.equal(await page.getByRole('button',{name:'Prepare and simulate'}).isEnabled(),false);

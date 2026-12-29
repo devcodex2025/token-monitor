@@ -3225,6 +3225,69 @@
               ],
               "receipt": "jupiter-receipt-integrity-current.json",
               "scope": "Receipt coordination and validation only;expired recovery remainsopen"
+            },
+            {
+              "id": "JUPITER-RECEIPT-RECOVERY-001",
+              "priority": 0,
+              "source": "Securityaudit P2 droppedsetupreceipt remains pendingforever",
+              "files": [
+                "lib/feeAccountSetupFlow.ts",
+                "components/FeeAccountSetup.tsx",
+                "tests/verify_fee_account_setup_flow.ts",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "release/queue.json",
+                "release/VERIFICATION.md",
+                "tests/fixtures/feeSetupWallet.ts"
+              ],
+              "dependencies": [
+                "JUPITER-RECEIPT-INTEGRITY-001"
+              ],
+              "acceptance": [
+                "Null signaturestatus beforeexpiry remains pending;onlyvalidated finalizedheight pastsignedlifetime can enterexpiryreconciliation",
+                "Recheckstatus andactualfeeaccountstate;unknownRPC/malformeddata failsclosed;distinguishaccountreadback fromconfirmed signature",
+                "Explicitcheck may releaseexpiredreceipt underexistinglock;neverautoresend/prepare/sign;freshcostreview stillrequired",
+                "Red/green unit and390/1365both-themebrowser,TypeScript,independentreview,focusedlocalcommit"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "evidence": [
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_flow.ts",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "4newregressionsfailed"
+                },
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_flow.ts tests/verify_fee_account_setup_receipt.ts tests/verify_jupiter_fee_account_setup.ts tests/verify_jupiter_fee_policy.ts",
+                  "exit_code": 0,
+                  "result": "28passed includingfinalized/confirmedhash guards andmalformedRPC"
+                },
+                {
+                  "command": "node tests/verify_fee_account_setup_browser.mjs",
+                  "exit_code": 0,
+                  "result": "Final56cases390/1365both themes;mockRPC/walletonly"
+                },
+                {
+                  "command": "node node_modules/next/dist/bin/next typegen",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node node_modules/typescript/bin/tsc --noEmit",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS;strictfinalizedheight,inactivehashatfinalized+confirmed,statusreread/accountstate;noarbitraryreceipt-authenticationclaim"
+                }
+              ],
+              "receipt": "jupiter-receipt-recovery-current.json",
+              "scope": "Explicit checkedexpiredreceipt recovery only;notarbitraryreceipt authentication oractualwallettransaction"
             }
           ],
           "external_dependencies": [

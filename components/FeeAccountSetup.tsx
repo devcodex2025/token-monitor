@@ -104,7 +104,8 @@ export function FeeAccountSetupPanel({ status, sessionId, wallet, rpc, supportsV
         setPhase('reading');
         const result = await checkOperatorSetup(rpc, identity(token), pending);
         if (token !== revision.current) return;
-        if (result === 'confirmed') { clearReceipt(pending); setPhase('complete'); setMessage('Both fee accounts are verified.'); }
+        if (result === 'confirmed' || result === 'accounts_ready') { clearReceipt(pending); setPhase('complete'); setMessage(result === 'confirmed' ? 'Both fee accounts are verified.' : 'Both fee accounts are verified by account state. The stored signature was not confirmed.'); }
+        else if (result === 'expired') { clearReceipt(pending); setPhase('error'); setMessage('The stored transaction expired without a confirmed signature. Nothing was resent. Prepare again to review a fresh setup.'); }
         else if (result === 'failed') { clearReceipt(pending); setPhase('error'); setMessage('The transaction failed on Solana. Network fees may have been spent. Prepare again to review a new setup.'); }
         else { setPhase('pending'); setMessage('Confirmation is still unknown. Check again later; do not submit a second setup.'); }
       });

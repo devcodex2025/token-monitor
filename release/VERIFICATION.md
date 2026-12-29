@@ -194,3 +194,10 @@ The candidate remains canSign:false,feeApplicationVerified:false,requiresInstruc
 JUPITER-RECEIPT-INTEGRITY-001: Протестовано; Виконано (VERIFIED). Security audit found P2 stale cross-tab settlement could erase a new receipt and P3 unvalidated storage could crash rendering. Both submit and check now hold the same WebLock; clearing requires exact signature/blockhash/lifetime/payer match. Bounded schema validation occurs before rendering; malformed uncertain storage is preserved and blocks new setup.
 
 Browser regression first exited1 on absentchecklock, then44scenarios390/1365both themes passed(exit0),includingnewerreceipt preservation and malformedreceipt.22targetedunit tests,typegen,TypeScript,diffchecks exit0; independent read-only review PASS. Commands and commit hash in external jupiter-receipt-integrity-current.json. No actual RPC/sign/send/deploy. Dropped/expired recovery remains open as separate finding;this does not close overall security/release gates.
+
+
+## Dropped setup receipt recovery security fix
+
+JUPITER-RECEIPT-RECOVERY-001: Протестовано; Виконано (VERIFIED). A missing signature no longer blocks setup forever. Explicit Check confirmation requires validatedfinalizedheight pastlifetime,inactiveblockhash atbothfinalizedandconfirmed,asecondstatusread andactualaccountvalidation beforeexpired recovery. Active/unknownhash,malformedRPC oridentityswitch failclosed. Processedfailureisnotterminal. Existingaccountswithoutsignatureconfirmationhavea distinctaccounts_ready result. Noautomaticprepare/sign/resend;freshcostreview andwalletconfirmationremainrequired.
+
+Initialnewunitregressions4failed(exit1);final28targetedunit,56browsercases390/1365both themes,typegen/TypeScript/diffchecks exit0. Independentread-onlyreviewPASS. Doesnotauthenticatearbitrarilytamperedclientstorage orproveactualaccountcreation. No realproviderrequest,signature,transaction ordeployment. Actualcommands andcommithash:externaljupiter-receipt-recovery-current.json.

@@ -27,6 +27,7 @@ function fixture() {
     async getFeeForMessage() { return { value: 5000 }; },
     async simulateTransaction() { calls.push('simulate'); return { value: { err: null } }; },
     async getBlockHeight() { return 900; },
+    async isBlockhashValid() { return { value: false }; },
     async sendRawTransaction(bytes, options) {
       calls.push('send'); assert.deepEqual(options, { skipPreflight: false, maxRetries: 0 });
       assert.ok(VersionedTransaction.deserialize(bytes).signatures[0].some(byte => byte !== 0)); ready = true; return signature;
@@ -132,4 +133,68 @@ test('expiry during the final block-height RPC cannot reach persistence or send'
   f.rpc.getBlockHeight = async () => { if (++heights === 4) f.advance(); return 900; };
   await assert.rejects(() => submitOperatorSetup(draft, f.rpc, f.identity, f.sign, () => { f.calls.push('persist'); }, f.now));
   assert.equal(f.calls.includes('persist'), false); assert.equal(f.calls.includes('send'), false);
+});
+
+test('dropped receipt stays pending until finalized height exceeds its exact lifetime', async () => {
+  const f = fixture();
+  const receipt = { signature: f.signature, blockhash: f.blockhash, lastValidBlockHeight: 1000, payer: SWAP_FEE_AUTHORITY };
+  f.rpc.getSignatureStatuses = async () => ({ value: [null] });
+  let height = 1000;
+  f.rpc.getBlockHeight = async commitment => { assert.equal(commitment, 'finalized'); return height; };
+  assert.equal(await checkOperatorSetup(f.rpc, f.identity, receipt), 'pending');
+  height = 1001;
+  assert.equal(await checkOperatorSetup(f.rpc, f.identity, receipt), 'expired');
+  assert.equal(f.calls.includes('sign'), false); assert.equal(f.calls.includes('send'), false);
+});
+
+test('expiry reconciliation rechecks late status and distinguishes observed accounts from signature confirmation', async () => {
+  for (const mode of ['late', 'accounts']) {
+    const f = fixture(); const receipt = { signature: f.signature, blockhash: f.blockhash, lastValidBlockHeight: 1000, payer: SWAP_FEE_AUTHORITY };
+    f.rpc.getBlockHeight = async () => 1001;
+    let reads = 0;
+    f.rpc.getSignatureStatuses = async () => ({ value: [++reads === 2 && mode === 'late' ? { err: null, confirmationStatus: 'confirmed' } : null] });
+    f.ready();
+    assert.equal(await checkOperatorSetup(f.rpc, f.identity, receipt), mode === 'late' ? 'confirmed' : 'accounts_ready');
+    assert.equal(reads, 2);
+    assert.equal(f.calls.includes('send'), false);
+  }
+});
+
+test('recovery fails closed on malformed height,receipt,status or account read failure', async () => {
+  for (const mode of ['height', 'receipt', 'status', 'accounts', 'session', 'hash-unknown', 'hash-error']) {
+    const f = fixture(); const receipt = { signature: f.signature, blockhash: f.blockhash, lastValidBlockHeight: mode === 'receipt' ? -1 : 1000, payer: SWAP_FEE_AUTHORITY };
+    f.rpc.getSignatureStatuses = async () => ({ value: mode === 'status' ? [] : [null] });
+    f.rpc.getBlockHeight = async () => { if (mode === 'session') f.invalidate(); return mode === 'height' ? NaN : 1001; };
+    if (mode === 'accounts') f.rpc.getMultipleAccountsInfo = async () => { throw Error('PRIVATE_RPC_FAILURE'); };
+    if (mode === 'hash-unknown') f.rpc.isBlockhashValid = async () => ({ value: undefined as unknown as boolean });
+    if (mode === 'hash-error') f.rpc.isBlockhashValid = async () => { throw Error('PRIVATE_RPC_FAILURE'); };
+    await assert.rejects(() => checkOperatorSetup(f.rpc, f.identity, receipt));
+    assert.equal(f.calls.includes('sign'), false); assert.equal(f.calls.includes('send'), false);
+  }
+});
+
+test('a processed failure never releases a receipt before confirmed or finalized status', async () => {
+  const f = fixture(); const receipt = { signature: f.signature, blockhash: f.blockhash, lastValidBlockHeight: 1000, payer: SWAP_FEE_AUTHORITY };
+  f.rpc.getSignatureStatuses = async () => ({ value: [{ err: 'fixture-failed', confirmationStatus: 'processed' }] });
+  assert.equal(await checkOperatorSetup(f.rpc, f.identity, receipt), 'pending');
+});
+
+test('an active blockhash prevents recovery even when stored height appears expired', async () => {
+  const f = fixture(); const receipt = { signature: f.signature, blockhash: f.blockhash, lastValidBlockHeight: 1000, payer: SWAP_FEE_AUTHORITY };
+  f.rpc.getSignatureStatuses = async () => ({ value: [null] });
+  f.rpc.getBlockHeight = async () => 1001;
+  f.rpc.isBlockhashValid = async (hash, options) => { assert.equal(hash, f.blockhash); assert.equal(options.commitment, 'finalized'); return { value: true }; };
+  assert.equal(await checkOperatorSetup(f.rpc, f.identity, receipt), 'pending');
+  assert.equal(f.calls.includes('send'), false);
+});
+
+test('a confirmed hash not yet visible in finalized bank cannot be released', async () => {
+  const f = fixture(); const receipt = { signature: f.signature, blockhash: f.blockhash, lastValidBlockHeight: 1, payer: SWAP_FEE_AUTHORITY };
+  f.rpc.getSignatureStatuses = async () => ({ value: [null] });
+  f.rpc.getBlockHeight = async () => 1001;
+  const commitments: string[] = [];
+  f.rpc.isBlockhashValid = async (_hash, options) => { commitments.push(options.commitment); return { value: options.commitment === 'confirmed' }; };
+  assert.equal(await checkOperatorSetup(f.rpc, f.identity, receipt), 'pending');
+  assert.deepEqual(commitments, ['finalized', 'confirmed']);
+  assert.equal(f.calls.includes('send'), false);
 });

@@ -17,7 +17,8 @@ export interface SetupRpc {
   getMultipleAccountsInfo(keys: PublicKey[], commitment: 'confirmed'): Promise<Array<AccountInfo<Buffer> | null>>;
   getFeeForMessage(message: MessageV0, commitment: 'confirmed'): Promise<{ value: number | null }>;
   simulateTransaction(tx: VersionedTransaction, config: { sigVerify: boolean; commitment: 'confirmed' }): Promise<{ value: { err: unknown } }>;
-  getBlockHeight(commitment: 'confirmed'): Promise<number>;
+  getBlockHeight(commitment: 'confirmed' | 'finalized'): Promise<number>;
+  isBlockhashValid(blockhash: string, config: { commitment: 'confirmed' | 'finalized' }): Promise<{ value: boolean }>;
   sendRawTransaction(bytes: Uint8Array, config: { skipPreflight: boolean; maxRetries: number }): Promise<string>;
   confirmTransaction(strategy: { signature: string; blockhash: string; lastValidBlockHeight: number }, commitment: 'confirmed'): Promise<{ value: { err: unknown } }>;
   getSignatureStatuses(signatures: string[], config: { searchTransactionHistory: boolean }): Promise<{ value: Array<{ err: unknown; confirmationStatus?: string | null } | null> }>;
@@ -151,14 +152,52 @@ export async function submitOperatorSetup(
 
 export async function checkOperatorSetup(rpc: SetupRpc, identity: SetupIdentity, receipt: SetupReceipt) {
   await mainnet(rpc, identity);
+  let plan: ReturnType<typeof prepareFeeAccountSetup>;
   try {
-    if (receipt.payer !== SWAP_FEE_AUTHORITY || bs58.decode(receipt.signature).length !== 64) throw new Error('Invalid receipt');
+    if (receipt.payer !== SWAP_FEE_AUTHORITY || typeof receipt.signature !== 'string' ||
+        receipt.signature.length > 88 || bs58.decode(receipt.signature).length !== 64) throw new Error('Invalid receipt');
+    plan = prepareFeeAccountSetup({ wallet: identity.wallet(), cluster: 'mainnet-beta' }, receipt);
   } catch { throw new SetupFlowError('Stored setup receipt is invalid.'); }
-  const status = (await read(() => rpc.getSignatureStatuses([receipt.signature], { searchTransactionHistory: true }))).value[0];
+  async function readStatus() {
+    const response = await read(() => rpc.getSignatureStatuses([receipt.signature], { searchTransactionHistory: true }));
+    guard(identity);
+    if (!Array.isArray(response.value) || response.value.length !== 1) throw new SetupFlowError('Could not verify transaction status.');
+    const status = response.value[0];
+    if (status !== null && (!status || typeof status !== 'object' || !('err' in status) ||
+        ![undefined, null, 'processed', 'confirmed', 'finalized'].includes(status.confirmationStatus))) {
+      throw new SetupFlowError('Could not verify transaction status.');
+    }
+    return status;
+  }
+  async function observed(status: NonNullable<Awaited<ReturnType<typeof readStatus>>>) {
+    if (!['confirmed', 'finalized'].includes(status.confirmationStatus ?? '')) return 'pending' as const;
+    if (status.err !== null) return 'failed' as const;
+    const missing = await missingAccounts(rpc, plan);
+    guard(identity);
+    return missing ? 'pending' as const : 'confirmed' as const;
+  }
+  const status = await readStatus();
+  if (status !== null) return observed(status);
+  // A confirmed tip may roll back. Only a finalized height past the signed
+  // lifetime permits recovery of a transaction absent from signature history.
+  const height = await read(() => rpc.getBlockHeight('finalized'));
   guard(identity);
-  if (!status) return 'pending' as const;
-  if (status.err !== null) return 'failed' as const;
-  if (!['confirmed', 'finalized'].includes(status.confirmationStatus ?? '')) return 'pending' as const;
-  const plan = prepareFeeAccountSetup({ wallet: identity.wallet(), cluster: 'mainnet-beta' }, receipt);
-  return await missingAccounts(rpc, plan) ? 'pending' as const : 'confirmed' as const;
+  if (!Number.isSafeInteger(height) || height < 0) throw new SetupFlowError('Could not verify transaction expiry.');
+  if (height <= plan.lastValidBlockHeight) return 'pending' as const;
+  const validity = await read(() => rpc.isBlockhashValid(receipt.blockhash, { commitment: 'finalized' }));
+  guard(identity);
+  if (typeof validity.value !== 'boolean') throw new SetupFlowError('Could not verify transaction expiry.');
+  if (validity.value) return 'pending' as const;
+  // A fresh confirmed hash might not yet exist in the finalized bank. Checking
+  // both also avoids premature recovery from a corrupted stored height alone.
+  const confirmedValidity = await read(() => rpc.isBlockhashValid(receipt.blockhash, { commitment: 'confirmed' }));
+  guard(identity);
+  if (typeof confirmedValidity.value !== 'boolean') throw new SetupFlowError('Could not verify transaction expiry.');
+  if (confirmedValidity.value) return 'pending' as const;
+  const finalStatus = await readStatus();
+  if (finalStatus !== null) return observed(finalStatus);
+  const missing = await missingAccounts(rpc, plan);
+  guard(identity);
+  // Existing accounts prove current state, not confirmation of this signature.
+  return missing ? 'expired' as const : 'accounts_ready' as const;
 }

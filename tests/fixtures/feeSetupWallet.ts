@@ -26,6 +26,7 @@ export function mockFeeSetup(mode = 'success') {
     async getFeeForMessage() { return { value: 5000 }; },
     async simulateTransaction() { calls.push('simulate'); return { value: { err: mode === 'simulation-error' ? 'InsufficientFundsForRent' : null } }; },
     async getBlockHeight() { return 900; },
+    async isBlockhashValid() { return { value: false }; },
     async sendRawTransaction() { calls.push('send'); ready = true; if (mode === 'pending') throw new Error('Offline timeout fixture'); return signature; },
     async confirmTransaction() { return { value: { err: null } }; },
     async getSignatureStatuses() { calls.push('status'); return { value: [{ err: null, confirmationStatus: 'confirmed' }] }; },
