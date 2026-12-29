@@ -13,6 +13,10 @@ function intervalSeconds(raw: string | undefined, fallback: number, minimum: num
 }
 
 async function warmPublicCaches() {
+  // The public GeckoTerminal quota is shared by all visitors on this instance.
+  // Do not spend it on speculative radar and full-directory scans at cold start.
+  const { resolveCoinGeckoConfig } = await import('@/lib/coingecko');
+  if (resolveCoinGeckoConfig().dataSource === 'geckoterminal-public') return;
   const [{ marketOverview }, { getAccumulationRadarData }, { discoverTokenizedStocks }] = await Promise.all([
     import('@/lib/coingecko'),
     import('@/lib/accumulationRadar'),

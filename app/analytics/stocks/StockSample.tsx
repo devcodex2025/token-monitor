@@ -1,6 +1,7 @@
+import axios from 'axios';
 import type { ComponentType } from 'react';
 import { DataIssue, utc } from '@/components/AnalyticsView';
-import { discoverTokenizedStocks } from '@/lib/tokenizedStocks';
+import { stockChoices } from '@/lib/tokenizedStocks';
 import { fetchSolanaTokenPools, fetchStockBars } from '@/lib/coingecko';
 import { matchingPool } from '@/lib/tokenLifecycle';
 import { closedBars, type Bar } from '@/lib/stockSessions';
@@ -18,11 +19,12 @@ async function load(mint: string) {
 }
 
 export default async function StockSample({ mint, View }: { mint?: string; View: ComponentType<StockSeries> }) {
-  const catalog = await discoverTokenizedStocks().catch(() => null);
-  if (!catalog?.assets.length) return <DataIssue>No verified assets could be loaded. <a className="text-terminal-link" href="">Retry</a></DataIssue>;
-  const assets = [...catalog.assets].sort((a,b) => a.tokenTicker.localeCompare(b.tokenTicker));
+  const catalog = await stockChoices().catch(() => null);
+  if (!catalog?.length) return <DataIssue>No verified assets could be loaded. <a className="text-terminal-link" href="">Retry</a></DataIssue>;
+  const assets = [...catalog].sort((a,b) => a.tokenTicker.localeCompare(b.tokenTicker));
   const selected = assets.find(a => mint ? a.mintAddress === mint : a.tokenTicker === 'NVDAX') ?? (!mint ? assets[0] : null);
-  const result = selected ? await load(selected.mintAddress).catch(() => undefined) : null;
+  const result = selected ? await load(selected.mintAddress).catch(error =>
+    axios.isAxiosError(error) && error.response?.status === 429 ? 'limited' as const : undefined) : null;
   return (
     <>
       <form className="flex flex-wrap items-end gap-3 text-sm">
@@ -34,6 +36,7 @@ export default async function StockSample({ mint, View }: { mint?: string; View:
         <button className="terminal-button-primary">Load week</button>
       </form>
       {!selected ? <DataIssue>Select a verified mint from the list.</DataIssue> :
+        result === 'limited' ? <DataIssue>Market data provider rate limit reached. Wait a minute and select Load week again.</DataIssue> :
         !result?.bars.length ? <DataIssue>{result === undefined ? 'Could not load the pool. Retry shortly.' : 'No traded intervals for this mint. Select another asset.'}</DataIssue> :
         <>
           <View key={selected.mintAddress} bars={result.bars} ticker={selected.underlyingTicker} symbol={selected.tokenTicker} />

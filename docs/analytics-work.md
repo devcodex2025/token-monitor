@@ -50,3 +50,13 @@ After-hours uses the [NYSE scheduled core calendar](https://ir.theice.com/press/
 Adapted six page queries to await Next.js 16 search parameters. All twelve original analytics commits are preserved.
 
 Протестовано — node_modules/.bin/tsx.cmd --test tests/adoption.test.ts tests/distribution.test.ts tests/eventsFilter.test.ts tests/lifecycle.test.ts tests/launchpads.test.ts tests/narratives.test.ts tests/research.test.ts tests/divergence.test.ts tests/afterHours.test.ts tests/stockReturns.test.ts (29 passed, exit 0), node --test tests/verify_preview_isolation.mjs (12 passed, exit 0), npm.cmd run typecheck (exit 0), npm.cmd run build (exit 0), node --env-file=<project>/.env tests/verify_analytics_browser.mjs with temporary NEXTAUTH_SECRET (20 Chrome checks, exit 0), git diff --cached --check (exit 0). Виконано (VERIFIED) 5d1b462
+
+## Stock chart follow-up
+
+Resolved BLOCKED on b3d66bc — authenticated Vercel checks on all three chart pages returned a pool loading error. The complete 836-asset directory triggered 28 token quote requests before one pool lookup.
+
+Resolved BLOCKED during initial STOCK_CHARTS_ONLY=1 node tests/verify_analytics_browser.mjs run. Three mobile assertions timed out (exit 0 despite assertion failure, corrected the test exit code). Node HTTP diagnostics showed 429 responses to background new and trending pool scans before the first chart request.
+
+Resolved BLOCKED on repeat without a key (exit 1), 5/6 checks passed, final desktop comparison timed out. Reuse verified choices for five minutes to avoid repeated registry and RPC requests.
+
+Протестовано — node_modules/.bin/tsx.cmd --test tests/adoption.test.ts tests/distribution.test.ts tests/eventsFilter.test.ts tests/lifecycle.test.ts tests/launchpads.test.ts tests/narratives.test.ts tests/research.test.ts tests/divergence.test.ts tests/afterHours.test.ts tests/stockReturns.test.ts tests/stockChoices.test.ts (30 passed, exit 0), npm.cmd run typecheck (exit 0), npm.cmd run build (exit 0), STOCK_CHARTS_ONLY=1 node tests/verify_analytics_browser.mjs with temporary NEXTAUTH_SECRET and no market key (6 passed, exit 0), git diff --check (exit 0). Виконано (VERIFIED) [chart revision]
