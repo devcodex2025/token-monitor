@@ -5,6 +5,7 @@ import './globals.css';
 import './commerce.css';
 import './orange.css';
 import './workspace.css';
+import './design.css';
 import SolanaWalletProvider from '@/components/SolanaWalletProvider';
 import AuthProvider from '@/components/AuthProvider';
 import GoogleAnalytics from '@/components/GoogleAnalytics';

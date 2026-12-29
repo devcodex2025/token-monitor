@@ -1,3 +1,4 @@
+import { SpotlightCard } from '@/components/react-bits/Effects';
 import DashboardShell from '@/components/DashboardShell';
 import SearchGraph from '@/components/SearchGraph';
 import { pageMetadata, pages } from '@/lib/search';
@@ -16,13 +17,15 @@ export default function Guides() {
           Start with a mint address or explore new pools. Each guide explains how to read the figures in
           Token Monitor and where the data can fall short.
         </p>
-        {slugs.map((slug) => (
-          <a className="tm-card hover:border-terminal-accent" key={slug} href={'/guides/' + slug}>
-            <h2>{pages[`/guides/${slug}`][0]}</h2>
-            <p>{guides[slug].summary}</p>
-            <span className="text-terminal-link">Read guide →</span>
-          </a>
-        ))}
+        <div className="guide-library">
+          {slugs.map((slug) => (
+            <SpotlightCard className="tm-card hover:border-terminal-accent" key={slug} href={'/guides/' + slug}>
+              <h2>{pages[`/guides/${slug}`][0]}</h2>
+              <p>{guides[slug].summary}</p>
+              <span className="text-terminal-link">Read guide →</span>
+            </SpotlightCard>
+          ))}
+        </div>
       </main>
     </DashboardShell>
   );

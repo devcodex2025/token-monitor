@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { ShimmeringText } from '@/components/bklit/shimmering-text';
+import { FadeContent } from '@/components/react-bits/Effects';
 import DashboardShell from '@/components/DashboardShell';
 import SignInModal from '@/components/SignInModal';
 
@@ -36,11 +38,11 @@ export default function PortfoliosPage() {
       <main className="min-h-screen p-4 md:p-6">
         <div className="mx-auto max-w-[1500px] space-y-5">
           <header>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#e1bf67]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-terminal-accent">
               DEMO / PAPER TRADING
             </p>
             <h1 className="mt-1 text-2xl font-bold text-white">Portfolio Overview</h1>
-            <p className="mt-2 text-sm text-[#8e9db1]">
+            <p className="mt-2 text-sm text-terminal-secondary">
               Independent simulated cash portfolios for verified tokenized stocks and Solana crypto assets.
             </p>
           </header>
@@ -54,13 +56,13 @@ export default function PortfoliosPage() {
           </section>
 
           {status === 'loading' || (status === 'authenticated' && listState === 'loading') ? (
-            <p role="status">Loading demo portfolios…</p>
+            <p role="status"><ShimmeringText text="Loading demo portfolios…" /></p>
           ) : status === 'authenticated' && listState === 'error' ? (
             <p role="alert">Could not load your portfolios. <button className="underline" onClick={() => window.location.reload()}>Retry</button></p>
           ) : status === 'unauthenticated' ? (
-            <section className="rounded-lg border border-[#503f20] bg-[#18150e] p-8">
-              <h2 className="font-semibold text-[#e1bf67]">Authentication required</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#b2a98f]">
+            <section className="terminal-panel p-6">
+              <h2 className="font-semibold text-terminal-accent">Authentication required</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-terminal-secondary">
                 Sign in with Google or a Solana wallet to create and access private virtual portfolios.
                 A connected wallet is not required to browse public market data.
               </p>
@@ -73,7 +75,7 @@ export default function PortfoliosPage() {
               </button>
             </section>
           ) : (
-            <section className="grid gap-4 md:grid-cols-2">
+            <FadeContent className="grid gap-4 md:grid-cols-2">
               {[
                 {
                   type: 'stocks' as const,
@@ -94,22 +96,24 @@ export default function PortfoliosPage() {
                   (item) => item.portfolioType === card.type
                 );
                 return (
-                  <article key={card.type} className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
-                    <div className="text-xs font-bold uppercase tracking-[0.12em] text-[#e1bf67]">
+                  <article key={card.type} className="tm-portfolio-card terminal-panel p-6">
+                    <div className="text-xs font-bold uppercase tracking-[0.12em] text-terminal-accent">
                       DEMO
                     </div>
                     <h2 className="mt-2 text-lg font-bold text-white">{card.title}</h2>
-                    <p className="mt-2 min-h-10 text-sm text-[#8e9db1]">{card.description}</p>
-                    <p className="mt-4 text-xs text-terminal-muted">
-                      Virtual cash:{' '}
-                      {portfolio
-                        ? `$${(
+                    <p className="mt-2 min-h-10 text-sm text-terminal-secondary">{card.description}</p>
+                    <p className="mt-4 grid gap-1 text-xs text-terminal-muted">
+                      Virtual cash
+                      <strong className="text-3xl tracking-tight text-terminal-text tabular-nums">
+                        {portfolio
+                          ? `$${(
                             Number(BigInt(portfolio.cashBalanceCents)) / 100
                           ).toLocaleString(undefined, {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}`
-                        : 'Not initialized'}
+                          : 'Not initialized'}
+                      </strong>
                     </p>
                     <Link
                       href={card.href}
@@ -120,7 +124,7 @@ export default function PortfoliosPage() {
                   </article>
                 );
               })}
-            </section>
+            </FadeContent>
           )}
         </div>
       </main>
