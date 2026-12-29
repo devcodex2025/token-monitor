@@ -8,7 +8,13 @@ import DashboardShell from '@/components/DashboardShell';
 import { PreloaderPanel } from '@/components/Preloader';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
 
+import type { distribution } from '@/lib/stockAnalytics';
+
 interface AnalyticsPayload {
+  issuerMarketShare: ReturnType<typeof distribution>;
+  categoryDistribution: ReturnType<typeof distribution>;
+  sampleSize: number;
+  priced: number;
   topGainers: TokenizedStock[];
   topLosers: TokenizedStock[];
   mostTraded: TokenizedStock[];
@@ -78,6 +84,29 @@ export default function StockAnalyticsPage() {
               {payload.coverageLimitations.map((item) => <p key={item}>{item}</p>)}
             </div>
           ) : null}
+          {payload && (
+            <section className="terminal-panel p-4 text-sm">
+              <h2 className="font-semibold">Catalog composition by listing count</h2>
+              <p className="my-2 text-terminal-muted">{payload.priced} of {payload.sampleSize} listings have a current price. Categories are inferred from product names.</p>
+              <div className="grid gap-6 md:grid-cols-2">
+                {[payload.issuerMarketShare, payload.categoryDistribution].map((rows, index) => (
+                  <div key={index}>
+                    <h3 className="mb-2 text-terminal-secondary">{index ? 'Product category' : 'Issuer'}</h3>
+                    {!rows.length && <p>No listings in this sample.</p>}
+                    {rows.map(row => (
+                      <div key={row.label} className="mb-2">
+                        <div className="flex justify-between gap-2">
+                          <span>{row.label}</span>
+                          <span className="font-mono">{row.count} ({row.share.toFixed(1)}%)</span>
+                        </div>
+                        <div className="mt-1 h-1 rounded bg-terminal-success" style={{ width: row.share + '%' }} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           {payload ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <Table title="Top gainers · 24H" assets={payload.topGainers} />

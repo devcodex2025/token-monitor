@@ -6,8 +6,9 @@ Preview origin https://token-monitor-2-git-preview-auth-starforce-digital.vercel
 Use real observations, report sample scope and missing data, and never fabricate reference prices. Each item requires unit tests and a local commit. Evidence follows each row.
 
 1. /analytics/events — retry and refresh, filter by severity and token, distinguish empty results.
-   Протестовано — Resolved BLOCKED tsc --noEmit --incremental false (1, missing state declarations). node_modules/.bin/tsx.cmd --test tests/eventsFilter.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) [pending hash]
+   Протестовано — Resolved BLOCKED tsc --noEmit --incremental false (1, missing state declarations). node_modules/.bin/tsx.cmd --test tests/eventsFilter.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) 8144f41
 2. /stocks/analytics — issuer and asset category breakdown with measured coverage.
+   Протестовано — node_modules/.bin/tsx.cmd --test tests/distribution.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) [pending hash]
 3. /analytics/stocks/adoption — issuer breadth, trading participation and holder history where observed.
 4. /analytics/lifecycle — historical changes and coverage by mint.
 5. /analytics/launchpads — group pools by documented launch venue, disclose unclassified pools.
