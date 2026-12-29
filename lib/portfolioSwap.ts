@@ -1,0 +1,171 @@
+import { Buffer } from 'buffer';
+import {
+  AddressLookupTableAccount, ComputeBudgetProgram, Connection, PublicKey, TransactionInstruction,
+  TransactionMessage, VersionedTransaction, type AccountInfo,
+} from '@solana/web3.js';
+import {
+  createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync,
+  TOKEN_PROGRAM_ID, unpackAccount, unpackMint,
+} from '@solana/spl-token';
+import { FULL_WEIGHT, inspectWeightedImport, parseImportBudget } from './portfolioImportFormat';
+import { parseQuantityUnits } from './portfolioAccounting';
+import { prepareJupiterBuildRequest } from './jupiterBuildRequest';
+import { fetchJupiterBuildCandidate } from './jupiterBuildQuote';
+import { APPROVED_SWAP_FEE_BPS, calculateSwapFeeUnits, SWAP_FEE_AUTHORITY } from './jupiterFeePolicy';
+import { ensureSolanaBuffer } from './solanaBuffer';
+
+export const USDC_MINT = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+const feeOwner = new PublicKey(SWAP_FEE_AUTHORITY);
+export const feeAddress = getAssociatedTokenAddressSync(USDC_MINT, feeOwner);
+const slippage = 50;
+const jupiter = new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
+const eventAuthority = PublicKey.findProgramAddressSync([Buffer.from('__event_authority')], jupiter)[0];
+type Candidate = Awaited<ReturnType<typeof fetchJupiterBuildCandidate>>;
+type Leg = { mint: PublicKey; amount: bigint; fee: bigint };
+
+function requireCheck(pass: unknown, message = 'Cannot verify every swap. No order was sent.'): asserts pass {
+  if (!pass) throw new Error(message);
+}
+
+export function portfolioRows(value: unknown) {
+  const result = inspectWeightedImport(value);
+  requireCheck(!result.issues.length && result.totalWeight === FULL_WEIGHT, 'Use unique mints and positive weights totaling 100%.');
+  return result.rows.map(({mint, weight}) => {
+    requireCheck(new PublicKey(mint).toBase58() === mint, 'Invalid Solana mint.');
+    return {mint, weight};
+  });
+}
+
+export function allocatePortfolio(value: unknown, budget: string) {
+  const rows = portfolioRows(value);
+  const cents = parseImportBudget(budget);
+  requireCheck(cents, 'Enter a positive USDC budget with up to two decimal places.');
+  const total = cents * 10000n;
+  let left = total;
+  const legs = rows.map(({mint,weight}, i) => {
+    requireCheck(mint !== USDC_MINT.toBase58(), 'USDC is the payment asset. Remove it from the buy list.');
+    const amount = i === rows.length - 1 ? left : total * parseQuantityUnits(weight)! / FULL_WEIGHT;
+    left -= amount;
+    return {mint:new PublicKey(mint), amount, fee:calculateSwapFeeUnits(amount)};
+  });
+  return {total, legs, fee:legs.reduce((sum,leg) => sum + leg.fee, 0n)};
+}
+
+// Only Jupiter ExactIn RouteV2 / SharedAccountsRouteV2, legacy SPL accounts.
+// Never forward setup, cleanup, tips, compute limits or arbitrary transfers from the provider.
+export function reviewSwap(candidate: Candidate, payer: PublicKey, leg: Leg) {
+  const { quote, instructions } = candidate;
+  const swap = instructions.swapInstruction;
+  const data = Buffer.from(swap.data, 'base64');
+  const discriminator = data.subarray(0,8).toString('hex');
+  const shared = discriminator === 'd19853937cfed8e9';
+  const offset = shared ? 9 : 8;
+  requireCheck(!instructions.cleanupInstruction && swap.programId === jupiter.toBase58() &&
+    (shared || discriminator === 'bb64facc31c4af14') && data.length > offset + 26 &&
+    data.readBigUInt64LE(offset) === leg.amount && data.readBigUInt64LE(offset+8) === BigInt(quote.outAmount) &&
+    data.readUInt16LE(offset+16) === slippage && data.readUInt16LE(offset+18) === APPROVED_SWAP_FEE_BPS &&
+    data.readUInt16LE(offset+20) === 0 && data.readUInt32LE(offset+22) > 0);
+  const source = getAssociatedTokenAddressSync(USDC_MINT,payer);
+  const dest = getAssociatedTokenAddressSync(leg.mint,payer);
+  const keys = swap.accounts.map(a=>({...a,pubkey:new PublicKey(a.pubkey)}));
+  const expected = shared
+    ? [null,payer,source,null,null,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,eventAuthority,jupiter,feeAddress]
+    : [payer,source,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,jupiter,eventAuthority,jupiter,feeAddress];
+  requireCheck(expected.every((key,i)=>!key || key.equals(keys[i]?.pubkey ?? PublicKey.default)) &&
+    keys[expected.length-1].isWritable && keys.filter(k=>k.isSigner).length===1 &&
+    keys[shared ? 1 : 0].isSigner && keys.filter(k=>k.pubkey.equals(payer)).length===1 &&
+    keys.filter(k=>k.pubkey.equals(feeAddress)).length===1);
+  return new TransactionInstruction({programId:jupiter,keys,data});
+}
+
+function verifiedBalance(address: PublicKey, info: AccountInfo<Buffer> | null, mint: PublicKey, owner: PublicKey) {
+  if (!info) return 0n;
+  const account = unpackAccount(address,info);
+  requireCheck(account.owner.equals(owner) && account.mint.equals(mint) && account.isInitialized &&
+    !account.isFrozen && !account.delegate && !account.closeAuthority);
+  return account.amount;
+}
+
+export async function preparePortfolio(connection: Connection, payer: PublicKey, value: unknown, budget: string) {
+  ensureSolanaBuffer();
+  const plan = allocatePortfolio(value,budget);
+  requireCheck(plan.legs.length <= 5, 'This checkout supports up to five assets if they fit one transaction. No partial orders.');
+  requireCheck(!payer.equals(feeOwner) && PublicKey.isOnCurve(payer.toBytes()), 'Connect a buyer wallet.');
+  const source = getAssociatedTokenAddressSync(USDC_MINT,payer);
+  const outputs = plan.legs.map(l=>getAssociatedTokenAddressSync(l.mint,payer));
+  const accounts = [source,feeAddress,...outputs];
+  const [genesis, initial] = await Promise.all([connection.getGenesisHash(),
+    connection.getMultipleAccountsInfoAndContext([...accounts,...plan.legs.map(l=>l.mint)],'confirmed')]);
+  requireCheck(genesis === '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d', 'Switch to Solana mainnet.');
+  const infos = initial.value;
+  requireCheck(infos[1], 'The USDC fee account is not active. Purchases are paused.');
+  const before = accounts.map((a,i)=>verifiedBalance(a, infos[i], i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer));
+  requireCheck(before[0]>=plan.total, 'Insufficient USDC in the connected wallet.');
+  const decimals = plan.legs.map((leg,i)=>unpackMint(leg.mint,infos[accounts.length+i]).decimals);
+  const started = Date.now();
+  const candidates: Candidate[] = [];
+  for (const leg of plan.legs) {
+    const prepared = prepareJupiterBuildRequest({
+      inputMint:USDC_MINT.toBase58(), outputMint:leg.mint.toBase58(), taker:payer.toBase58(),
+      amount:String(leg.amount), slippageBps:slippage,
+    },{mint:USDC_MINT.toBase58(),address:feeAddress.toBase58()},{
+      address:feeAddress.toBase58(), info:infos[1], observedAt:started, cluster:'mainnet-beta', contextSlot:initial.context.slot,
+    });
+    if (candidates.length) await new Promise(resolve=>setTimeout(resolve,1050));
+    candidates.push(await fetchJupiterBuildCandidate(prepared,{
+      fetcher:(url,options)=>fetch(String(url)+'&maxAccounts=24',options),
+    }));
+  }
+  const instructions = [ComputeBudgetProgram.setComputeUnitLimit({units:1400000}),
+    ComputeBudgetProgram.setComputeUnitPrice({microLamports:1000})];
+  for (const [i,leg] of plan.legs.entries()) {
+    if (!infos[i+2]) instructions.push(createAssociatedTokenAccountIdempotentInstruction(payer,outputs[i],payer,leg.mint));
+    instructions.push(reviewSwap(candidates[i],payer,leg));
+  }
+  const tableKeys = [...new Set(candidates.flatMap(c=>Object.keys(c.instructions.addressesByLookupTableAddress)))].map(s=>new PublicKey(s));
+  const tableData = tableKeys.length ? await connection.getMultipleAccountsInfo(tableKeys,'confirmed') : [];
+  const tables = tableKeys.map((key,i)=>{
+    const info = tableData[i];
+    requireCheck(info?.owner.toBase58()==='AddressLookupTab1e1111111111111111111111111');
+    const table = new AddressLookupTableAccount({key,state:AddressLookupTableAccount.deserialize(info.data)});
+    requireCheck(table.isActive());
+    return table;
+  });
+  const lifetime = await connection.getLatestBlockhash('confirmed');
+  const message = new TransactionMessage({payerKey:payer,recentBlockhash:lifetime.blockhash,instructions}).compileToV0Message(tables);
+  const transaction = new VersionedTransaction(message);
+  const keys = message.getAccountKeys({addressLookupTableAccounts:tables});
+  requireCheck(keys.length<=64 && message.header.numRequiredSignatures===1 && transaction.serialize().length<=1232,
+    'Portfolio exceeds one transaction. No partial orders.');
+  // Reject routes exposing unrelated user token accounts, even if passed as remaining accounts.
+  const writable = Array.from({length:keys.length},(_,i)=>i).filter(i=>message.isAccountWritable(i))
+    .map(i=>keys.get(i)!).filter(k=>!k.equals(payer) && !accounts.some(a=>a.equals(k)));
+  if(writable.length) {
+    const extra = await connection.getMultipleAccountsInfo(writable,'confirmed');
+    for (const info of extra) requireCheck(!info || !info.data.subarray(32,64).equals(payer.toBuffer()));
+  }
+  const newAccounts = outputs.filter((_,i)=>!infos[i+2]).length;
+  const [balance, rent, network] = await Promise.all([connection.getBalance(payer,'confirmed'),
+    connection.getMinimumBalanceForRentExemption(165), connection.getFeeForMessage(message,'confirmed')]);
+  requireCheck(network.value !== null && network.value <= 100000, 'Network fee unavailable or too high.');
+  const solCost = network.value + newAccounts * rent;
+  requireCheck(balance >= solCost, 'Insufficient SOL for network fees and token accounts.');
+  const simulation = await connection.simulateTransaction(transaction,{
+    sigVerify:false, commitment:'confirmed', minContextSlot:initial.context.slot,
+    accounts:{encoding:'base64',addresses:[payer,...accounts].map(a=>a.toBase58())},
+  });
+  const after = simulation.value.accounts;
+  requireCheck(!simulation.value.err && after && after.length===accounts.length+1 && after[0]?.lamports===balance-solCost, 'Portfolio simulation failed. No order was sent.');
+  const deltas = after.slice(1).map((a,i)=>{
+    requireCheck(a && a.data[1]==='base64');
+    return verifiedBalance(accounts[i],{...a,owner:new PublicKey(a.owner),data:Buffer.from(a.data[0],'base64')},
+      i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer) - before[i];
+  });
+  requireCheck(deltas[0]===-plan.total && deltas[1]===plan.fee &&
+    candidates.every((c,i)=>deltas[i+2]>=BigInt(c.quote.minimumOutAmount)), 'Swap amounts or commission did not match the preview.');
+  const expires = started + 15000;
+  requireCheck(Date.now()<expires,'Quote expired. Refresh to review new prices.');
+  return {transaction, lifetime, expires, wallet:payer.toBase58(), total:plan.total, fee:plan.fee,
+    newAccounts,solCost,
+    rows:candidates.map((c,i)=>({mint:c.quote.outputMint,minimum:c.quote.minimumOutAmount,decimals:decimals[i]}))};
+}

@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Connection, Keypair, PublicKey } from '@solana/web3.js';
+import { AccountLayout, MintLayout, TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { allocatePortfolio, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
+import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
+
+const payer=Keypair.generate().publicKey;
+const mints=['JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN','DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263','EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm'];
+const rows=mints.map((mint,i)=>({mint,weight:['50','30','20'][i]}));
+test('allocate the entire budget in native units; reject invalid or dust imports',()=>{
+  const result=allocatePortfolio(rows,'1000');
+  assert.equal(result.fee,5000000n);
+  assert.deepEqual(result.legs.map(l=>l.amount),[500000000n,300000000n,200000000n]);
+  assert.equal(feeAddress.toBase58(),'H6gj9yptxVDHujdSCgXfMbJ99eUDEWqSh9ynNHVW3uL1');
+  for(const bad of [[],rows.slice(0,2),[rows[0],rows[0]],[{mint:String(USDC_MINT),weight:'100'}]]) {
+    assert.throws(()=>allocatePortfolio(bad,'100'));
+  }
+  assert.throws(()=>allocatePortfolio(rows,'0.001'));
+});
+const asset = new PublicKey(mints[0]);
+const feeOwner=new PublicKey(SWAP_FEE_AUTHORITY);
+const info=(data:Buffer)=>({data,owner:TOKEN_PROGRAM_ID,executable:false,lamports:2039280,rentEpoch:0});
+function token(mint:PublicKey,owner:PublicKey,amount:bigint){
+  const data=Buffer.alloc(AccountLayout.span);
+  AccountLayout.encode({mint,owner,amount,delegateOption:0,delegate:PublicKey.default,state:1,isNativeOption:0,
+    isNative:0n,delegatedAmount:0n,closeAuthorityOption:0,closeAuthority:PublicKey.default},data);
+  return info(data);
+}
+const mint=Buffer.alloc(MintLayout.span);
+MintLayout.encode({mintAuthorityOption:0,mintAuthority:PublicKey.default,supply:99999999999n,decimals:6,
+  isInitialized:true,freezeAuthorityOption:0,freezeAuthority:PublicKey.default},mint);
+function rpc(failure:string) {
+  return {
+    getGenesisHash:async()=> '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+    getMultipleAccountsInfoAndContext:async()=>({context:{slot:99},value:[
+      token(USDC_MINT,payer,100000000n),failure==='missing'?null:token(USDC_MINT,feeOwner,0n),null,info(mint)]}),
+    getLatestBlockhash:async()=>({blockhash:PublicKey.default.toBase58(),lastValidBlockHeight:100}),
+    getBalance:async()=>100000000, getMinimumBalanceForRentExemption:async()=>2039280,
+    getFeeForMessage:async()=>({value:6400}),
+    simulateTransaction:async()=>({value:{err:failure==='simulation'?{}:null, accounts:[
+      {lamports:100000000-2039280-6400},
+      ...[token(USDC_MINT,payer,0n),token(USDC_MINT,feeOwner,failure==='credit'?0n:500000n),
+        token(asset,payer,failure==='underfill'?1n:200000000n)].map(a=>({...a,owner:String(a.owner),data:[a.data.toString('base64'),'base64']}))
+    ]}}),
+  } as unknown as Connection;
+}
+test('simulation gates unsigned checkout and rejects fee, destination and output tampering',async()=>{
+  const original=global.fetch;
+  try {
+    for(const failure of ['','missing','fee','destination','credit','underfill','simulation']){
+      global.fetch=async url=>{
+        assert.equal(new URL(String(url)).searchParams.get('platformFeeBps'),'50');
+        const program=new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
+        const data=Buffer.from('bb64facc31c4af1400e1f5050000000000c2eb0b0000000032003200000001000000e410270001','hex');
+        if(failure==='fee') data[26]=0;
+        const keys=[payer,getAssociatedTokenAddressSync(USDC_MINT,payer),
+          failure==='destination'?feeAddress:getAssociatedTokenAddressSync(asset,payer),
+          USDC_MINT,asset,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,program,
+          PublicKey.findProgramAddressSync([Buffer.from('__event_authority')],program)[0],program,feeAddress];
+        return Response.json({inputMint:String(USDC_MINT),outputMint:String(asset),inAmount:'100000000',
+          outAmount:'200000000',otherAmountThreshold:'199000000',swapMode:'ExactIn',transactionVersion:0,
+          slippageBps:50,priceImpactPct:'0.001',routePlan:[{swapInfo:{}}],computeBudgetInstructions:[],
+          setupInstructions:[],otherInstructions:[],blockhashWithMetadata:{blockhash:Array(32).fill(0),lastValidBlockHeight:100},
+          swapInstruction:{programId:String(program),data:data.toString('base64'),
+            accounts:keys.map((key,i)=>({pubkey:String(key),isSigner:i===0,isWritable:[1,2,10].includes(i)}))}});
+      };
+      const request=preparePortfolio(rpc(failure),payer,[{mint:mints[0],weight:'100'}],'100');
+      if(failure) await assert.rejects(request);
+      else {
+        const order=await request;
+        assert.equal(order.fee,500000n);
+        assert.equal(order.transaction.message.compiledInstructions.length,4);
+        assert(order.transaction.signatures[0].every(b=>!b));
+      }
+    }
+  } finally {global.fetch=original}
+});

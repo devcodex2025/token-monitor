@@ -56,10 +56,11 @@ export function inspectJupiterInstructionEnvelope(value: unknown, taker: string)
   const lookup = body.addressesByLookupTableAddress == null ? {} : record(body.addressesByLookupTableAddress);
   const entries = Object.entries(lookup);
   if (entries.length > 8) fail();
+  // A single route may need two full lookup tables. Never trust these entries for signing.
   let lookupAddresses = 0;
   const addressesByLookupTableAddress = Object.freeze(Object.fromEntries(entries.map(([table, values]) => {
     address(table);
-    if (!Array.isArray(values) || (lookupAddresses += values.length) > 256) fail();
+    if (!Array.isArray(values) || values.length > 256 || (lookupAddresses += values.length) > 512) fail();
     return [table, Object.freeze(values.map(address))];
   })));
   const meta = record(body.blockhashWithMetadata);

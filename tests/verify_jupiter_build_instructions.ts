@@ -121,6 +121,16 @@ test('aggregate size limits and foreign signers apply across setup and cleanup t
   const large = { ...value.swapInstruction, data: Buffer.alloc(700).toString('base64') };
   await assert.rejects(() => fetchCandidate({ ...value, setupInstructions: [large], cleanupInstruction: large }));
   await assert.rejects(() => fetchCandidate({ ...value, addressesByLookupTableAddress: {
-    [key(10)]: Array(129).fill(key(2)), [key(11)]: Array(128).fill(key(3)),
+    [key(10)]: Array(256).fill(key(2)), [key(11)]: Array(256).fill(key(3)), [key(12)]: [key(4)],
+  } }));
+  await fetchCandidate({ ...value, addressesByLookupTableAddress: {
+    [key(10)]: Array(256).fill(key(2)), [key(11)]: Array(256).fill(key(3)),
+  } });
+});
+
+test('rejects nine lookup tables even if all are short', async () => {
+  const value = response();
+  await assert.rejects(() => fetchCandidate({ ...value, addressesByLookupTableAddress: {
+    ...Object.fromEntries(Array.from({length:9},(_,i)=>[key(i+1),[key(15)]])),
   } }));
 });
