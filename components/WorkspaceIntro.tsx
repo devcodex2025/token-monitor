@@ -39,13 +39,13 @@ const steps = [
 
 function Installer() {
   const [origin, setOrigin] = useState('');
-  const [windows, setWindows] = useState(false);
+
   const [status, setStatus] = useState('Copy');
   useEffect(() => {
     setOrigin(window.location.origin);
-    setWindows(navigator.platform.startsWith('Win'));
+
   }, []);
-  const command = (windows ? 'curl.exe' : 'curl') + ' -fsSL --create-dirs -o .agents' + skill + ' ' + origin + skill;
+  const command = 'npx skills add ' + origin + ' --skill token-monitor-portfolio';
   useEffect(() => {
     if (status === 'Copy') return;
     const timer = setTimeout(() => setStatus('Copy'), 2500);
@@ -54,10 +54,6 @@ function Installer() {
   return <div className="tour-install">
     <div>
       <b>Install AI Skill</b>
-      <select aria-label="Operating system" value={windows ? 'win' : 'unix'}
-        onChange={event => { setWindows(event.target.value === 'win'); setStatus('Copy'); }}>
-        <option value="win">Windows</option><option value="unix">macOS / Linux</option>
-      </select>
       <button disabled={!origin} aria-live="polite" onClick={async () => {
         try { await navigator.clipboard.writeText(command); setStatus('Copied'); }
         catch { setStatus('Select text'); }
@@ -68,7 +64,7 @@ function Installer() {
       </button>
     </div>
     <code>{origin && command}</code>
-    <small>Run in your project folder. Replaces any existing copy of this skill.</small>
+    <small>Run in your project folder, then choose your AI assistant.</small>
   </div>;
 }
 

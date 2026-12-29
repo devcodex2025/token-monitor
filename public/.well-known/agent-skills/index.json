@@ -1,0 +1,7 @@
+{
+  "skills": [{
+    "name": "token-monitor-portfolio",
+    "description": "Generate a weighted portfolio.json for Token Monitor from Solana token or tokenized stock mints.",
+    "files": ["SKILL.md"]
+  }]
+}

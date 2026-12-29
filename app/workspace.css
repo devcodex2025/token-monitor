@@ -77,8 +77,7 @@
 .tour-install {margin:16px 0 10px; border:1px solid var(--edge); border-radius:16px; background:rgb(var(--tm-bg)); padding:10px 14px 14px; font-size:12px}
 .tour-install > div, .tour-links, .tour-install button, .tour-links a, .tour-sheet header, .tour-row, .tour-steps button {display:flex; align-items:center; gap:8px}
 .tour-install > div {flex-wrap:wrap}
-.tour-install select {margin-left:auto; background:rgb(var(--tm-bg)); color:rgb(var(--tm-secondary)); font-size:12px}
-.tour-install button {color:var(--ember); min-height:32px; font-weight:600}
+.tour-install button {margin-left:auto; color:var(--ember); min-height:32px; font-weight:600}
 .tour-install code {display:block; overflow-wrap:anywhere; user-select:all; line-height:1.65; margin:6px 0 10px; font-size:12px}
 .tour-install small, .tour-sheet small {color:rgb(var(--tm-secondary)); font-size:11px; letter-spacing:normal; font-weight:450}
 .tour-links {gap:6px 20px; flex-wrap:wrap}

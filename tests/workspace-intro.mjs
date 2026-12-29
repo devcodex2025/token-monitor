@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { require as tsRequire } from 'tsx/cjs/api';
 
@@ -27,17 +24,13 @@ try {
   const source = await readFile('public'+skill,'utf8');
   assert.equal(file.suggestedFilename(), 'SKILL.md');
   assert.equal(await readFile(await file.path(),'utf8'), source);
-  for (const platform of ['unix','win']) {
-    await intro.locator('select').selectOption(platform);
-    await intro.getByText('Copy',{exact:true}).click();
-    const command = await page.evaluate(()=>navigator.clipboard.readText());
-    const program = platform === 'unix' ? 'curl' : 'curl.exe';
-    assert.equal(command, program+' -fsSL --create-dirs -o .agents'+skill+' '+baseURL+skill);
-    if (platform === 'win' && process.platform !== 'win32') continue;
-    const cwd = await mkdtemp(join(tmpdir(),'tm-install-'));
-    execFileSync(program,command.split(' ').slice(1),{cwd});
-    assert.equal(await readFile(join(cwd,'.agents',skill),'utf8'),source);
-  }
+  await intro.getByText('Copy',{exact:true}).click();
+  const command = await page.evaluate(()=>navigator.clipboard.readText());
+  assert.equal(command, 'npx skills add '+baseURL+' --skill token-monitor-portfolio');
+  const index = await (await page.request.get('/.well-known/agent-skills/index.json')).json();
+  assert.equal(index.skills[0].name,'token-monitor-portfolio');
+  const discovered = await page.request.get('/.well-known/agent-skills/token-monitor-portfolio/SKILL.md');
+  assert.equal(await discovered.text(),source);
   const downloading = page.waitForEvent('download');
   await intro.locator('.tour-action').click();
   const json = await downloading;
@@ -88,5 +81,5 @@ try {
   await intro.getByLabel('Pause demo').click();
   await intro.getByLabel('Play demo').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS install, clipboard, sample JSON, 4 scenes, links, chart, simulation, two themes, six widths, autoplay and pause');
+  console.log('PASS discovery, clipboard, sample JSON, 4 scenes, links, chart, simulation, two themes, six widths, autoplay and pause');
 } finally { await browser.close(); }
