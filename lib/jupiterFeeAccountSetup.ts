@@ -1,6 +1,8 @@
+import { Buffer } from 'buffer';
 import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { SWAP_FEE_AUTHORITY } from './jupiterFeePolicy';
+import { ensureSolanaBuffer } from './solanaBuffer';
 
 const feeMints = [
   { symbol: 'USDC', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
@@ -16,6 +18,7 @@ export class FeeAccountSetupError extends Error {}
  * No read, signature or transaction submission happens in this helper.
  */
 export function prepareFeeAccountSetup(input: unknown, lifetime: unknown) {
+  ensureSolanaBuffer();
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== 2 ||
       Object.keys(input).some(key => key !== 'wallet' && key !== 'cluster') ||
       !('wallet' in input) || input.wallet !== SWAP_FEE_AUTHORITY ||

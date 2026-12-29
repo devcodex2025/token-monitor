@@ -1,5 +1,7 @@
+import { Buffer } from 'buffer';
 import { PublicKey, type AccountInfo } from '@solana/web3.js';
 import { ACCOUNT_SIZE, AccountLayout, AccountState, TOKEN_PROGRAM_ID, unpackAccount } from '@solana/spl-token';
+import { ensureSolanaBuffer } from './solanaBuffer';
 
 /** User-approved swap policy. Subscription pricing and demo fees are separate. */
 export const APPROVED_SWAP_FEE_BPS = 50;
@@ -39,6 +41,7 @@ export function resolveSwapFeePolicy(
   configured: { mint: string; address: string } | undefined,
   snapshot: { address: string; info: AccountInfo<Buffer> | null },
 ) {
+  ensureSolanaBuffer();
   key(pair.inputMint);
   key(pair.outputMint);
   if (!configured || pair.inputMint === pair.outputMint ||

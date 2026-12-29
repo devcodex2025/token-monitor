@@ -51,3 +51,10 @@ lifetime rejection. This proves only the unsigned preparation scope; it does
 not close the missing-account or trading-release gates.
 
 Subsequent unsigned RPC simulation at2026-12-28T22:52:06Z returned HTTP200,err:null,28330compute units,confirmed context487169059. It used sigVerify:false and replaceRecentBlockhash:true;no signature/submission occurred. This does not createaccounts or replace simulation of the fresh final transaction before walletconfirmation. See external jupiter-fee-setup-simulation-read-current.json.
+
+
+## Operator confirmation interface
+
+Local route `/account/fee-setup` now implements the fresh preparation,simulation and explicit wallet-confirmation path described above. Connect the approved recipient wallet after signing in. Prepare is read-only; review both derived accounts and current SOL cost, then explicitly confirm in the wallet only if authorized. A30second draft expires and all cost/network/simulation checks run again. The pending signature is stored before a single send; after unknown confirmation or reload use Check confirmation, not a new setup.
+
+The operator UI/flow is VERIFIED with19unit tests,36offline browser scenarios and production build, plus independent review. Sign/send operations in verification were mocked; no actual accounts were created. This supersedes the earlier future-interface wording only. The dated cost estimate is not a current guaranteed price. Real account readback,quote/fee instruction verification and swap-release gates remain open.

@@ -158,3 +158,14 @@ PREVIEW-004 is now VERIFIED; its missing-key blocker is superseded by the curren
 Current regression work uses deterministic local tools. One independent read-only review agent reviewed each implementation/test diff; its tool did not expose the exact model ID or token usage. No unsupported model assignment or remaining quota is inferred. Astra was not invoked. The runner discovers exact configured model IDs through the installed CLI and requires saved ChatGPT authentication; discovery must be refreshed on an authorized cloud run. Never pass API keys or substitute unavailable models silently.
 
 Before rollout, re-read production alias, source, billing configuration and migration compatibility. Preserve orders and entitlements. If the candidate fails, restore the recorded known-good production deployment and run read-only route/auth/billing smoke. A configuration edit alone does not change the served build; checkout suspension requires a separately verified checkout-disabled build. Reconcile affected payments and access before reopening checkout. Do not roll back database data or testing fixtures into production.
+
+
+## Operator fee-account setup UI checkpoint
+
+JUPITER-FEE-SETUP-OPERATOR-UI-001: Протестовано; Виконано (VERIFIED), scoped to operator UI and mock submission flow.
+
+`/account/fee-setup` requires an authenticated session and the approved recipient wallet. It refreshes mainnet identity, account state, rent, message fee and simulation before explicit wallet confirmation. Exact message checks, expiry/height guards, single submission, cross-tab locking and persist-before-send protect retries. Unknown confirmation is reconciled read-only. No private key is used.
+
+Commands: `node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_flow.ts tests/verify_jupiter_fee_account_setup.ts tests/verify_jupiter_fee_policy.ts` (19 passed, exit0); `node tests/verify_fee_account_setup_browser.mjs` (36 cases,390/1365,both themes,exit0); external `python -B .../run-fee-setup-offline-build.py` (build and TypeScript exit0,50pages including new route); `git diff --check` exit0. Browser tests mock wallet/RPC and provider hooks; build verifies actual page compilation, not hosted acceptance. Existing Google font hosts were allowlisted after the initial font-blocked build failure; provider HTTP remained blocked. Junction tracing is not portable standalone packaging evidence.
+
+Final independent read-only review PASS. Earlier quota interruption resolved by explicit user resume; no automatic retries. Actual fee accounts remain missing at last read, and wallet-confirmed mainnet creation is still open. No real signature,submission,fee collection or production deployment occurred. Parent quote/buy/release gates stay open. Receipt and commit hash: external `jupiter-fee-setup-ui-current.json`.

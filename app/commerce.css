@@ -8,6 +8,14 @@
   color: #faf9f8;
   line-height: 1.55;
 }
+.tm-fee-setup { min-width: 0; overflow-wrap: anywhere; }
+.tm-fee-setup code { display: block; overflow-wrap: anywhere; font-size: 12px; }
+.tm-fee-setup .tm-fee-network { color: #ffc69f; font-weight: 600; }
+.tm-fee-setup button { max-width: 100%; white-space: normal; }
+.tm-fee-setup dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; margin: 16px 0; }
+.tm-fee-setup dd { margin: 0; font-variant-numeric: tabular-nums; }
+.tm-fee-setup li { padding-bottom: 12px; }
+@media (max-width: 480px) { .tm-fee-setup dl { grid-template-columns: minmax(0, 1fr); gap: 3px; } .tm-fee-setup dd { margin-bottom: 8px; } }
 .tm-page {
   max-width: 1120px;
   margin: auto;

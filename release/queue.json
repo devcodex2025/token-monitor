@@ -3041,6 +3041,44 @@
               "status": "VERIFIED",
               "receipt": "jupiter-fee-setup-simulation-current.json",
               "scope": "Actualunsignedread-onlyRPCsimulation errnull;notcreation/signing/submission"
+            },
+            {
+              "id": "JUPITER-FEE-SETUP-OPERATOR-UI-001",
+              "priority": 0,
+              "status": "VERIFIED",
+              "source": "Concrete wallet confirmation path for prepared/simulatedfeeaccounts;JUPITER-QUOTE-FEES-001",
+              "files": [
+                "app/account/fee-setup/page.tsx",
+                "app/commerce.css",
+                "components/FeeAccountSetup.tsx",
+                "lib/feeAccountSetupFlow.ts",
+                "lib/jupiterFeeAccountSetup.ts",
+                "lib/jupiterFeePolicy.ts",
+                "lib/solanaBuffer.ts",
+                "release/JUPITER_FEE_ACCOUNT_SETUP.md",
+                "release/VERIFICATION.md",
+                "release/queue.json",
+                "tests/fixtures/feeSetupWallet.ts",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "tests/verify_fee_account_setup_flow.ts"
+              ],
+              "dependencies": [
+                "JUPITER-FEE-ACCOUNT-SETUP-PLAN-001",
+                "JUPITER-FEE-SETUP-SIMULATION-001"
+              ],
+              "acceptance": [
+                "Operator-only walletauthority and authenticatedsession UI,existingwalletadapter;read-onlyprepare displaysmainnet/accounts/currentcosts beforeexplicituserconfirmation",
+                "Freshmainnetgenesis/blockhash/rent/fee/simulation;walletswitch/expiry/duplicateprompt blocked; exactunsignedmessage remains unchanged aftersign",
+                "Singleconfirmedrawsend with noautoretries;persist signature and distinguishconfirmationunknown;no serverprivatekeys orhiddenfundsactions",
+                "Mocks only forsign/send;unit/TypeScript and390/1365both-theme browsercomponentfixtures,independent review,localcommit;no actualwalletaction duringverification"
+              ],
+              "receipt": "jupiter-fee-setup-ui-current.json",
+              "scope": "Operator wallet-confirmed setup UI; mocks for sign/send; no actual account creation or swap release claim",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "evidence": [
+                "19unit,36browser,production build including TypeScript,diff checks exit0; final independent review PASS; commit hash recorded in external receipt."
+              ]
             }
           ],
           "external_dependencies": [
