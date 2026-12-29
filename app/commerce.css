@@ -246,7 +246,10 @@
   border-radius: 50%;
   color: rgb(var(--tm-secondary) / .66);
 }
-.tm-footer-motion-button .tm-icon {width: 16px; color: inherit}
+.tm-footer-motion-button .tm-icon {width: 16px; color: var(--ember)}
+.tm-footer a.tm-service {display: flex; align-items: center; gap: 8px}
+.tm-service .tm-icon {width: 18px; height: 18px}
+.tm-service span {color: var(--ember); font-size: 12px}
 .tm-footer-motion-button:is(:hover, :focus-visible) {color: var(--fire)}
 .tm-footer-motion-button:focus-visible {outline: 1px solid currentColor; box-shadow: none}
 @media (pointer: coarse) {

@@ -33,7 +33,15 @@ async function checkWidth(width) {
 }
 try {
   await page.goto('/', {timeout:120000});
+  async function checkIcons(color) {
+    assert.equal(await page.locator('.tm-service svg').count(), 5);
+    const colors = await page.locator('.tm-service svg, .tm-nav-link svg, .nav-toggle svg').evaluateAll(
+      icons => [...new Set(icons.map(icon => getComputedStyle(icon).stroke))]
+    );
+    assert.deepEqual(colors, [color]);
+  }
   await page.waitForSelector('.pulse-ring svg');
+  await checkIcons('rgb(72, 225, 176)');
   assert.equal(await page.locator('.pulse-value a').innerText(),'$175.00');
   for (const width of [1440,1024,768,390,320]) await checkWidth(width);
   await checkWidth(1440);
@@ -43,6 +51,7 @@ try {
   assert.equal(await page.locator('.pulse-value a').innerText(),'$96,000.00');
   await page.getByRole('switch',{name:'Orange theme'}).click();
   await page.waitForSelector('html[data-theme=orange]');
+  await checkIcons('rgb(255, 136, 60)');
   if (process.env.TM_SCREEN) await page.screenshot({path:process.env.TM_SCREEN + '.orange.png'});
   await page.getByRole('button',{name:'Hide sidebar'}).click();
   await page.waitForSelector('.tm-shell[data-sidebar=closed]');

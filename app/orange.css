@@ -337,7 +337,8 @@
   height:36px;padding-inline:12px;margin-bottom:2px;border:1px solid transparent;
   border-radius:9px;color:rgb(var(--tm-secondary));font-size:12px;font-weight:500;
 }
-.tm-nav-link .tm-icon {width:18px;flex:none;color:inherit}
+.tm-nav-link .tm-icon {width:18px;flex:none;color:var(--ember)}
+.nav-toggle svg {color:var(--ember)}
 .tm-shell .tm-nav .tm-nav-link:hover {background:rgb(var(--tm-hover));color:rgb(var(--tm-text))}
 .tm-shell .tm-nav .tm-nav-link[aria-current] {
   background:linear-gradient(100deg,rgb(var(--tm-accent)/.16),rgb(var(--tm-accent)/.04));
