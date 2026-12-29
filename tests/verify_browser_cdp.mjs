@@ -191,7 +191,9 @@ try {
     await delay(100);
     assert.equal(await evaluate("!!document.querySelector('[role=dialog]')"), false);
     await navigate('/analytics/narratives');
-    assert.match(await evaluate('document.body.innerText'), /Data unavailable/);
+    await waitText('Narratives');
+    assert.match(await evaluate('document.querySelector("main").innerText'), /Solana tokens grouped by CoinGecko category/);
+    assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'), false, 'narratives overflow ' + width);
   }
   const injection = await command('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const original = window.fetch.bind(window);

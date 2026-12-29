@@ -622,6 +622,16 @@ export async function fetchSolanaWalletPnl(walletAddress: string, bypassCache = 
   return (await fetchSolanaWalletPnlWithMeta(walletAddress, bypassCache)).data;
 }
 
+/** Membership is sampled by global 24h volume. Solana activity is measured separately. */
+export async function fetchCategoryLeaders(category: string) {
+  const { mainBaseUrl, headers, dataSource } = resolveCoinGeckoConfig();
+  const url = mainBaseUrl + '/coins/markets?vs_currency=usd&order=volume_desc&per_page=100&category=' + encodeURIComponent(category);
+  const result = await fetchJsonWithCache<{ id: string; name: string; symbol: string }[]>(
+    'cg:' + dataSource + ':category:' + category, url, headers, 15 * 60000);
+  if (!Array.isArray(result.data)) throw new Error('Invalid CoinGecko category response');
+  return { leaders: result.data, fetchedAt: result.fetchedAt };
+}
+
 export async function marketOverview() {
   const { mainBaseUrl, headers } = resolveCoinGeckoConfig();
   const url = mainBaseUrl + '/coins/markets?vs_currency=usd&ids=solana,bitcoin,ethereum&sparkline=true';
