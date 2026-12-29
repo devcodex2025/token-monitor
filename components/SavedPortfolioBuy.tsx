@@ -7,6 +7,8 @@ import { quantityUnitsToString } from '@/lib/portfolioAccounting';
 import { portfolioRows, USDC_MINT } from '@/lib/portfolioSwap';
 import PortfolioCheckout from './PortfolioCheckout';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import HoldButton from './react-bits/HoldButton';
 import SignInModal from './SignInModal';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
@@ -41,10 +43,21 @@ function allocation(positions: Position[]) {
 }
 
 export function SavedPortfolioBuy({portfolio}: {portfolio: Saved}) {
+  const router = useRouter();
   return <div className="saved-order">
-    <Link className="tour-action" href={'/account/buy?portfolio='+portfolio.portfolioType}>
-      <HeroIcon name="wallet"/>Buy in One Click
-    </Link>
+    <HoldButton
+      className="tour-action"
+      icon={<HeroIcon name="wallet"/>}
+      doneLabel="Opening checkout…"
+      radius={30}
+      backgroundColor="linear-gradient(110deg,var(--bright),var(--strong))"
+      textColor="rgb(var(--tm-bg))"
+      fillColor="rgb(var(--tm-bg))"
+      fillTextColor="var(--bright)"
+      onHold={() => router.push('/account/buy?portfolio='+portfolio.portfolioType)}
+    >
+      Buy in One Click <span className="buy-hint">· Hold 2s</span>
+    </HoldButton>
   </div>;
 }
 

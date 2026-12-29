@@ -31,8 +31,12 @@ try {
   await page.locator('.tour-install button:enabled').waitFor();
   await page.locator('.tour-steps button').nth(3).click();
   await page.locator('.tour-budget select').selectOption('crypto');
-  const buy=page.locator('.saved-order > a').first();
+  const buy=page.locator('.saved-order > button.hold-button').first();
+  const initialURL=page.url();
   await buy.click();
+  assert.equal(await buy.getAttribute('data-phase'),'idle');
+  assert.equal(page.url(),initialURL);
+  await buy.click({delay:2200});
   await page.getByText(/Purchases paused/).waitFor();
   assert.match(page.url(),/account\/buy\?portfolio=crypto$/);
   await page.getByRole('button',{name:'Connect wallet'}).click();
@@ -47,11 +51,11 @@ try {
   }
   assert.deepEqual(await page.locator('.saved-review strong').allTextContents(),['75%','25%']);
   await page.goto('/portfolios');
-  await page.locator('.saved-order > a').first().click();
+  await buy.press('Space',{delay:2200});
   await page.waitForURL('**/account/buy?portfolio=stocks');
   await page.getByText(/Purchases paused/).waitFor();
   await page.goto('/portfolios/crypto');
-  await buy.click();
+  await buy.click({delay:2200});
   await page.getByText(/Purchases paused/).waitFor();
   await page.getByLabel('Total budget · USDC').fill('1000');
   assert.match(await page.locator('.saved-review').innerText(),/5 USDC/);
