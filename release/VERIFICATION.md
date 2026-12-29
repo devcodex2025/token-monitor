@@ -177,7 +177,7 @@ JUPITER-FEE-SETUP-PREVIEW-001: Протестовано; Виконано (VERIF
 
 Vercel deployment dpl_2ai9ejcFmnUyDTTdJTUZCxbGaF6t READY. Stable preview alias readback matches this deployment; previous dpl_3Czr6G9DRmzs8LC4jDHp1oY2AKnr remains the preview rollback. Protected `/account/fee-setup`200, session200empty, billing200checkoutdisabled/emptyrecipient, demo-portfolios401. Anonymous route fetch302 (exit0). MCP observations have no process exitcode. Production alias readback unchanged at61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S.
 
-No secret copied,newservice,realwalletsignature,transaction or production release. Managed browserhost unavailable; authenticated hostedwallet/Google interaction is still open. The operator can review setup at https://token-monitor-2-git-preview-auth-starforce-digital.vercel.app/account/fee-setup ; any mainnet confirmation must be explicit in their own wallet after reviewing fresh costs. No such confirmation is claimed. Parent quote/buy/release gates remain open. Receipt and final evidence commit:external fee-setup-preview-current.json.
+No secret copied,newservice,realwalletsignature,transaction or production release. Managed browserhost unavailable; authenticated hostedwallet/Google interaction is still open. The historical operator preview URL was withdrawn by the later explicit user request to remove this page. No current setup link or wallet action is offered; see the removal checkpoint below. No real confirmation was claimed. Parent quote/buy/release gates remain open. Receipt and final evidence commit:external fee-setup-preview-current.json.
 
 
 ## Jupiter instruction-envelope checkpoint
@@ -206,3 +206,8 @@ Initialnewunitregressions4failed(exit1);final28targetedunit,56browsercases390/13
 ## Security audit result
 
 JUPITER-SECURITY-AUDIT-001 remains BLOCKED as an overall gate. The bounded review is documented in [Jupiter security review](JUPITER_SECURITY_REVIEW.md). Three receipt findings were fixed in3aad4e0 and42b2c2f with separate VERIFIED receipts. Final49unit,56browser,14disposableDB and12guardchecks passed; TypeScript passed. npm lockfile audit exits1 with21moderate dependency entries,0high/critical;notallsecuritychecks passed. Semantic swap/fee and hostedwallet gates remainopen. No production/preview deployment of these fixes occurred. Exact commands,actualexitcodes andreportcommithash:externaljupiter-security-audit-current.json.
+
+
+## Fee setup page withdrawn by user
+
+REMOVE-FEE-SETUP-PAGE-001 source removal is tested and VERIFIED locally; hostedpreview acceptance pending. The page/component/scopedstyles andobsoleteUItestfixture are deleted. HistoricaloperatorUIverification is withdrawn as anavailablefeature;olderreceipts remainhistorical. Source/builtmanifestregression tests,110routeinventory,productionbuild includingTypeScript anddiff checks exit0;initialred1 provedroutepresence. Independentread-onlyreviewPASS andactiveoperatorlinkdocs corrected. No auth/billing/50bpssetting changes. Broaderfrontend-onlymigration remains paused;no productionrelease. Exactcommands andsourcecommithash:externalremove-fee-setup-page-current.json.

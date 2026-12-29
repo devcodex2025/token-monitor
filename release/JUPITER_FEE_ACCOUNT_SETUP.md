@@ -1,5 +1,11 @@
 # Fee-account setup preparation
 
+> RETIRED USER INTERFACE: the operator setup page and wallet controls were removed
+> at the user's request. `/account/fee-setup` must return404. The material below
+> is historical verification evidence, not an available application workflow.
+> Commission configuration and the broader frontend-only migration are separate
+> tasks; this removal does not change the existing50bps setting.
+
 Status: unsigned preparation only. No token account was created; no wallet was
 signed or transaction submitted. Real swap/fee collection remains blocked.
 
@@ -53,8 +59,13 @@ not close the missing-account or trading-release gates.
 Subsequent unsigned RPC simulation at2026-12-28T22:52:06Z returned HTTP200,err:null,28330compute units,confirmed context487169059. It used sigVerify:false and replaceRecentBlockhash:true;no signature/submission occurred. This does not createaccounts or replace simulation of the fresh final transaction before walletconfirmation. See external jupiter-fee-setup-simulation-read-current.json.
 
 
-## Operator confirmation interface
+## Withdrawn operator confirmation interface
 
-Local route `/account/fee-setup` now implements the fresh preparation,simulation and explicit wallet-confirmation path described above. Connect the approved recipient wallet after signing in. Prepare is read-only; review both derived accounts and current SOL cost, then explicitly confirm in the wallet only if authorized. A30second draft expires and all cost/network/simulation checks run again. The pending signature is stored before a single send; after unknown confirmation or reload use Check confirmation, not a new setup.
+The former `/account/fee-setup` page, its component and obsolete browser fixture
+have been removed at the user's request. There is no in-app account-creation or
+commission-settings workflow. Do not use the historical preview URL.
 
-The operator UI/flow is VERIFIED with19unit tests,36offline browser scenarios and production build, plus independent review. Sign/send operations in verification were mocked; no actual accounts were created. This supersedes the earlier future-interface wording only. The dated cost estimate is not a current guaranteed price. Real account readback,quote/fee instruction verification and swap-release gates remain open.
+The former implementation had passed its scoped tests and review; those receipts
+remain historical evidence. No actual account creation or swap was proved by
+those tests. The fee-account/onchain trading requirements remain open, and the
+existing50bps setting is unchanged by this deletion.

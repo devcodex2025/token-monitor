@@ -3078,7 +3078,10 @@
               "completed": "Виконано",
               "evidence": [
                 "19unit,36browser,production build including TypeScript,diff checks exit0; final independent review PASS; commit hash recorded in external receipt."
-              ]
+              ],
+              "withdrawn_by_user": true,
+              "current_availability": "REMOVED_FROM_SOURCE;previewremovalpending",
+              "withdrawn_reason": "Explicituserrequest:operatorfee-setup page mustnotexist;priorverification retainedashistoryonly"
             },
             {
               "id": "JUPITER-FEE-SETUP-PREVIEW-001",
@@ -3104,7 +3107,10 @@
               "evidence": [
                 "39focusedtests,12guardcases,36browsercases,typegen/tsc/diff0,independentreviewPASS;protectedpreviewREADY;HTTP200/401/checkoutoff;productionunchanged"
               ],
-              "scope": "Protected isolated preview integration and HTTP smoke only. Hosted Google/wallet interaction and actual account creation not verified."
+              "scope": "Protected isolated preview integration and HTTP smoke only. Hosted Google/wallet interaction and actual account creation not verified.",
+              "withdrawn_by_user": true,
+              "current_availability": "REMOVED_FROM_SOURCE;previewremovalpending",
+              "withdrawn_reason": "Explicituserrequest:operatorfee-setup page mustnotexist;priorverification retainedashistoryonly"
             },
             {
               "id": "JUPITER-INSTRUCTION-ENVELOPE-001",
@@ -3350,6 +3356,70 @@
                 "49unit,56browser,14DB,12guardcases,typegen/TypeScript/diff0;independentread-onlyreview;npmaudit1with21moderate0high0critical"
               ],
               "scope": "Bounded audit report;overallsecuritygate remainsBLOCKED"
+            },
+            {
+              "id": "REMOVE-FEE-SETUP-PAGE-001",
+              "priority": 0,
+              "source": "User explicitly requested removal of fee setup page;otherarchitectureworkremainspaused",
+              "files": [
+                "app/account/fee-setup/page.tsx",
+                "components/FeeAccountSetup.tsx",
+                "app/commerce.css",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "tests/fixtures/feeSetupWallet.ts",
+                "tests/verify_removed_fee_setup.mjs",
+                "release/queue.json",
+                "release/VERIFICATION.md",
+                "release/JUPITER_FEE_ACCOUNT_SETUP.md"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "No user-facingfee-setup route/component/styles orcreationcontrols",
+                "Preserve existingcommission setting,otheruserwork,API/auth/portfolioarchitecture",
+                "Regressiontest/build/TypeScript andindependentreadonlyreview;focusedlocalcommit",
+                "Existingprotectedpreview refreshedandremovedrouteactually404;accountstill200;productionunchanged"
+              ],
+              "status": "IN_PROGRESS",
+              "source_status": "VERIFIED",
+              "evidence": [
+                {
+                  "command": "node tests/verify_removed_fee_setup.mjs",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "Existingoperatorroute reproduced"
+                },
+                {
+                  "command": "node tests/verify_removed_fee_setup.mjs",
+                  "exit_code": 0,
+                  "phase": "GREEN",
+                  "result": "Source route/component/styles/referencesabsent"
+                },
+                {
+                  "command": "python -B C:/Users/karbi/AppData/Local/TokenMonitor-release-build/run-remove-fee-setup-build.py",
+                  "exit_code": 0,
+                  "result": "Productionbuild andTypeScript pass;49staticpages;providerHTTPblockedexceptexistingfontassets;notportable standaloneartifactproof"
+                },
+                {
+                  "command": "node tests/verify_removed_fee_setup.mjs --built",
+                  "exit_code": 0,
+                  "result": "RemovedrouteabsentfromactualNextmanifest;accountpresent"
+                },
+                {
+                  "command": "node tests/verify_route_inventory.mjs",
+                  "exit_code": 0,
+                  "result": "110applicationroutesmatchbuild/docs"
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS removalscope;requestedhistoricaldoccorrection applied beforecommit;auth/billing/50bps unchanged"
+                }
+              ],
+              "receipt": "remove-fee-setup-page-current.json"
             }
           ],
           "external_dependencies": [
