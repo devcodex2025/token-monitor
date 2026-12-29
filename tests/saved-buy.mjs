@@ -1,3 +1,4 @@
+import {PublicKey} from '@solana/web3.js';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({channel:'chrome'});
@@ -50,13 +51,24 @@ try {
   await page.getByText(/Purchases paused/).waitFor();
   await page.getByLabel('Total budget · USDC').fill('1000');
   assert.match(await page.locator('.saved-review').innerText(),/5 USDC/);
-  for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/current market value/],[Array(6).fill(holdings[0]),/up to five/]]) {
+  for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/current market value/],[Array(51).fill(holdings[0]),/up to 50/]]) {
     positions=rows; await page.reload();
     await page.locator('.saved-review').getByText(notice).waitFor();
     assert.equal(await page.locator('.saved-review input').count(),0);
   }
+  positions=Array.from({length:8},(_,i)=>({...holdings[0],id:i,assetSymbol:'TEST'+i,
+    assetMint:String(new PublicKey(new Uint8Array(32).fill(i+1)))}));
+  await page.goto('/account/buy?portfolio=stocks');
+  await page.getByLabel('Total budget · USDC').fill('800');
+  assert.equal(await page.locator('.saved-review .tour-row').count(),8);
+  assert.match(await page.locator('.batch-notice').innerText(),/1–1 of 8 · 100 USDC/);
+  await page.getByLabel('Holdings per transaction').selectOption('3');
+  assert.match(await page.locator('.batch-notice').innerText(),/1–3 of 8 · 300 USDC/);
+  assert.equal(await page.getByText('This transaction',{exact:true}).count(),3);
+  assert.equal(await page.getByText('Later',{exact:true}).count(),5);
+  await page.getByText(/Purchases paused/).waitFor();
   saved=[portfolios[0]];
-  await page.reload();
+  await page.goto('/account/buy?portfolio=crypto');
   await page.locator('.account-order').getByText('Create a portfolio first.').waitFor();
   saved=portfolios; positions=holdings;
   await page.goto('/portfolios/crypto');

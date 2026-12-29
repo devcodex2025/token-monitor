@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import bs58 from 'bs58';
-import { allocatePortfolio, feeAddress, preparePortfolio } from '@/lib/portfolioSwap';
+import { allocatePortfolio, portfolioBatch, feeAddress, preparePortfolio } from '@/lib/portfolioSwap';
 import type { WeightedImportRow } from '@/lib/portfolioImportFormat';
 
 type Order = Awaited<ReturnType<typeof preparePortfolio>>;
@@ -19,6 +19,13 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   const {publicKey,signTransaction} = useWallet();
   const {setVisible} = useWalletModal();
   const wallet = publicKey?.toBase58();
+  const [start,setStart]=useState(0);
+  const [size,setSize]=useState(rows.length>5 ? 1 : rows.length);
+  const [confirmed,setConfirmed]=useState(false);
+  const [buyer,setBuyer]=useState('');
+  const end=Math.min(rows.length,start+size);
+  const split=start>0 || end<rows.length;
+  const wrongWallet=!!buyer && buyer!==wallet;
   const [budget,setBudget]=useState('');
   const [order,setOrder]=useState<Order>();
   const [busy,setBusy]=useState(false);
@@ -27,6 +34,11 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   const [available,setAvailable]=useState<boolean>();
   const key='tm:portfolio-order:'+wallet;
   const active = useRef(true);
+  const listRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const list=listRef.current;
+    if(list && start>0) list.scrollTop=(list.children[start] as HTMLElement).offsetTop;
+  },[start]);
   useEffect(()=>{
     active.current=true;
     const controller=new AbortController();
@@ -54,22 +66,25 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   let plan: ReturnType<typeof allocatePortfolio> | undefined;
   try { plan=allocatePortfolio(rows,budget); } catch { /* Show validation at review. */ }
 
+  const batch=plan && portfolioBatch(plan,start,size);
+  const frozen=busy || !!receipt || start>0 || confirmed || wrongWallet;
+
   async function review() {
-    if(!publicKey || busy || !available) return;
+    if(!publicKey || busy || !available || wrongWallet || confirmed || !batch) return;
     setBusy(true);
     setStatus('Checking every swap and simulating the full transaction…');
     try {
-      const quote=await preparePortfolio(connection,publicKey,rows,budget);
+      const quote=await preparePortfolio(connection,publicKey,rows,budget,{start,size});
       setOrder(quote);
       setStatus('');
     } catch(error) {
       setStatus(error instanceof Error && /^(Use |The USDC|This checkout|Portfolio |Insufficient |Enter |USDC |Swap |Quote |Network |A verified)/.test(error.message)
-        ? error.message : 'No verified route for the entire portfolio. No order sent.');
+        ? error.message : 'No verified route for this transaction. Try a smaller group. No order sent.');
     } finally {setBusy(false)}
   }
 
   async function buy() {
-    if(!order || order.wallet!==wallet || !signTransaction || busy || !available) return;
+    if(confirmed || wrongWallet || !order || order.wallet!==wallet || !signTransaction || busy || !available) return;
     setBusy(true);
     setOrder(undefined);
     let sent=false;
@@ -88,13 +103,16 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
           !original.every((v,i)=>bytes[i]===v) || !signed.signatures[0]?.some(Boolean)) throw new Error();
         const id=bs58.encode(signed.signatures[0]);
         localStorage.setItem(key,id);
+        setBuyer(order.wallet);
         setReceipt(id);
         setStatus('Awaiting confirmation. Do not repeat your order.');
         sent=true;
         const signature=await connection.sendRawTransaction(signed.serialize(),{skipPreflight:false,maxRetries:2,preflightCommitment:'confirmed'});
         if(signature!==id) throw new Error();
         const confirmation=await connection.confirmTransaction({...order.lifetime,signature},'confirmed');
-        setStatus(confirmation.value.err ? 'Transaction failed. Network fees may apply.' : 'Portfolio purchase confirmed.');
+        if(!confirmation.value.err) setConfirmed(true);
+        setStatus(confirmation.value.err ? 'Transaction failed. Network fees may apply.' :
+          end===rows.length ? 'Portfolio purchase confirmed.' : 'Group confirmed. Review the next group separately.');
       });
     } catch {
       setStatus(sent ? 'Confirmation unavailable. Check the transaction before placing another order.'
@@ -104,32 +122,48 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
 
   return <>
     <label className="tour-budget">Total budget · USDC
-      <input placeholder="0.00" inputMode="decimal" value={budget} disabled={busy || !!receipt}
+      <input placeholder="0.00" inputMode="decimal" value={budget} disabled={frozen}
         onChange={e=>{setBudget(e.target.value);setOrder(undefined);setStatus('')}}/>
     </label>
     {account && <div className="order-presets">{['50','100','250','500'].map(amount=>
-      <button key={amount} disabled={busy || !!receipt} aria-pressed={budget===amount}
+      <button key={amount} disabled={frozen} aria-pressed={budget===amount}
         onClick={()=>{setBudget(amount);setOrder(undefined);setStatus('')}}>{amount} USDC</button>)}</div>}
     <small>Includes 0.5% platform fee{plan && ' · '+units(plan.fee)+' USDC'}. Slippage limit 0.5% per swap.</small>
-    <div className="tour-list">{rows.map(({mint,weight},i)=>
+    {budget && !plan && <p role="alert">Use up to two decimals and enough USDC for every holding and its fee.</p>}
+    {rows.length>1 && <label className="tour-budget">Holdings per transaction
+      <select disabled={busy || !!receipt || confirmed || wrongWallet} value={size}
+        onChange={e=>{setSize(Number(e.target.value));setOrder(undefined);setStatus('')}}>
+        {Array.from({length:Math.min(5,rows.length)},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
+      </select>
+    </label>}
+    {split && <div className="batch-notice">
+      <b>Holdings {start+1}–{end} of {rows.length}{batch && ' · '+units(batch.total)+' USDC'}</b>
+      <small>{Math.ceil((rows.length-(confirmed ? end : start))/size)} remaining transactions. Approve each separately. Earlier purchases remain final if you stop or a later transaction fails. Progress is kept on this page only.</small>
+    </div>}
+    <div className="tour-list" ref={listRef} style={{position:"relative"}}>{rows.map(({mint,weight},i)=>
       <div className="tour-row" key={mint}>
+        {split && <small>{i<start || (confirmed && i<end) ? 'Confirmed' : i<end ? 'This transaction' : 'Later'}</small>}
         {symbols && <b>{symbols[i]}</b>}<code>{mint}</code><strong>{weight}%</strong>
-        {account && plan && <small>{units(plan.legs[i].amount)} USDC</small>}
-        {order && <small>Minimum received · {order.rows[i].scaled ? order.rows[i].minimum+' base units (scaled token)' : units(BigInt(order.rows[i].minimum),order.rows[i].decimals)}</small>}
+        {(account || split) && plan && <small>{units(plan.legs[i].amount)} USDC</small>}
+        {order && i>=start && i<end && <small>Minimum received · {order.rows[i-start].scaled ? order.rows[i-start].minimum+' base units (scaled token)' : units(BigInt(order.rows[i-start].minimum),order.rows[i-start].decimals)}</small>}
       </div>)}</div>
     {order && <p>Pay {units(order.total)} USDC plus {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts. Wallet <code>{order.wallet}</code></p>}
-    {receipt ? <>
+    {wrongWallet ? <p>Reconnect the original buyer wallet to continue.</p> : receipt ? <>
       <a className="tour-action" target="_blank" rel="noopener noreferrer" href={'https://solscan.io/tx/'+encodeURIComponent(receipt)}>Check transaction ↗</a>
       <button className="tour-clear" disabled={busy} onClick={()=>{
         if(localStorage.getItem(key)===receipt) localStorage.removeItem(key);
-        setReceipt('');setStatus('');setBudget('');
-      }}>I checked the result · Clear receipt</button>
-    </> : !available ? <p role="status">{available===false
+        setReceipt('');setStatus('');
+        if(confirmed && end<rows.length) setStart(end);
+        else if(confirmed || !buyer) {setBudget('');setStart(0);setBuyer('');}
+        setConfirmed(false);
+      }}>{confirmed && end<rows.length ? 'Continue to next group' : 'I checked the result · Clear receipt'}</button>
+    </> : confirmed ? <p>Check your wallet history before starting a new purchase.</p> : !available ? <p role="status">{available===false
       ? 'Purchases paused. The USDC fee account could not be verified.' : 'Checking mainnet availability…'}</p>
       : !wallet ? account ? <p>Connect your wallet above to review the order.</p> : <button className="tour-action" onClick={()=>setVisible(true)}>Connect wallet</button>
       : !signTransaction || !navigator.locks ? <p>Use a wallet with transaction signing and a browser with Web Locks.</p>
       : <button className="tour-action" disabled={busy || !plan} onClick={order ? buy : review}>
-          {order ? 'Buy in One Click · '+units(order.total)+' USDC' : 'Review portfolio'}
+          {order ? (split ? 'Buy this group · ' : 'Buy in One Click · ')+units(order.total)+' USDC'
+            : split ? 'Review this group' : 'Review portfolio'}
         </button>}
     {status && <p role="status">{status}</p>}
   </>;

@@ -36,7 +36,7 @@ const steps = [
   },
   {
     title: 'Buy in One Click', icon: 'wallet',
-    detail: 'Review up to five SPL tokens in one Solana transaction. Approve once in your wallet to buy them all with USDC. Network fees apply even if the transaction fails.',
+    detail: 'Set a USDC budget and review your holdings. Larger portfolios need separate wallet approvals. Each confirmed purchase is final.',
     links: [['Track wallet', '/portfolios/tracker']],
   },
 ] as const;

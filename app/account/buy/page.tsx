@@ -12,7 +12,7 @@ export default async function BuyPage({searchParams}: {searchParams: Promise<{po
     <main className="account-order">
       <Link href="/account">← My Dashboard</Link>
       <h1>Buy in One Click</h1>
-      <p>Buy up to five SPL tokens in one transaction. Confirm once in your wallet.</p>
+      <p>Set one budget for up to 50 holdings. Review and approve each transaction in your wallet.</p>
       <section aria-label="Portfolio order">
         <header><h2>{portfolio==='crypto'?'Crypto':'Stock'} Demo Portfolio</h2><span>Mainnet</span></header>
         <WalletControl/>

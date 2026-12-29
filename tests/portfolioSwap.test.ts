@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { AccountLayout, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { allocatePortfolio, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
+import { portfolioBatch, allocatePortfolio, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
 import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
 
 const payer=Keypair.generate().publicKey;
@@ -79,4 +79,18 @@ test('simulation gates unsigned checkout and rejects fee, destination and output
       }
     }
   } finally {global.fetch=original}
+});
+
+test('grouped checkout preserves all amounts, fees and remainders without rescaling',async()=>{
+  const assets=Array.from({length:50},(_,i)=>({mint:String(new PublicKey(new Uint8Array(32).fill(i+1))),weight:'2'}));
+  const plan=allocatePortfolio(assets,'151.77');
+  for(const size of [1,2,3,4,5]){
+    const groups=[];
+    for(let start=0;start<assets.length;start+=size) groups.push(portfolioBatch(plan,start,size));
+    assert.deepEqual(groups.flatMap(g=>g.legs),plan.legs);
+    assert.equal(groups.reduce((sum,g)=>sum+g.total,0n),151770000n);
+    assert.equal(groups.reduce((sum,g)=>sum+g.fee,0n),plan.fee);
+  }
+  for(const [start,size] of [[0,6],[1,0],[-1,3],[50,1],[1.5,2]]) assert.throws(()=>portfolioBatch(plan,start,size));
+  await assert.rejects(preparePortfolio(rpc(''),payer,assets,'151.77'),/separate transactions/);
 });

@@ -188,3 +188,7 @@
 .account-order .tour-row code {flex:1 1 60%}
 .account-order .tour-row small {width:100%; text-align:right}
 .account-order .tour-action {animation:none}
+
+.batch-notice {display:grid;gap:6px;padding:14px;background:rgb(var(--tm-tint));border-radius:14px;margin-top:8px}
+.batch-notice b {color:var(--ember);font-size:14px}
+.batch-notice + .tour-list .tour-row > small:first-child {text-align:left;width:100%;color:var(--ember)}

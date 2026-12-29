@@ -18,7 +18,7 @@ type Position = { assetMint: string; assetSymbol: string; quantityUnits: string;
 function allocation(positions: Position[]) {
   const held = positions.filter(p => BigInt(p.quantityUnits) > 0n);
   if (!held.length) throw new Error('Add holdings to your demo portfolio first.');
-  if (held.length > 5) throw new Error('One transaction supports up to five tokens. No holdings were excluded.');
+  if (held.length > 50) throw new Error('Checkout supports up to 50 holdings. No holdings were excluded.');
   if (held.some(p => p.assetMint === USDC_MINT.toBase58())) throw new Error('USDC is the payment token. Remove it from the buy list first.');
   if (held.some(p => p.stale || !p.marketValueCents || BigInt(p.marketValueCents) <= 0n))
     throw new Error('Every holding needs a current market value. Refresh prices and try again.');

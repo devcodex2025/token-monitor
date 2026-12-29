@@ -91,10 +91,19 @@ function verifiedBalance(address: PublicKey, info: AccountInfo<Buffer> | null, m
   return account.amount;
 }
 
-export async function preparePortfolio(connection: Connection, payer: PublicKey, value: unknown, budget: string) {
+export function portfolioBatch(plan: ReturnType<typeof allocatePortfolio>, start: number, size: number) {
+  requireCheck(Number.isInteger(start) && start>=0 && start<plan.legs.length &&
+    Number.isInteger(size) && size>=1 && size<=5, 'Use a valid transaction group.');
+  const legs = plan.legs.slice(start,start+size);
+  return {legs, total:legs.reduce((sum,l)=>sum+l.amount,0n),fee:legs.reduce((sum,l)=>sum+l.fee,0n)};
+}
+
+export async function preparePortfolio(connection: Connection, payer: PublicKey, value: unknown, budget: string,
+  group?: {start:number; size:number}) {
   ensureSolanaBuffer();
-  const plan = allocatePortfolio(value,budget);
-  requireCheck(plan.legs.length <= 5, 'This checkout supports up to five assets if they fit one transaction. No partial orders.');
+  const full = allocatePortfolio(value,budget);
+  const plan = group ? portfolioBatch(full,group.start,group.size) : full;
+  requireCheck(plan.legs.length <= 5, 'Use separate transactions for this portfolio.');
   requireCheck(!payer.equals(feeOwner) && PublicKey.isOnCurve(payer.toBytes()), 'Connect a buyer wallet.');
   const source = getAssociatedTokenAddressSync(USDC_MINT,payer);
   const mintInfos = await connection.getMultipleAccountsInfo(plan.legs.map(l=>l.mint),'confirmed');
@@ -147,7 +156,7 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   const transaction = new VersionedTransaction(message);
   const keys = message.getAccountKeys({addressLookupTableAccounts:tables});
   requireCheck(keys.length<=64 && message.header.numRequiredSignatures===1 && transaction.serialize().length<=1232,
-    'Portfolio exceeds one transaction. No partial orders.');
+    'Portfolio exceeds one transaction. Choose a smaller group.');
   // Reject routes exposing unrelated user token accounts, even if passed as remaining accounts.
   const writable = Array.from({length:keys.length},(_,i)=>i).filter(i=>message.isAccountWritable(i))
     .map(i=>keys.get(i)!).filter(k=>!k.equals(payer) && !accounts.some(a=>a.equals(k)));
