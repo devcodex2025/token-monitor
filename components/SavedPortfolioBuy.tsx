@@ -13,7 +13,7 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import HeroIcon from './HeroIcon';
 
 type Saved = { id: string; portfolioType: 'crypto' | 'stocks' };
-type Position = { assetMint: string; assetSymbol: string; quantityUnits: string; allocationValueCents: string | null; delayed: boolean; quoteTimestamp: number | null };
+type Position = { assetMint: string; assetSymbol: string; quantityUnits: string; allocationValueCents: string | null; reference?: boolean; delayed: boolean; quoteTimestamp: number | null };
 
 function allocation(positions: Position[]) {
   const held = positions.filter(p => BigInt(p.quantityUnits) > 0n);
@@ -34,7 +34,7 @@ function allocation(positions: Position[]) {
     return { mint: p.assetMint, weight };
   });
   try {
-    return { oldest: Math.min(...held.map(p => p.quoteTimestamp!)), delayed: held.some(p => p.delayed), rows: portfolioRows(rows), symbols: held.map(p => p.assetSymbol) };
+    return { references: held.filter(p => p.reference).map(p => p.assetSymbol || p.assetMint), oldest: Math.min(...held.map(p => p.quoteTimestamp!)), delayed: held.some(p => p.delayed), rows: portfolioRows(rows), symbols: held.map(p => p.assetSymbol) };
   } catch {
     throw new Error('Unable to verify all token addresses and weights.');
   }
@@ -76,6 +76,7 @@ function SavedReview({portfolio}: {portfolio: Saved}) {
   return <div className="saved-review">
       {error ? <p role="alert">{error} <button className="tour-clear" onClick={()=>{setError(''); setRefresh(n=>n+1)}}>Refresh prices</button></p> : !data ? <p role="status">Loading holdings…</p> : <>
         <small>Budget follows estimated market weights. Oldest price as of {new Date(data.oldest).toLocaleString()}. {data.delayed && 'Stock prices may be delayed up to one hour. '}Swaps use new quotes. Virtual cash is excluded. Network fees may apply even if the transaction fails.</small>
+        {data.references.length > 0 && <small>Budget estimates for {data.references.join(', ')} use underlying stock prices from Jupiter. Token swap prices may differ.</small>}
         <PortfolioCheckout rows={data.rows} symbols={data.symbols} account/>
       </>}
   </div>;

@@ -113,6 +113,37 @@ function buildPortfolioQuote(
   };
 }
 
+const stockEstimateAge = 60 * 60_000;
+type AllocationEstimate = Pick<PortfolioQuote, 'priceUsdUnits' | 'quoteTimestamp' | 'stale'> & { reference?: boolean };
+
+async function addStockReferences(mints: string[], quotes: Map<string, AllocationEstimate>) {
+  if (!mints.length) return;
+  try {
+    const response = await fetch('https://api.jup.ag/price/v3?ids=' + mints.join(','), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+      headers: process.env.JUPITER_API_KEY ? { 'x-api-key': process.env.JUPITER_API_KEY } : {},
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    for (const mint of mints) {
+      // stockData.updatedAt dates the underlying stock, never the token's usdPrice.
+      const stock = data?.[mint]?.stockData;
+      if (stock?.id !== 'xstocks' || typeof stock.updatedAt !== 'string' ||
+          typeof stock.price !== 'number' || !Number.isFinite(stock.price) || stock.price <= 0) continue;
+      const quoteTimestamp = Date.parse(stock.updatedAt);
+      const age = Date.now() - quoteTimestamp;
+      if (!Number.isFinite(age) || age < 0 || age >= stockEstimateAge) continue;
+      const priceUsdUnits = parseUsdPriceUnits(stock.price);
+      if (priceUsdUnits && priceUsdUnits > 0n) {
+        quotes.set(mint, {priceUsdUnits, quoteTimestamp, stale: age >= maxExecutionAge, reference: true});
+      }
+    }
+  } catch {
+    // Keep valid token estimates. Missing positions must still block checkout.
+  }
+}
+
 // These estimates are only for splitting a user-entered budget, never for execution.
 export async function getAllocationQuotes(addresses: string[], stocks: boolean) {
   const mints = [...new Set(addresses.filter(address => canonicalMintAddress(address)))];
@@ -121,12 +152,18 @@ export async function getAllocationQuotes(addresses: string[], stocks: boolean) 
     // Still seek a newer on-chain trade whenever the simple price is over a minute old.
     batches.push(loadDatedPrices(mints.slice(i, i + 30), true, maxExecutionAge));
   }
-  const quotes = new Map<string, PortfolioQuote>();
-  const maxAge = stocks ? 60 * maxExecutionAge : maxExecutionAge;
+  const quotes = new Map<string, AllocationEstimate>();
+  const maxAge = stocks ? stockEstimateAge : maxExecutionAge;
   for (const batch of await Promise.all(batches)) {
     for (const [mint, price] of batch) {
       const quote = buildPortfolioQuote(mint, price, undefined, null, maxExecutionAge);
       if (quote && Date.now() - quote.quoteTimestamp < maxAge) quotes.set(mint, quote);
+    }
+  }
+  if (stocks) {
+    const missing = mints.filter(mint => !quotes.has(mint));
+    for (let i = 0; i < missing.length; i += 50) {
+      await addStockReferences(missing.slice(i, i + 50), quotes);
     }
   }
   return quotes;

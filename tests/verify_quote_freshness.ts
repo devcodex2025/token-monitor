@@ -9,6 +9,7 @@ const originalDirectory = process.cwd();
 process.chdir(dir);
 
 process.env.COINGECKO_PRO_API_KEY = 'test-key';
+const originalFetch = globalThis.fetch;
 const originalGet = axios.get;
 const originalNow = Date.now;
 let now = 1_800_000_000_000;
@@ -122,6 +123,14 @@ try {
   timestampOverrides.set(mints[0], now / 1000 - 1440);
   timestampOverrides.set(mints[1], now / 1000 - 3600);
   timestampOverrides.set(mints[2], now / 1000 + 1);
+  const ibm = 'XspwhyYPdWVM8XBHZnpS9hgyag9MKjLRyE3tVfmCbSr';
+  const asml = 'XshuHQ6o6SVpUNawvnnTMxsZ4tacZsNgVCLorv7TkFq';
+  const requested: string[] = [];
+  const references: Record<string, unknown> = {};
+  globalThis.fetch = async url => {
+    requested.push(String(url));
+    return Response.json(references);
+  };
   const allocation = await getAllocationQuotes(mints, true);
   assert.deepEqual(simpleBatchSizes, [30, 20]);
   assert.equal(allocation.size, 48);
@@ -129,10 +138,30 @@ try {
   assert.equal(allocation.has(mints[1]), false);
   assert.equal(allocation.has(mints[2]), false);
   assert.equal((await getAllocationQuotes(mints.slice(0, 4), false)).size, 1);
+  assert.deepEqual(requested, ['https://api.jup.ag/price/v3?ids=' + mints.slice(1,3).join(',')]);
+  for (const address of [ibm, asml]) timestampOverrides.set(address, now / 1000 - 86400);
+  const stock = {id:'xstocks', updatedAt:new Date(now - 90000).toISOString(), price:284.3};
+  references[ibm] = {usdPrice:280,stockData:stock};
+  references[asml] = {usdPrice:1464,stockData:{...stock,price:1375}};
+  const estimates = await getAllocationQuotes([ibm,asml,mints[3]],true);
+  assert.equal(estimates.size,3);
+  assert.equal(estimates.get(ibm)?.priceUsdUnits,284300000000000n);
+  assert.equal(estimates.get(asml)?.priceUsdUnits,1375000000000000n);
+  assert.equal(estimates.get(ibm)?.reference,true);
+  assert.equal(estimates.get(ibm)?.quoteTimestamp,now-90000);
+  assert.equal(requested[1],'https://api.jup.ag/price/v3?ids='+ibm+','+asml);
+  assert.equal((await getPortfolioQuote(ibm))?.stale,true);
+  for (const invalid of [{price:0},{id:'other'},{updatedAt:null},{updatedAt:new Date(now+1).toISOString()},{updatedAt:new Date(now-3600000).toISOString()}]) {
+    references[ibm] = {usdPrice:280,stockData:{...stock,...invalid}};
+    assert.equal((await getAllocationQuotes([ibm],true)).size,0);
+  }
+  globalThis.fetch = async () => {throw new Error('offline')};
+  assert.equal((await getAllocationQuotes([ibm,mints[3]],true)).size,1);
   onchainTimestamp = now / 1000 - 30;
   assert.equal((await getAllocationQuotes([mints[0]], true)).get(mints[0])?.quoteTimestamp, now - 30000);
   console.log('Portfolio quote freshness uses per-asset provider timestamps, with dated on-chain fallback and 50-position batching');
 } finally {
+  globalThis.fetch = originalFetch;
   axios.get = originalGet;
   Date.now = originalNow;
   process.chdir(originalDirectory);

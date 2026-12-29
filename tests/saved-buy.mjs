@@ -63,6 +63,8 @@ try {
   positions=Array.from({length:8},(_,i)=>({...holdings[0],id:i,assetSymbol:'TEST'+i,
     assetMint:String(new PublicKey(new Uint8Array(32).fill(i+1)))}));
   positions[0].delayed=true;
+  Object.assign(positions[0],{assetMint:'XspwhyYPdWVM8XBHZnpS9hgyag9MKjLRyE3tVfmCbSr',assetSymbol:'IBMx',reference:true});
+  Object.assign(positions[1],{assetMint:'XshuHQ6o6SVpUNawvnnTMxsZ4tacZsNgVCLorv7TkFq',assetSymbol:'ASMLx',reference:true});
   positions[6].stale=true;
   await page.goto('/account/buy?portfolio=stocks');
   await page.locator('.saved-review').getByText(/valuation for TEST6/).waitFor();
@@ -70,6 +72,7 @@ try {
   positions[6].stale=false;
   await page.getByRole('button',{name:'Refresh prices'}).click();
   await page.getByText(/Stock prices may be delayed/).waitFor();
+  await page.getByText(/IBMx, ASMLx use underlying stock prices/).waitFor();
   await page.getByLabel('Total budget · USDC').fill('800');
   assert.equal(await page.locator('.saved-review .tour-row').count(),8);
   assert.match(await page.locator('.batch-notice').innerText(),/1–1 of 8 · 100 USDC/);

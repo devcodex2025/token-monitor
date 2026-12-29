@@ -63,6 +63,7 @@ export async function GET(
             ? grossValueCentsFromPriceUnits(BigInt(quantityUnits), quote.priceUsdUnits).toString()
             : null,
           quoteTimestamp: quote?.quoteTimestamp ?? null,
+          reference: quote?.reference ?? false,
           delayed: quote?.stale ?? false,
         };
       }),
