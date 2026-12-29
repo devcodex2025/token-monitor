@@ -1,6 +1,8 @@
 import { PublicKey } from '@solana/web3.js';
 import {
   fetchCoinGeckoCoinList,
+  getCachedValue,
+  setCachedValue,
   fetchSolanaTokenPools,
   fetchSolanaTokensMulti,
   resolveCoinGeckoConfig,
@@ -242,7 +244,7 @@ export async function discoverTokenizedStocks(forceRefresh = false): Promise<Dis
   finally { if (discoveryState.__tokenStockDiscoveryPending === request) delete discoveryState.__tokenStockDiscoveryPending; }
 }
 
-async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryResult> {
+async function stockUniverse(forceRefresh: boolean) {
   const [officialRegistry, registry] = await Promise.all([
     fetchOfficialRegistry(),
     fetchCoinGeckoRegistry(forceRefresh),
@@ -264,6 +266,31 @@ async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryR
     if (mint) uniqueCandidates.set(mint, candidate);
   }
 
+  return { officialRegistry, uniqueCandidates };
+}
+
+// A single chart must not fetch market snapshots for the entire issuer registry.
+export async function stockChoices() {
+  const cached = discoveryState.__tokenStockDiscovery;
+  if (cached && Date.now() - cached.checkedAt < DISCOVERY_CACHE_TTL_MS) return cached.assets;
+  type Choice = Pick<TokenizedStock, 'mintAddress' | 'tokenTicker' | 'underlyingTicker' | 'companyName'>;
+  const key = 'verified-stock-choices:' + resolveCoinGeckoConfig().dataSource;
+  const prior = getCachedValue<Choice[]>(key);
+  if (prior) return prior.value;
+  const { uniqueCandidates } = await stockUniverse(false);
+  const confirmed = await confirmRpcAccounts([...uniqueCandidates.keys()]);
+  const choices = [...uniqueCandidates].flatMap(([mintAddress, coin]) => {
+    if (!confirmed.has(mintAddress)) return [];
+    const tokenTicker = coin.symbol.toUpperCase();
+    return [{ mintAddress, tokenTicker, underlyingTicker: toUnderlyingTicker(tokenTicker),
+      companyName: companyName(coin.name) }];
+  });
+  if (choices.length) setCachedValue(key, choices, DISCOVERY_CACHE_TTL_MS);
+  return choices;
+}
+
+async function collectTokenizedStocks(forceRefresh: boolean): Promise<DiscoveryResult> {
+  const { officialRegistry, uniqueCandidates } = await stockUniverse(forceRefresh);
   const mints = Array.from(uniqueCandidates.keys());
   const [confirmedMints, settledMarket] = await Promise.all([
     confirmRpcAccounts(mints),

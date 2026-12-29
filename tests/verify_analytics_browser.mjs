@@ -33,6 +33,7 @@ try {
     page.setDefaultTimeout(25000);
     page.on('pageerror', err => failures.push([width, page.url(), err.message.slice(0,150)]));
     for (const [route, ready] of routes) {
+      if (process.env.STOCK_CHARTS_ONLY === '1' && !/\/(after-hours|divergence|tradfi-defi)$/.test(route)) continue;
       try {
         const res = await page.goto(origin + '/' + route, { waitUntil: 'domcontentloaded', timeout: 50000 });
         assert.equal(res.status(),200);
@@ -76,4 +77,6 @@ try {
   server.closeAllConnections();
   await app.close();
 }
+// Next can install an uncaught-exception handler. Fail CI even if it logs and swallows the assertion.
+if (failures.length) process.exitCode = 1;
 assert.deepEqual(failures,[]);
