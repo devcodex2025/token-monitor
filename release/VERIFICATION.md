@@ -201,3 +201,8 @@ Browser regression first exited1 on absentchecklock, then44scenarios390/1365both
 JUPITER-RECEIPT-RECOVERY-001: Протестовано; Виконано (VERIFIED). A missing signature no longer blocks setup forever. Explicit Check confirmation requires validatedfinalizedheight pastlifetime,inactiveblockhash atbothfinalizedandconfirmed,asecondstatusread andactualaccountvalidation beforeexpired recovery. Active/unknownhash,malformedRPC oridentityswitch failclosed. Processedfailureisnotterminal. Existingaccountswithoutsignatureconfirmationhavea distinctaccounts_ready result. Noautomaticprepare/sign/resend;freshcostreview andwalletconfirmationremainrequired.
 
 Initialnewunitregressions4failed(exit1);final28targetedunit,56browsercases390/1365both themes,typegen/TypeScript/diffchecks exit0. Independentread-onlyreviewPASS. Doesnotauthenticatearbitrarilytamperedclientstorage orproveactualaccountcreation. No realproviderrequest,signature,transaction ordeployment. Actualcommands andcommithash:externaljupiter-receipt-recovery-current.json.
+
+
+## Security audit result
+
+JUPITER-SECURITY-AUDIT-001 remains BLOCKED as an overall gate. The bounded review is documented in [Jupiter security review](JUPITER_SECURITY_REVIEW.md). Three receipt findings were fixed in3aad4e0 and42b2c2f with separate VERIFIED receipts. Final49unit,56browser,14disposableDB and12guardchecks passed; TypeScript passed. npm lockfile audit exits1 with21moderate dependency entries,0high/critical;notallsecuritychecks passed. Semantic swap/fee and hostedwallet gates remainopen. No production/preview deployment of these fixes occurred. Exact commands,actualexitcodes andreportcommithash:externaljupiter-security-audit-current.json.

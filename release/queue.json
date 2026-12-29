@@ -3288,6 +3288,68 @@
               ],
               "receipt": "jupiter-receipt-recovery-current.json",
               "scope": "Explicit checkedexpiredreceipt recovery only;notarbitraryreceipt authentication oractualwallettransaction"
+            },
+            {
+              "id": "JUPITER-SECURITY-AUDIT-001",
+              "priority": 0,
+              "source": "User explicit security verification request;auth/ownership/billing and Jupiter safety gates",
+              "files": [
+                "release/JUPITER_SECURITY_REVIEW.md",
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-INSTRUCTION-ENVELOPE-001",
+                "JUPITER-FEE-SETUP-OPERATOR-UI-001"
+              ],
+              "acceptance": [
+                "Audit lockeddependencies against currentnpm advisories;capture actualexit and severities withoutblindforceupgrade",
+                "Adversarial local Jupiter fee/signer/tampering/expiry/providerfailures tests andboth-themebrowserchecks",
+                "Reuse disposable localPostgreSQL for auth/owner/cancellation regressions;no productionDB/walletwrites",
+                "Independent read-onlyreview and honest releaseblockers;fixconfirmeddefects separatelybefore nexttask;persist tests/status/commit"
+              ],
+              "status": "BLOCKED",
+              "blocker": "Dependency audit still exits1 with21moderateentries;Jupiter semantic approval/actualfeeaccount andhostedwalletreleasegates remainopen. Receipt findings individually fixed andVERIFIED.",
+              "findings": [
+                {
+                  "id": "RECEIPT-CROSS-TAB",
+                  "priority": "P2",
+                  "status": "FIXED_VERIFIED",
+                  "commit": "3aad4e0",
+                  "receipt": "jupiter-receipt-integrity-current.json"
+                },
+                {
+                  "id": "RECEIPT-STORAGE-SCHEMA",
+                  "priority": "P3",
+                  "status": "FIXED_VERIFIED",
+                  "commit": "3aad4e0"
+                },
+                {
+                  "id": "RECEIPT-DROPPED-RECOVERY",
+                  "priority": "P2",
+                  "status": "FIXED_VERIFIED",
+                  "receipt": "jupiter-receipt-recovery-current.json",
+                  "commit": "42b2c2f"
+                },
+                {
+                  "id": "NPM-MODERATE",
+                  "priority": "P2",
+                  "status": "OPEN",
+                  "count": 21,
+                  "note": "Dependencyentries,not21uniqueadvisories. Rootpackagesuuid,stream-json,postcss-selector-parser;no blindforceupgrade."
+                },
+                {
+                  "id": "JUPITER-SEMANTIC-GATE",
+                  "priority": "P0_RELEASE_GATE",
+                  "status": "OPEN",
+                  "note": "Knownunfinishedcapability,notnewexploit. No buyendpoint;candidatecanSignfalse andfeeApplicationVerifiedfalse."
+                }
+              ],
+              "receipt": "jupiter-security-audit-current.json",
+              "evidence": [
+                "49unit,56browser,14DB,12guardcases,typegen/TypeScript/diff0;independentread-onlyreview;npmaudit1with21moderate0high0critical"
+              ],
+              "scope": "Bounded audit report;overallsecuritygate remainsBLOCKED"
             }
           ],
           "external_dependencies": [
