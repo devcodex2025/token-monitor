@@ -17,7 +17,7 @@ const sample = 'data:application/json;charset=utf-8,' + encodeURIComponent(
 const steps = [
   {
     title: 'Build with an AI Skill', icon: 'DocumentChartBar',
-    detail: 'Tell your AI assistant which tokens to include and how to split the budget. It creates portfolio.json.',
+    detail: 'Build your own Solana portfolio. Give the skill your tokens and target percentages, then ask it to generate portfolio.json.',
     links: [['Download AI Skill', skill], ['View instructions', skill + '#token-monitor-portfolio-builder']],
   },
   {
@@ -115,7 +115,7 @@ function Preview({ index }: { index: number }) {
     <div className="tour-sheet">
       <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', 'Portfolio value', 'Order review'][index]}<small>Demo</small></header>
       {index === 0 ? <>
-        <p>“Build a portfolio with 50% JUP, 30% BONK and 20% WIF.”</p>
+        <p>“Use token-monitor-portfolio to generate portfolio.json with 50% JUP, 30% BONK and 20% WIF.”</p>
         <Allocation />
       </> : index === 2 ? <PriceDemo /> : <>
         <div className="tour-kpi">$<CountUp to={1000} /> <small>{bought ? 'virtual USD invested' : 'virtual USD'}</small></div>
@@ -124,7 +124,7 @@ function Preview({ index }: { index: number }) {
           <strong>${Number(weight)*10}</strong>
         </div>)}
       </>}
-      {index < 2 && <a className="tour-action" href={sample} download="portfolio.json">↓ &nbsp; {index ? 'Download sample JSON' : 'portfolio.json'}</a>}
+      {index < 2 && <a className="tour-action" href={sample} download="portfolio.json">↓ &nbsp; {index ? 'Download sample JSON' : 'Generate sample JSON'}</a>}
       {index === 3 && <button className="tour-action" onClick={() => setBought(!bought)} aria-live="polite">
         {bought ? '✓ 3 simulated buys · Reset' : 'Simulate buy · $1,000'}
       </button>}
@@ -148,7 +148,7 @@ export default function WorkspaceIntro() {
   return <section className="ws-intro" id="portfolio-tour" ref={ref} aria-labelledby="intro-title">
     <div className="tour-body" onPointerDown={() => setPlaying(false)} onFocus={() => setPlaying(false)}>
       <div className="tour-copy">
-        <small>Solana portfolio simulator</small>
+        <small>Solana portfolio builder</small>
         <h1 id="intro-title" key={index}>{step.title}</h1>
         <p>{step.detail}</p>
         <Installer />
