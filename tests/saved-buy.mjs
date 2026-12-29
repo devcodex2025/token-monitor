@@ -22,8 +22,11 @@ try {
       path==='/api/demo-portfolios'?{portfolios:saved}:path.endsWith('/positions')?{positions}:{};
     return route.fulfill({json});
   });
+  let rpcUnavailable=true;
   await page.route('https://api.mainnet-beta.solana.com/**',route=>{
     const body=route.request().postDataJSON();
+    if(rpcUnavailable) return route.fulfill({status:403,json:{}});
+    if(body.method==='getGenesisHash') return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'}});
     assert.equal(body.method,'getAccountInfo');
     return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:{context:{slot:123},value:null}}});
   });
@@ -37,7 +40,10 @@ try {
   assert.equal(await buy.getAttribute('data-phase'),'idle');
   assert.equal(page.url(),initialURL);
   await buy.click({delay:2200});
-  await page.getByText(/Purchases paused/).waitFor();
+  await page.getByText(/Purchases paused.*RPC is unavailable/).waitFor();
+  rpcUnavailable=false;
+  await page.getByRole('button',{name:'Retry mainnet check'}).click();
+  await page.getByText(/Purchases paused.*fee account has not been created/).waitFor();
   assert.match(page.url(),/account\/buy\?portfolio=crypto$/);
   await page.getByRole('button',{name:'Connect wallet'}).click();
   await page.locator('.wallet-adapter-modal').waitFor();

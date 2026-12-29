@@ -13,6 +13,7 @@ try {
   await page.route('**/api/**', route => route.fulfill({status:503,json:{}}));
   await page.route('https://api.mainnet-beta.solana.com/**',route=>{
     const body=route.request().postDataJSON();
+    if(body.method==='getGenesisHash') return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'}});
     assert.equal(body.method,'getAccountInfo');
     return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:{context:{slot:123},value:null}}});
   });

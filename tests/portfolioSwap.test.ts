@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
-import { AccountLayout, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { portfolioBatch, allocatePortfolio, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
+import { AccountLayout, AccountState, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { portfolioBatch, allocatePortfolio, checkPortfolioAvailability, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
 import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
 
 const payer=Keypair.generate().publicKey;
@@ -21,12 +21,32 @@ test('allocate the entire budget in native units; reject invalid or dust imports
 const asset = new PublicKey(mints[0]);
 const feeOwner=new PublicKey(SWAP_FEE_AUTHORITY);
 const info=(data:Buffer)=>({data,owner:TOKEN_PROGRAM_ID,executable:false,lamports:2039280,rentEpoch:0});
-function token(mint:PublicKey,owner:PublicKey,amount:bigint){
+function token(mint:PublicKey,owner:PublicKey,amount:bigint,state=AccountState.Initialized){
   const data=Buffer.alloc(AccountLayout.span);
-  AccountLayout.encode({mint,owner,amount,delegateOption:0,delegate:PublicKey.default,state:1,isNativeOption:0,
+  AccountLayout.encode({mint,owner,amount,delegateOption:0,delegate:PublicKey.default,state,isNativeOption:0,
     isNative:0n,delegatedAmount:0n,closeAuthorityOption:0,closeAuthority:PublicKey.default},data);
   return info(data);
 }
+test('checkout availability distinguishes RPC failure, a missing or invalid fee account, and mainnet readiness',async()=>{
+  const getGenesisHash=async()=> '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
+  const check=(account: ReturnType<typeof token> | null)=>checkPortfolioAvailability({
+    getGenesisHash,
+    getAccountInfo:async(address,commitment)=>{
+      assert(address.equals(feeAddress));
+      assert.equal(commitment,'confirmed');
+      return account;
+    },
+  });
+  assert.equal(await checkPortfolioAvailability({getGenesisHash,
+    getAccountInfo:async()=>{throw new Error('HTTP 403');}}),'rpc-unavailable');
+  assert.equal(await checkPortfolioAvailability({getGenesisHash:async()=> 'devnet',
+    getAccountInfo:async()=>{assert.fail('must not check the fee account on devnet');}}),'wrong-network');
+  assert.equal(await check(null),'fee-account-missing');
+  assert.equal(await check(token(USDC_MINT,payer,0n)),'fee-account-invalid');
+  assert.equal(await check(token(asset,feeOwner,0n)),'fee-account-invalid');
+  assert.equal(await check(token(USDC_MINT,feeOwner,0n,AccountState.Frozen)),'fee-account-invalid');
+  assert.equal(await check(token(USDC_MINT,feeOwner,0n)),'ready');
+});
 const mint=Buffer.alloc(MintLayout.span);
 MintLayout.encode({mintAuthorityOption:0,mintAuthority:PublicKey.default,supply:99999999999n,decimals:6,
   isInitialized:true,freezeAuthorityOption:0,freezeAuthority:PublicKey.default},mint);

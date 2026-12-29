@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import bs58 from 'bs58';
-import { allocatePortfolio, portfolioBatch, feeAddress, preparePortfolio } from '@/lib/portfolioSwap';
+import { allocatePortfolio, checkPortfolioAvailability, portfolioBatch, preparePortfolio } from '@/lib/portfolioSwap';
 import type { WeightedImportRow } from '@/lib/portfolioImportFormat';
 
 type Order = Awaited<ReturnType<typeof preparePortfolio>>;
+const unavailableMessages = {
+  'wrong-network': 'Purchases paused. Checkout requires Solana mainnet.',
+  'rpc-unavailable': 'Purchases paused. The Solana RPC is unavailable. Retry the check.',
+  'fee-account-missing': 'Purchases paused. The platform USDC fee account has not been created on Solana mainnet.',
+  'fee-account-invalid': 'Purchases paused. The platform USDC fee account failed verification.',
+};
 const units = (n: bigint, decimals=6) => {
   const scale = 10n**BigInt(decimals);
   const fraction = String(n%scale).padStart(decimals,'0').replace(/0+$/,'');
@@ -31,7 +37,9 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [receipt,setReceipt]=useState('');
-  const [available,setAvailable]=useState<boolean>();
+  const [availability,setAvailability]=useState<Awaited<ReturnType<typeof checkPortfolioAvailability>>>();
+  const [availabilityAttempt,setAvailabilityAttempt]=useState(0);
+  const available=availability==='ready';
   const key='tm:portfolio-order:'+wallet;
   const active = useRef(true);
   const listRef=useRef<HTMLDivElement>(null);
@@ -41,20 +49,23 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   },[start]);
   useEffect(()=>{
     active.current=true;
-    const controller=new AbortController();
     setOrder(undefined);
     setStatus('');
     setReceipt('');
-    setAvailable(undefined);
     if(wallet) {
       try { setReceipt(localStorage.getItem(key) || ''); }
       catch { setStatus('Allow local storage to protect pending orders.'); }
     }
-    connection.getAccountInfo(feeAddress,'confirmed').then(info=>{
-      if(!controller.signal.aborted) setAvailable(Boolean(info));
-    }).catch(()=>{if(!controller.signal.aborted) setAvailable(false)});
-    return ()=>{active.current=false;controller.abort()};
+    return ()=>{active.current=false};
   },[connection,key,wallet]);
+  useEffect(()=>{
+    let cancelled=false;
+    setAvailability(undefined);
+    void checkPortfolioAvailability(connection).then(result=>{
+      if(!cancelled) setAvailability(result);
+    });
+    return ()=>{cancelled=true};
+  },[connection,availabilityAttempt]);
   useEffect(()=>{
     if(!order) return;
     const timer=setTimeout(()=>{
@@ -157,8 +168,13 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
         else if(confirmed || !buyer) {setBudget('');setStart(0);setBuyer('');}
         setConfirmed(false);
       }}>{confirmed && end<rows.length ? 'Continue to next group' : 'I checked the result · Clear receipt'}</button>
-    </> : confirmed ? <p>Check your wallet history before starting a new purchase.</p> : !available ? <p role="status">{available===false
-      ? 'Purchases paused. The USDC fee account could not be verified.' : 'Checking mainnet availability…'}</p>
+    </> : confirmed ? <p>Check your wallet history before starting a new purchase.</p> : availability!=='ready' ? <>
+      <p role="status">{availability ? unavailableMessages[availability] : 'Checking mainnet availability…'}</p>
+      {availability && <button className="tour-action" onClick={()=>{
+        setAvailability(undefined);
+        setAvailabilityAttempt(attempt=>attempt+1);
+      }}>Retry mainnet check</button>}
+    </>
       : !wallet ? account ? <p>Connect your wallet above to review the order.</p> : <button className="tour-action" onClick={()=>setVisible(true)}>Connect wallet</button>
       : !signTransaction || !navigator.locks ? <p>Use a wallet with transaction signing and a browser with Web Locks.</p>
       : <button className="tour-action" disabled={busy || !plan} onClick={order ? buy : review}>

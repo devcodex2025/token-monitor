@@ -4,7 +4,7 @@ import {
   TransactionMessage, VersionedTransaction, type AccountInfo,
 } from '@solana/web3.js';
 import {
-  createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync,
+  ACCOUNT_SIZE, AccountLayout, AccountState, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync,
   TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getScaledUiAmountConfig, unpackAccount, unpackMint,
 } from '@solana/spl-token';
 import { FULL_WEIGHT, inspectWeightedImport, parseImportBudget } from './portfolioImportFormat';
@@ -17,6 +17,7 @@ import { ensureSolanaBuffer } from './solanaBuffer';
 export const USDC_MINT = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
 const feeOwner = new PublicKey(SWAP_FEE_AUTHORITY);
 export const feeAddress = getAssociatedTokenAddressSync(USDC_MINT, feeOwner);
+const mainnetGenesis = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const slippage = 50;
 const jupiter = new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
 const eventAuthority = PublicKey.findProgramAddressSync([Buffer.from('__event_authority')], jupiter)[0];
@@ -91,6 +92,27 @@ function verifiedBalance(address: PublicKey, info: AccountInfo<Buffer> | null, m
   return account.amount;
 }
 
+export async function checkPortfolioAvailability(connection: Pick<Connection, 'getAccountInfo' | 'getGenesisHash'>) {
+  let account: AccountInfo<Buffer> | null;
+  try {
+    if (await connection.getGenesisHash() !== mainnetGenesis) return 'wrong-network';
+    account = await connection.getAccountInfo(feeAddress, 'confirmed');
+  } catch {
+    return 'rpc-unavailable';
+  }
+  if (!account) return 'fee-account-missing';
+  try {
+    ensureSolanaBuffer();
+    requireCheck(!account.executable && account.data.length === ACCOUNT_SIZE);
+    const data = AccountLayout.decode(account.data);
+    requireCheck(data.state === AccountState.Initialized && data.delegatedAmount === 0n);
+    verifiedBalance(feeAddress, account, USDC_MINT, feeOwner);
+    return 'ready';
+  } catch {
+    return 'fee-account-invalid';
+  }
+}
+
 export function portfolioBatch(plan: ReturnType<typeof allocatePortfolio>, start: number, size: number) {
   requireCheck(Number.isInteger(start) && start>=0 && start<plan.legs.length &&
     Number.isInteger(size) && size>=1 && size<=5, 'Use a valid transaction group.');
@@ -116,7 +138,7 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   const accounts = [source,feeAddress,...outputs];
   const [genesis, initial] = await Promise.all([connection.getGenesisHash(),
     connection.getMultipleAccountsInfoAndContext([...accounts,...plan.legs.map(l=>l.mint)],'confirmed')]);
-  requireCheck(genesis === '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d', 'Switch to Solana mainnet.');
+  requireCheck(genesis === mainnetGenesis, 'Switch to Solana mainnet.');
   const infos = initial.value;
   requireCheck(infos[1], 'The USDC fee account is not active. Purchases are paused.');
   const before = accounts.map((a,i)=>verifiedBalance(a, infos[i], i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer, i<2 ? TOKEN_PROGRAM_ID : programs[i-2]));
