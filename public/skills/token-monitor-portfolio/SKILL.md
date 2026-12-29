@@ -1,6 +1,6 @@
 ---
 name: token-monitor-portfolio
-description: Prepare a weighted JSON file for Token Monitor demo portfolio import using Solana token or tokenized stock mints.
+description: Prepare a weighted JSON file for Token Monitor portfolio import using Solana token or tokenized stock mints.
 ---
 
 # Token Monitor portfolio builder
@@ -13,6 +13,6 @@ Create a UTF-8 JSON array with 1 to 50 objects. Each object must contain only "m
 
 Check the JSON, duplicate addresses, percentages and the 16 KiB file limit. If tools are available, verify the decoded address length is 32 bytes. Report checks you could not perform. Format checks do not establish asset identity or market availability.
 
-Return the file as portfolio.json with no Markdown or commentary inside. Separately state the portfolio type and the sources for mint identities. Direct the user to the matching demo portfolio in Token Monitor, then JSON batch import (Premium). Review asset eligibility, prices, and virtual budget in the app before confirming.
+Return the file as portfolio.json with no Markdown or commentary inside. Separately state the portfolio type and the sources for mint identities. Direct the user to Import on the Token Monitor homepage to track the portfolio. For paper trading, use JSON batch import in a matching Premium demo portfolio. Real wallet checkout supports up to five eligible legacy SPL assets in one USDC-funded transaction, subject to availability. Do not include USDC itself in a real buy list. Never change weights or omit assets to fit a transaction without asking.
 
-Do not ask for secrets, connect a wallet, place orders or submit the import. This workflow prepares a file for simulated purchases only.
+Do not ask for secrets, connect a wallet, place orders or submit the import. This skill prepares a file only. Only the user can review fees, mints and amounts and approve a real purchase in their own wallet.

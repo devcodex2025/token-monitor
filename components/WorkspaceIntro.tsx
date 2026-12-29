@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
+import PortfolioCheckout from './PortfolioCheckout';
 import HeroIcon from './HeroIcon';
 import { MAX_IMPORT_BYTES, type WeightedImportRow } from '@/lib/portfolioImportFormat';
 import { portfolioRows } from '@/lib/portfolioSwap';
@@ -33,8 +34,8 @@ const steps = [
   },
   {
     title: 'Buy in One Click', icon: 'wallet',
-    detail: 'Review prices and confirm the batch with virtual USD. Try the simulation here or open a demo portfolio.',
-    links: [['Demo portfolios', '/portfolios']],
+    detail: 'Review up to five SPL tokens in one Solana transaction. Approve once in your wallet to buy them all with USDC. Network fees apply even if the transaction fails.',
+    links: [['Track wallet', '/portfolios/tracker']],
   },
 ] as const;
 
@@ -149,7 +150,7 @@ function PriceDemo() {
   </>;
 }
 
-function Preview({ index, imported, onImport }: { index: number; imported: WeightedImportRow[] | null; onImport: (rows: WeightedImportRow[] | null) => void }) {
+function Preview({ index, imported, onImport, openImport }: { openImport: () => void; index: number; imported: WeightedImportRow[] | null; onImport: (rows: WeightedImportRow[] | null) => void }) {
   const [error, setError] = useState('');
   async function read(file: File) {
     onImport(null);
@@ -161,10 +162,10 @@ function Preview({ index, imported, onImport }: { index: number; imported: Weigh
       setError('Use a JSON file up to 16 KiB with unique Solana mints and weights totaling 100%.');
     }
   }
-  const [bought, setBought] = useState(false);
+
   return <div className="tour-preview">
     <div className="tour-sheet">
-      <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', imported ? 'Token prices' : 'Portfolio value', 'Order review'][index]}<small>{imported && (index === 1 || index === 2) ? 'Imported' : 'Demo'}</small></header>
+      <header><HeroIcon name={steps[index].icon} />{['AI assistant', 'portfolio.json', imported ? 'Token prices' : 'Portfolio value', 'Order review'][index]}<small>{index === 3 ? 'Mainnet' : imported && index > 0 ? 'Imported' : 'Demo'}</small></header>
       {index === 0 ? <>
         <p>“Use token-monitor-portfolio to generate portfolio.json with 50% JUP, 30% BONK and 20% WIF.”</p>
         <Allocation />
@@ -180,17 +181,13 @@ function Preview({ index, imported, onImport }: { index: number; imported: Weigh
         </label>
         {error && <p role="alert">{error}</p>}
         {imported && <button className="tour-clear" onClick={()=>onImport(null)}>Clear import</button>}
-      </> : index === 2 ? (imported ? <PortfolioPrices rows={imported}/> : <PriceDemo />) : <>
-        <div className="tour-kpi">$1,000 <small>{bought ? 'virtual USD invested' : 'virtual USD'}</small></div>
-        {assets.map(({name, mint, weight}, i) => <div className="tour-row" key={name + String(bought)} style={{animationDelay: i * 160 + 'ms'}}>
-          <b>{name}</b><small>{bought ? '✓ Simulated' : weight+'%'}</small>
-          <strong>${Number(weight)*10}</strong>
-        </div>)}
-      </>}
+      </> : index === 2 ? (imported ? <PortfolioPrices rows={imported}/> : <PriceDemo />) : imported ?
+        <PortfolioCheckout rows={imported}/> : <>
+          <p>Import a portfolio to review the real order. Your wallet receives all tokens together. If one swap fails, none are bought.</p>
+          <small>0.5% platform fee · Up to 0.5% slippage per swap</small>
+          <button className="tour-action" onClick={openImport}>Import portfolio.json</button>
+        </>}
       {index < 2 && <a className="tour-action" href={sample} download="portfolio.json">↓ &nbsp; {index ? 'Download sample JSON' : 'Generate sample JSON'}</a>}
-      {index === 3 && <button className="tour-action" onClick={() => setBought(!bought)} aria-live="polite">
-        {bought ? '✓ 3 simulated buys · Reset' : 'Simulate buy · $1,000'}
-      </button>}
     </div>
   </div>;
 }
@@ -215,11 +212,11 @@ export default function WorkspaceIntro() {
         <small>Solana portfolio builder</small>
         <h1 id="intro-title" key={index}>{step.title}</h1>
         <p>{step.detail}</p>
-        <Installer />
+        {index===0 && <Installer />}
         <div className="tour-links" onPointerEnter={() => setPlaying(false)}>{step.links.map(([label, href]) =>
           <a key={href} href={href} download={href === skill ? 'SKILL.md' : undefined}>{label}<HeroIcon name="ArrowUpRight"/></a>)}</div>
       </div>
-      <Preview key={index} index={index} imported={imported} onImport={setImported}/>
+      <Preview key={index} index={index} imported={imported} onImport={setImported} openImport={()=>{setPlaying(false);setIndex(1)}}/>
     </div>
     <div className="tour-steps" role="group" aria-label="How Token Monitor works">
       {steps.map(({title, icon}, i) => <button key={title} aria-pressed={i === index}

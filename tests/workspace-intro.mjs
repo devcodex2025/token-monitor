@@ -11,7 +11,13 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/**', route => route.fulfill({status:503,json:{}}));
+  await page.route('https://api.mainnet-beta.solana.com/**',route=>{
+    const body=route.request().postDataJSON();
+    assert.equal(body.method,'getAccountInfo');
+    return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:{context:{slot:123},value:null}}});
+  });
   await page.goto('/');
+  await page.locator('.tour-install button:enabled').waitFor();
   const intro = page.locator('.ws-intro');
   const controls = intro.locator('.tour-steps button[aria-pressed]');
   const titles = ['Build with an AI Skill', 'Import', 'Track in Real Time', 'Buy in One Click'];
@@ -52,6 +58,12 @@ try {
   await intro.getByText('$0.2345',{exact:true}).waitFor();
   assert.equal(await intro.locator('.tour-list a').count(),3);
   assert.equal(await intro.getByText('—',{exact:true}).count(),2);
+  await controls.nth(3).click();
+  await intro.getByText(/Purchases paused/).waitFor();
+  await intro.getByPlaceholder('0.00').fill('1000');
+  assert.match(await intro.innerText(),/5 USDC/);
+  assert.equal(await intro.locator('.tour-list code').count(),3);
+  assert.equal(await intro.getByRole('button',{name:/Buy portfolio/}).count(),0);
   await controls.nth(1).click();
   await intro.getByText('Clear import').click();
   for (const theme of ['standard','orange']) {
@@ -74,11 +86,8 @@ try {
             assert.match(await intro.innerText(),/1,084/);
           }
           if(i===3) {
-            await intro.getByText(/Simulate buy/).click();
-            assert.match(await intro.innerText(),/3 simulated buys/);
-            assert.equal(await intro.getByText('✓ Simulated',{exact:true}).count(),3);
-            await intro.getByText(/Reset/).click();
-            assert.match(await intro.innerText(),/Order review/);
+            assert.match(await intro.innerText(),/0\.5% platform fee/);
+            assert.equal(await intro.getByRole('button',{name:'Import portfolio.json'}).count(),1);
           }
         }
         if (process.env.TM_SCREEN && ((theme === 'standard' && width === 1440) || (theme === 'orange' && width === 390))) {
@@ -97,5 +106,5 @@ try {
   await intro.getByLabel('Pause demo').click();
   await intro.getByLabel('Play demo').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS discovery, clipboard, sample JSON, 4 scenes, links, chart, simulation, two themes, six widths, autoplay and pause');
+  console.log('PASS discovery, clipboard, sample JSON, 4 scenes, links, chart, import, fee guard, two themes, six widths, autoplay and pause');
 } finally { await browser.close(); }
