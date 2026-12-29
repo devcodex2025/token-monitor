@@ -64,3 +64,47 @@
   [data-reveal=true] {animation:tm-reveal .42s ease-out}
   @keyframes tm-reveal {from {opacity:.6;transform:translateY(6px)}}
 }
+
+.ws-intro > p {margin-top: 10px; color: rgb(var(--tm-secondary)); font-size: 14px; line-height: 1.6}
+.ws-intro ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+  padding: clamp(18px, 2vw, 30px);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 0 0, rgb(var(--tm-accent)/.10), transparent 65%), rgb(var(--tm-panel));
+}
+.ws-intro li {position: relative; display: flex; flex-direction: column; gap: 8px}
+.ws-intro li > svg {
+  width: 40px; height: 40px; padding: 9px; margin-bottom: 4px;
+  color: var(--ember); background: rgb(var(--tm-accent)/.09); border-radius: 14px;
+}
+.ws-intro li:not(:last-child)::after {
+  content: "";
+  position: absolute; top: 15px; left: 54px; right: 0; height: 10px;
+  background: linear-gradient(90deg, rgb(var(--tm-accent)/.16), var(--ember));
+  clip-path: polygon(0 45%, calc(100% - 7px) 45%, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, calc(100% - 7px) 55%, 0 55%);
+}
+.tm-content .ws-intro li h2 {font-size: clamp(16px, 1.25vw, 20px)}
+.ws-intro li p {font-size: 13px; color: rgb(var(--tm-secondary)); line-height: 1.55; max-width: 34ch}
+.ws-intro li div {display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto}
+.ws-intro a {display: inline-flex; align-items: center; gap: 4px; min-height: 34px; color: var(--ember); font-size: 13px; font-weight: 600}
+.ws-intro a:hover {text-decoration: underline}
+.ws-intro .tm-icon {width: 15px}
+@media (max-width: 900px), (min-width: 1024px) and (max-width: 1180px) {
+  .ws-intro ol {grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 16px}
+  .ws-intro li:nth-child(2)::after {display: none}
+}
+@media (max-width: 600px) {
+  .ws-intro ol {grid-template-columns: 1fr; padding: 16px; gap: 12px}
+  .ws-intro li {padding-left: 50px; gap: 4px}
+  .ws-intro li > svg {position: absolute; left: 0; width: 36px; height: 36px}
+  .ws-intro li:not(:last-child)::after {
+    display: block; top: 42px; bottom: -6px; left: 17px; width: 1px; height: auto;
+    clip-path: none; background: rgb(var(--tm-accent)/.35);
+  }
+  .ws-intro li p {max-width: none}
+  .ws-intro li div {column-gap: 10px}
+}

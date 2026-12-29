@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import WorkspaceIntro from '@/components/WorkspaceIntro';
 import DashboardShell from '@/components/DashboardShell';
 import MarketPulse, { Sparkline } from '@/components/MarketPulse';
 import { CountUp, FadeContent, SpotlightCard } from '@/components/react-bits/Effects';
@@ -80,16 +81,11 @@ export default function Home() {
   const time = (stamp: number) => new Date(stamp).toLocaleString('en-GB',{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'}) + ' UTC';
   return <DashboardShell title="Home">
     <main className="workspace">
-      <div className="ws-head"><h1>Solana token tracker</h1><span>CoinGecko · USD · 24h change · 7d chart</span></div>
-      <p className="mb-4 max-w-3xl text-sm leading-6 text-terminal-secondary">
-        Track Solana trades by <a className="text-terminal-link" href="/monitor">token mint</a> or
-        explore <a className="text-terminal-link" href="/analytics/discovery">new and trending pools</a>.
-        Compare <a className="text-terminal-link" href="/guides/pool-liquidity">pool liquidity and volume</a> or
-        check <a className="text-terminal-link" href="/early-radar">buyer activity</a> without connecting a wallet.
-      </p>
+      <WorkspaceIntro />
       <div className="ws-head market-heading">
         <div className="flex items-center gap-3">
           <h2>Crypto markets</h2>
+          <span className="hidden text-xs text-terminal-muted md:inline">CoinGecko · USD · 24h change · 7d chart</span>
           {quotes === undefined && <OrbLoader state="connecting" size={20} label="Syncing prices" />}
         </div>
         <a href="/analytics">Token analytics <HeroIcon name="ArrowUpRight"/></a>
