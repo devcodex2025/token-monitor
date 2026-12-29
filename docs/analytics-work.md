@@ -10,8 +10,9 @@ Use real observations, report sample scope and missing data, and never fabricate
 2. /stocks/analytics — issuer and asset category breakdown with measured coverage.
    Протестовано — node_modules/.bin/tsx.cmd --test tests/distribution.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) 7a13fe3
 3. /analytics/stocks/adoption — issuer breadth, trading participation and holder history where observed.
-   Протестовано — node_modules/.bin/tsx.cmd --test tests/adoption.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) [pending hash]
+   Протестовано — node_modules/.bin/tsx.cmd --test tests/adoption.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) d862b7f
 4. /analytics/lifecycle — historical changes and coverage by mint.
+   Протестовано — `node_modules/.bin/tsx.cmd --test tests/lifecycle.test.ts` (5 passed, exit 0), `node_modules/.bin/tsx.cmd "$env:TEMP/tm-analytics-work-56ba9/storage.mjs"` (exit 0), `node_modules/.bin/tsx.cmd --test tests/lifecycle.test.ts` (5 passed, exit 0), `node_modules/.bin/tsx.cmd tests/verify_ohlcv_selection.ts` (exit 0), `node_modules/.bin/tsc.cmd --noEmit --incremental` (exit 0), `git diff --check` (exit 0), `node_modules/.bin/tsx.cmd --test tests/lifecycle.test.ts` (6 passed, exit 0), `node_modules/.bin/tsc.cmd --noEmit --incremental` (exit 0), `git diff --check` (exit 0). PGlite applied local migrations and passed three storage assertions. Live SOL / USDC returned 24/24 closed candles. Виконано (VERIFIED) [commit 4]
 5. /analytics/launchpads — group pools by documented launch venue, disclose unclassified pools.
 6. /analytics/narratives — group tokens by provider categories and compare activity.
 7. /analytics/research — data-backed reports with evidence and sample time.
