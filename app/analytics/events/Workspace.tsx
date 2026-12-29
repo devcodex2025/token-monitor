@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DashboardShell from '@/components/DashboardShell';
 import { PreloaderPanel } from '@/components/Preloader';
-import type { MarketEvent } from '@/lib/marketEvents';
+import { filterEvents, type MarketEvent } from '@/lib/marketEvents';
 
 interface EventsResponse {
   data: MarketEvent[];
@@ -31,18 +31,29 @@ export default function MarketEventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [revision, refresh] = useState(0);
+  const [severity, setSeverity] = useState('');
+  const [query, setQuery] = useState('');
+  const visible = filterEvents(result?.data ?? [], severity, query);
+
   useEffect(() => {
-    fetch('/api/v1/analytics/events')
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    fetch('/api/v1/analytics/events' + (revision ? '?refresh=1' : ''), {
+      signal: controller.signal, cache: 'no-store',
+    })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Failed to load market events.');
-        setResult(payload as EventsResponse);
+        if (!controller.signal.aborted) setResult(payload as EventsResponse);
       })
       .catch((cause) => {
-        setError(cause instanceof Error ? cause.message : 'Failed to load market events.');
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Failed to load market events.');
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
 
   return (
     <DashboardShell title="Market Events">
@@ -58,11 +69,24 @@ export default function MarketEventsPage() {
               Review <a href="/guides/buying-pressure" className="text-terminal-link">how buying pressure is measured</a> before
               comparing pools. This feed does not predict future performance.
             </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+              <input aria-label="Token or pool" placeholder="Symbol, mint or pool" value={query}
+                onChange={e => setQuery(e.target.value)} className="rounded border border-terminal-border bg-terminal-panel p-2" />
+              <select aria-label="Severity" value={severity} onChange={e => setSeverity(e.target.value)}
+                className="rounded border border-terminal-border bg-terminal-panel p-2">
+                <option value="">All severities</option>
+                {Object.keys(severityStyles).map(key => <option key={key}>{key}</option>)}
+              </select>
+              <button disabled={loading} onClick={() => refresh(n => n + 1)} className="text-terminal-success disabled:opacity-50">
+                {error ? 'Retry' : 'Refresh'}
+              </button>
+              {result && <span aria-live="polite">{visible.length} of {result.data.length} events</span>}
+            </div>
           </header>
 
           {error && (
             <div role="alert" className="rounded-lg border border-terminal-danger/40 bg-terminal-danger/10 p-4 text-sm text-terminal-danger">
-              {error}
+              {error} {result && 'Showing the previous sample.'}
             </div>
           )}
 
@@ -78,9 +102,9 @@ export default function MarketEventsPage() {
 
           {!loading && result && (
             <>
-              {result.data.length === 0 ? (
+              {visible.length === 0 ? (
                 <div className="terminal-panel p-10 text-center text-sm text-terminal-muted">
-                  No configured market events were detected in this sample.
+                  {result.data.length ? 'No events match these filters.' : 'No configured market events were detected in this sample.'}
                 </div>
               ) : (
                 <section className="terminal-panel overflow-x-auto">
@@ -95,7 +119,7 @@ export default function MarketEventsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {result.data.map((event) => (
+                      {visible.map((event) => (
                         <tr key={event.id} className="border-b border-terminal-border/50">
                           <td className="p-3">
                             <span className={`rounded border px-2 py-1 text-[10px] uppercase ${severityStyles[event.severity]}`}>

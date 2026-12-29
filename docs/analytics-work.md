@@ -1,11 +1,12 @@
 # Analytics work queue
-   Протестовано — BLOCKED initially by ASCII delimiter in check. node -e "require('assert').equal(new Set(require('fs').readFileSync('docs/analytics-work.md','utf8').match(/(?<=^\d+\. )/\S+/gm)).size,10)" (10 unique routes, 0); git diff --check (0). Виконано (VERIFIED) [pending hash]
+   Протестовано — BLOCKED initially by ASCII delimiter in check. node -e "require('assert').equal(new Set(require('fs').readFileSync('docs/analytics-work.md','utf8').match(/(?<=^\d+\. )\/\S+/gm)).size,10)" (10 unique routes, 0); git diff --check (0). Виконано (VERIFIED) 7c2a326
 
 Preview origin https://token-monitor-2-git-preview-auth-starforce-digital.vercel.app
 
 Use real observations, report sample scope and missing data, and never fabricate reference prices. Each item requires unit tests and a local commit. Evidence follows each row.
 
 1. /analytics/events — retry and refresh, filter by severity and token, distinguish empty results.
+   Протестовано — Resolved BLOCKED tsc --noEmit --incremental false (1, missing state declarations). node_modules/.bin/tsx.cmd --test tests/eventsFilter.test.ts (2 passed, 0), node_modules/.bin/tsc.cmd --noEmit --incremental (0); git diff --check (0). Виконано (VERIFIED) [pending hash]
 2. /stocks/analytics — issuer and asset category breakdown with measured coverage.
 3. /analytics/stocks/adoption — issuer breadth, trading participation and holder history where observed.
 4. /analytics/lifecycle — historical changes and coverage by mint.
