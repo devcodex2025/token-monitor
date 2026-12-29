@@ -335,6 +335,14 @@ export async function fetchSolanaPoolDetails(
   return { ...data, fetchedAt };
 }
 
+export async function fetchStockBars(pool: string, mint: string) {
+  const cfg = resolveCoinGeckoConfig();
+  const url = cfg.onchainBaseUrl + '/networks/solana/pools/' + encodeURIComponent(pool) +
+    '/ohlcv/minute?aggregate=15&limit=673&currency=usd&token=' + encodeURIComponent(mint);
+  return fetchJsonWithCache<CgOhlcvResponse>('stock-bars:' + cfg.dataSource + ':' + pool + ':' + mint,
+    url, cfg.headers, WALLET_CACHE_TTL_MS);
+}
+
 export async function fetchSolanaPoolOhlcvHour(
   poolAddress: string,
   limit = 12,

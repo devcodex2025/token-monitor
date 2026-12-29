@@ -18,7 +18,8 @@ Use real observations, report sample scope and missing data, and never fabricate
 6. /analytics/narratives — group tokens by provider categories and compare activity.
    Протестовано — `node_modules/.bin/tsx.cmd --test tests/narratives.test.ts` (3 passed, exit 0), `node_modules/.bin/tsx.cmd --test tests/narratives.test.ts` (3 passed, exit 0), `node --check tests/verify_browser_cdp.mjs` (exit 0), `node_modules/.bin/tsc.cmd --noEmit --incremental` (exit 0), `git diff --check` (exit 0). Live batch returned 25 unique mints, 5 shared and 25 measured across 5 categories. Виконано (VERIFIED) 11ec00d
 7. /analytics/research — data-backed reports with evidence and sample time.
-   Протестовано — `node_modules/.bin/tsx.cmd --test tests/research.test.ts` (2 passed, exit 0), `node_modules/.bin/tsx.cmd --test tests/research.test.ts` (2 passed, exit 0), `node_modules/.bin/tsc.cmd --noEmit --incremental` (exit 0), `git diff --check` (exit 0). Виконано (VERIFIED) [commit 7]
+   Протестовано — `node_modules/.bin/tsx.cmd --test tests/research.test.ts` (2 passed, exit 0), `node_modules/.bin/tsx.cmd --test tests/research.test.ts` (2 passed, exit 0), `node_modules/.bin/tsc.cmd --noEmit --incremental` (exit 0), `git diff --check` (exit 0). Виконано (VERIFIED) e570fb2
 8. /analytics/stocks/divergence — match timed USD quotes and reject stale pairs.
+   Протестовано — `node_modules/.bin/tsx.cmd --test tests/divergence.test.ts` (3 passed, exit 0), `node_modules/.bin/tsx.cmd --test tests/divergence.test.ts` (3 passed, exit 0), `node_modules/.bin/tsc.cmd --noEmit --incremental` (exit 0), `git diff --check` (exit 0). Reference input is local CSV, not a live equity feed. Live NVDAx check returned 653 traded bars, 92 core-session closes. Виконано (VERIFIED) [commit 8]
 9. /analytics/stocks/after-hours — compare observations against exchange session boundaries.
 10. /analytics/stocks/tradfi-defi — compare matched equity and token returns over identical intervals.
