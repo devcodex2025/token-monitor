@@ -21,7 +21,15 @@
 .pulse-value span[data-loss=true] {background:#ff737d12;color:#ff868e}
 .pulse-price>svg {width:100%;cursor:crosshair}
 .pulse-ring {position:relative;align-self:center}
-.pulse-ring strong {position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;font-size:18px}
+.pulse-total {
+  position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+  width:96px; height:96px; border-radius:50%; font-size:17px; font-weight:650;
+  font-variant-numeric:tabular-nums; user-select:none;
+}
+.pulse-total:disabled {cursor:default}
+.pulse-total small {display:block}
+.pulse-total:enabled small {color:var(--ember)}
+.pulse-ring path[role=button]:focus-visible {outline:none;stroke:var(--bright);stroke-width:3px}
 .pulse-volume a {font-size:13px;padding:4px 0;font-weight:550}
 .pulse-volume i {width:10px;height:10px;border-radius:50%}
 .pulse-volume b {margin-left:auto;font-weight:550}

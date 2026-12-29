@@ -53,6 +53,8 @@ export function Sparkline({ points, large = false }: { points: number[]; large?:
 
 export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefined }) {
   const reduced = useReducedMotion();
+  const [hover, setHover] = useState<number | null>(null);
+  const [selectedVolume, setVolume] = useState<string | null>(null);
   const [symbol, select] = useState('SOL');
   const active = quotes?.find(q => q.symbol === symbol) ?? quotes?.[0];
   if (!active || !quotes) return <section className="pulse-empty" role="status">
@@ -60,6 +62,9 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
   </section>;
   const slices = quotes.map((q,i) => ({ label: q.symbol, value: q.volume ?? 0, color: palette[i] }));
   const total = slices.reduce((sum,s) => sum + s.value, 0);
+  const selected = slices.findIndex(slice => slice.label === selectedVolume);
+  const volume = slices[selected]?.value ?? total;
+  const label = slices[selected]?.label ?? 'Total';
   const complete = total > 0 && quotes.every(q => q.volume != null && Number.isFinite(q.volume) && q.volume >= 0);
   return <section className="pulse" aria-label="Crypto markets">
     <div className="pulse-price">
@@ -83,11 +88,24 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
     </div>
     <div className="pulse-volume">
       <h2>Volume split <small>24h · {quotes.length} assets</small></h2>
-      {complete && <div className="pulse-ring" aria-hidden="true">
-        <PieChart data={slices} size={164} innerRadius={53} padAngle={0.04} cornerRadius={4}>
-          {slices.map((s,i) => <PieSlice animate={!reduced} index={i} key={s.label}/>)}
+      {complete && <div className="pulse-ring" role="group" aria-label="24-hour volume in USD">
+        <PieChart hoveredIndex={selected < 0 ? hover : selected} onHoverChange={setHover} data={slices} size={164} innerRadius={53} padAngle={0.04} cornerRadius={4}>
+          {slices.map((s, i) => (
+            <PieSlice key={s.label} index={i} animate={!reduced} hoverOffset={reduced ? 0 : 5}
+              selection={{
+                label: s.label + ' volume ' + usd(s.value),
+                pressed: i === selected,
+                toggle: () => setVolume(i === selected ? null : s.label),
+              }}
+            />
+          ))}
         </PieChart>
-        <strong>{compact.format(total)}<small>Total</small></strong>
+        <button type="button" className="pulse-total" onClick={() => setVolume(null)}
+          disabled={selected < 0} title={usd(volume)} aria-label="Show total volume">
+          <span aria-live="polite" aria-atomic="true">
+            {compact.format(volume)}<small>{label}</small>
+          </span>
+        </button>
       </div>}
       {quotes.map((q,i) => <a key={q.id} className="pulse-row" href={'/markets/' + q.id} aria-label={q.symbol + ' price chart, ' + usd(q.price) + (complete ? ', volume share ' + (slices[i].value / total * 100).toFixed(1) + '%' : '')}>
         <i style={{ background: palette[i] }}/>{q.symbol}

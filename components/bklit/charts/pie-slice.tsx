@@ -34,6 +34,7 @@ export type PieSliceHoverEffect = "translate" | "grow" | "none";
 export interface PieSliceProps {
   /** Index of the slice in the data array */
   index: number;
+  selection?: { label: string; pressed: boolean; toggle: () => void };
   /** Optional color override - falls back to data color or palette */
   color?: string;
   /** Optional fill override for patterns/gradients (e.g., "url(#patternId)") */
@@ -335,6 +336,7 @@ function AnimatedSliceGrow({
 
 export const PieSlice = memo(function PieSlice({
   index,
+  selection,
   color: colorProp,
   fill: fillProp,
   animate = true,
@@ -511,6 +513,17 @@ export const PieSlice = memo(function PieSlice({
       <path
         d={hitboxPath}
         fill="transparent"
+        role={selection && "button"}
+        tabIndex={selection && 0}
+        aria-label={selection?.label}
+        aria-pressed={selection?.pressed}
+        onClick={selection?.toggle}
+        onKeyDown={selection && ((event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            if (!event.repeat) selection.toggle();
+          }
+        })}
         onMouseEnter={() => setHoveredIndex(index)}
         onMouseLeave={() => setHoveredIndex(null)}
       />
