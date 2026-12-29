@@ -3105,6 +3105,63 @@
                 "39focusedtests,12guardcases,36browsercases,typegen/tsc/diff0,independentreviewPASS;protectedpreviewREADY;HTTP200/401/checkoutoff;productionunchanged"
               ],
               "scope": "Protected isolated preview integration and HTTP smoke only. Hosted Google/wallet interaction and actual account creation not verified."
+            },
+            {
+              "id": "JUPITER-INSTRUCTION-ENVELOPE-001",
+              "priority": 0,
+              "source": "JUPITER-QUOTE-FEES-001: returned instruction/account verification before wallet confirmation; current transport discards rawinstructions",
+              "files": [
+                "lib/jupiterBuildQuote.ts",
+                "lib/jupiterBuildInstructions.ts",
+                "tests/verify_jupiter_build_instructions.ts",
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-BUILD-QUOTE-TRANSPORT-001"
+              ],
+              "acceptance": [
+                "Single boundedproviderrequest yields validatedquote and immutable boundedinstructioncandidate fromsame response",
+                "Canonical pubkeys/booleanflags/base64/instructionbounds,taker-onlysigner,knownJupiterprogram,v0,lookupmetadata/blockhashshape arechecked;unexpectedtip/other instructions rejected until explicitpolicy",
+                "No returnedcandidate is signable; fee semantics,rent,compute costs,actualRPC ALT verification,simulation andwalletapproval remain mandatory nextgates",
+                "Red/green focusedunit,existingtransportregressions,TypeScript,independentreadonlyreview,scopedlocalcommit;zero real funds or signing"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "scope": "Structural immutable non-signable candidate only; no semantic fee,ALT RPC,full packet size,simulation or trade approval.",
+              "evidence": [
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_jupiter_build_instructions.ts",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "Missing fetchJupiterBuildCandidate export reproduced missing instruction-review seam."
+                },
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_jupiter_build_instructions.ts tests/verify_jupiter_build_quote.ts tests/verify_jupiter_build_request.ts tests/verify_jupiter_fee_policy.ts",
+                  "exit_code": 0,
+                  "phase": "GREEN",
+                  "result": "26passed; includes cross-group signer and aggregate bounds; all provider responses synthetic."
+                },
+                {
+                  "command": "node node_modules/next/dist/bin/next typegen",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node node_modules/typescript/bin/tsc --noEmit",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS for structural scope; semantic safety,fee application andactualALT contents remain unverified."
+                }
+              ],
+              "receipt": "jupiter-instruction-envelope-current.json"
             }
           ],
           "external_dependencies": [
