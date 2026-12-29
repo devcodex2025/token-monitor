@@ -3078,7 +3078,348 @@
               "completed": "Виконано",
               "evidence": [
                 "19unit,36browser,production build including TypeScript,diff checks exit0; final independent review PASS; commit hash recorded in external receipt."
-              ]
+              ],
+              "withdrawn_by_user": true,
+              "current_availability": "REMOVED_FROM_SOURCE;previewremovalpending",
+              "withdrawn_reason": "Explicituserrequest:operatorfee-setup page mustnotexist;priorverification retainedashistoryonly"
+            },
+            {
+              "id": "JUPITER-FEE-SETUP-PREVIEW-001",
+              "priority": 0,
+              "source": "User authorized protected isolated preview and continuation; operator setup UI verified23e4d8d",
+              "files": [
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-FEE-SETUP-OPERATOR-UI-001"
+              ],
+              "acceptance": [
+                "Merge verified release application into existing preview-auth without changing preview-only build isolation guard",
+                "Target existing project/team and preview only; no secret copy,new service or production release",
+                "Run merged-source focused tests,TypeScript and guard checks; independent read-only review",
+                "Push exact reviewed preview source,observe deployment terminal state and protected route/auth/billing smoke; record rollback and actual evidence"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "receipt": "fee-setup-preview-current.json",
+              "evidence": [
+                "39focusedtests,12guardcases,36browsercases,typegen/tsc/diff0,independentreviewPASS;protectedpreviewREADY;HTTP200/401/checkoutoff;productionunchanged"
+              ],
+              "scope": "Protected isolated preview integration and HTTP smoke only. Hosted Google/wallet interaction and actual account creation not verified.",
+              "withdrawn_by_user": true,
+              "current_availability": "REMOVED_FROM_SOURCE;previewremovalpending",
+              "withdrawn_reason": "Explicituserrequest:operatorfee-setup page mustnotexist;priorverification retainedashistoryonly"
+            },
+            {
+              "id": "JUPITER-INSTRUCTION-ENVELOPE-001",
+              "priority": 0,
+              "source": "JUPITER-QUOTE-FEES-001: returned instruction/account verification before wallet confirmation; current transport discards rawinstructions",
+              "files": [
+                "lib/jupiterBuildQuote.ts",
+                "lib/jupiterBuildInstructions.ts",
+                "tests/verify_jupiter_build_instructions.ts",
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-BUILD-QUOTE-TRANSPORT-001"
+              ],
+              "acceptance": [
+                "Single boundedproviderrequest yields validatedquote and immutable boundedinstructioncandidate fromsame response",
+                "Canonical pubkeys/booleanflags/base64/instructionbounds,taker-onlysigner,knownJupiterprogram,v0,lookupmetadata/blockhashshape arechecked;unexpectedtip/other instructions rejected until explicitpolicy",
+                "No returnedcandidate is signable; fee semantics,rent,compute costs,actualRPC ALT verification,simulation andwalletapproval remain mandatory nextgates",
+                "Red/green focusedunit,existingtransportregressions,TypeScript,independentreadonlyreview,scopedlocalcommit;zero real funds or signing"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "scope": "Structural immutable non-signable candidate only; no semantic fee,ALT RPC,full packet size,simulation or trade approval.",
+              "evidence": [
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_jupiter_build_instructions.ts",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "Missing fetchJupiterBuildCandidate export reproduced missing instruction-review seam."
+                },
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_jupiter_build_instructions.ts tests/verify_jupiter_build_quote.ts tests/verify_jupiter_build_request.ts tests/verify_jupiter_fee_policy.ts",
+                  "exit_code": 0,
+                  "phase": "GREEN",
+                  "result": "26passed; includes cross-group signer and aggregate bounds; all provider responses synthetic."
+                },
+                {
+                  "command": "node node_modules/next/dist/bin/next typegen",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node node_modules/typescript/bin/tsc --noEmit",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS for structural scope; semantic safety,fee application andactualALT contents remain unverified."
+                }
+              ],
+              "receipt": "jupiter-instruction-envelope-current.json"
+            },
+            {
+              "id": "JUPITER-RECEIPT-INTEGRITY-001",
+              "priority": 0,
+              "source": "User security audit: P2 stale cross-tab settlement can erase newer receipt;P3 malformedstoredreceipt cancrashUI",
+              "files": [
+                "components/FeeAccountSetup.tsx",
+                "lib/feeAccountSetupReceipt.ts",
+                "tests/verify_fee_account_setup_receipt.ts",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-FEE-SETUP-OPERATOR-UI-001"
+              ],
+              "acceptance": [
+                "Submission andconfirmation settlement share one cross-tab WebLock",
+                "Deleteonlyexact expectedreceipt;newer ormalformedreceipts survive stale callbacks;storagefailure remains failclosed",
+                "Bounded strictreceipt schema before rendering;corruptioncannotcrashorautomaticallyremove uncertainreceipt",
+                "Adversarial browser390/1365both themes,unit andTypeScript;independentreview;focusedlocalcommit;no realtransaction"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "evidence": [
+                {
+                  "command": "node tests/verify_fee_account_setup_browser.mjs",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "Confirmation did not hold submissionlock; deterministic second-tablockprobe false!==true"
+                },
+                {
+                  "command": "node tests/verify_fee_account_setup_browser.mjs",
+                  "exit_code": 0,
+                  "phase": "GREEN",
+                  "result": "44cases390/1365both themes;race/newreceipt preserved,corruptreceiptno crash,no realRPC/wallet"
+                },
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_receipt.ts tests/verify_fee_account_setup_flow.ts tests/verify_jupiter_fee_account_setup.ts tests/verify_jupiter_fee_policy.ts",
+                  "exit_code": 0,
+                  "result": "22passed"
+                },
+                {
+                  "command": "node node_modules/next/dist/bin/next typegen",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node node_modules/typescript/bin/tsc --noEmit",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS;1024JScharacters bound;expiredrecovery remainsopen"
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                }
+              ],
+              "receipt": "jupiter-receipt-integrity-current.json",
+              "scope": "Receipt coordination and validation only;expired recovery remainsopen"
+            },
+            {
+              "id": "JUPITER-RECEIPT-RECOVERY-001",
+              "priority": 0,
+              "source": "Securityaudit P2 droppedsetupreceipt remains pendingforever",
+              "files": [
+                "lib/feeAccountSetupFlow.ts",
+                "components/FeeAccountSetup.tsx",
+                "tests/verify_fee_account_setup_flow.ts",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "release/queue.json",
+                "release/VERIFICATION.md",
+                "tests/fixtures/feeSetupWallet.ts"
+              ],
+              "dependencies": [
+                "JUPITER-RECEIPT-INTEGRITY-001"
+              ],
+              "acceptance": [
+                "Null signaturestatus beforeexpiry remains pending;onlyvalidated finalizedheight pastsignedlifetime can enterexpiryreconciliation",
+                "Recheckstatus andactualfeeaccountstate;unknownRPC/malformeddata failsclosed;distinguishaccountreadback fromconfirmed signature",
+                "Explicitcheck may releaseexpiredreceipt underexistinglock;neverautoresend/prepare/sign;freshcostreview stillrequired",
+                "Red/green unit and390/1365both-themebrowser,TypeScript,independentreview,focusedlocalcommit"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "evidence": [
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_flow.ts",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "4newregressionsfailed"
+                },
+                {
+                  "command": "node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_flow.ts tests/verify_fee_account_setup_receipt.ts tests/verify_jupiter_fee_account_setup.ts tests/verify_jupiter_fee_policy.ts",
+                  "exit_code": 0,
+                  "result": "28passed includingfinalized/confirmedhash guards andmalformedRPC"
+                },
+                {
+                  "command": "node tests/verify_fee_account_setup_browser.mjs",
+                  "exit_code": 0,
+                  "result": "Final56cases390/1365both themes;mockRPC/walletonly"
+                },
+                {
+                  "command": "node node_modules/next/dist/bin/next typegen",
+                  "exit_code": 0
+                },
+                {
+                  "command": "node node_modules/typescript/bin/tsc --noEmit",
+                  "exit_code": 0
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS;strictfinalizedheight,inactivehashatfinalized+confirmed,statusreread/accountstate;noarbitraryreceipt-authenticationclaim"
+                }
+              ],
+              "receipt": "jupiter-receipt-recovery-current.json",
+              "scope": "Explicit checkedexpiredreceipt recovery only;notarbitraryreceipt authentication oractualwallettransaction"
+            },
+            {
+              "id": "JUPITER-SECURITY-AUDIT-001",
+              "priority": 0,
+              "source": "User explicit security verification request;auth/ownership/billing and Jupiter safety gates",
+              "files": [
+                "release/JUPITER_SECURITY_REVIEW.md",
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-INSTRUCTION-ENVELOPE-001",
+                "JUPITER-FEE-SETUP-OPERATOR-UI-001"
+              ],
+              "acceptance": [
+                "Audit lockeddependencies against currentnpm advisories;capture actualexit and severities withoutblindforceupgrade",
+                "Adversarial local Jupiter fee/signer/tampering/expiry/providerfailures tests andboth-themebrowserchecks",
+                "Reuse disposable localPostgreSQL for auth/owner/cancellation regressions;no productionDB/walletwrites",
+                "Independent read-onlyreview and honest releaseblockers;fixconfirmeddefects separatelybefore nexttask;persist tests/status/commit"
+              ],
+              "status": "BLOCKED",
+              "blocker": "Dependency audit still exits1 with21moderateentries;Jupiter semantic approval/actualfeeaccount andhostedwalletreleasegates remainopen. Receipt findings individually fixed andVERIFIED.",
+              "findings": [
+                {
+                  "id": "RECEIPT-CROSS-TAB",
+                  "priority": "P2",
+                  "status": "FIXED_VERIFIED",
+                  "commit": "3aad4e0",
+                  "receipt": "jupiter-receipt-integrity-current.json"
+                },
+                {
+                  "id": "RECEIPT-STORAGE-SCHEMA",
+                  "priority": "P3",
+                  "status": "FIXED_VERIFIED",
+                  "commit": "3aad4e0"
+                },
+                {
+                  "id": "RECEIPT-DROPPED-RECOVERY",
+                  "priority": "P2",
+                  "status": "FIXED_VERIFIED",
+                  "receipt": "jupiter-receipt-recovery-current.json",
+                  "commit": "42b2c2f"
+                },
+                {
+                  "id": "NPM-MODERATE",
+                  "priority": "P2",
+                  "status": "OPEN",
+                  "count": 21,
+                  "note": "Dependencyentries,not21uniqueadvisories. Rootpackagesuuid,stream-json,postcss-selector-parser;no blindforceupgrade."
+                },
+                {
+                  "id": "JUPITER-SEMANTIC-GATE",
+                  "priority": "P0_RELEASE_GATE",
+                  "status": "OPEN",
+                  "note": "Knownunfinishedcapability,notnewexploit. No buyendpoint;candidatecanSignfalse andfeeApplicationVerifiedfalse."
+                }
+              ],
+              "receipt": "jupiter-security-audit-current.json",
+              "evidence": [
+                "49unit,56browser,14DB,12guardcases,typegen/TypeScript/diff0;independentread-onlyreview;npmaudit1with21moderate0high0critical"
+              ],
+              "scope": "Bounded audit report;overallsecuritygate remainsBLOCKED"
+            },
+            {
+              "id": "REMOVE-FEE-SETUP-PAGE-001",
+              "priority": 0,
+              "source": "User explicitly requested removal of fee setup page;otherarchitectureworkremainspaused",
+              "files": [
+                "app/account/fee-setup/page.tsx",
+                "components/FeeAccountSetup.tsx",
+                "app/commerce.css",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "tests/fixtures/feeSetupWallet.ts",
+                "tests/verify_removed_fee_setup.mjs",
+                "release/queue.json",
+                "release/VERIFICATION.md",
+                "release/JUPITER_FEE_ACCOUNT_SETUP.md"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "No user-facingfee-setup route/component/styles orcreationcontrols",
+                "Preserve existingcommission setting,otheruserwork,API/auth/portfolioarchitecture",
+                "Regressiontest/build/TypeScript andindependentreadonlyreview;focusedlocalcommit",
+                "Existingprotectedpreview refreshedandremovedrouteactually404;accountstill200;productionunchanged"
+              ],
+              "status": "IN_PROGRESS",
+              "source_status": "VERIFIED",
+              "evidence": [
+                {
+                  "command": "node tests/verify_removed_fee_setup.mjs",
+                  "exit_code": 1,
+                  "phase": "RED",
+                  "result": "Existingoperatorroute reproduced"
+                },
+                {
+                  "command": "node tests/verify_removed_fee_setup.mjs",
+                  "exit_code": 0,
+                  "phase": "GREEN",
+                  "result": "Source route/component/styles/referencesabsent"
+                },
+                {
+                  "command": "python -B C:/Users/karbi/AppData/Local/TokenMonitor-release-build/run-remove-fee-setup-build.py",
+                  "exit_code": 0,
+                  "result": "Productionbuild andTypeScript pass;49staticpages;providerHTTPblockedexceptexistingfontassets;notportable standaloneartifactproof"
+                },
+                {
+                  "command": "node tests/verify_removed_fee_setup.mjs --built",
+                  "exit_code": 0,
+                  "result": "RemovedrouteabsentfromactualNextmanifest;accountpresent"
+                },
+                {
+                  "command": "node tests/verify_route_inventory.mjs",
+                  "exit_code": 0,
+                  "result": "110applicationroutesmatchbuild/docs"
+                },
+                {
+                  "command": "git diff --check",
+                  "exit_code": 0
+                },
+                {
+                  "command": "Independent read-only review",
+                  "exit_code": 0,
+                  "result": "PASS removalscope;requestedhistoricaldoccorrection applied beforecommit;auth/billing/50bps unchanged"
+                }
+              ],
+              "receipt": "remove-fee-setup-page-current.json"
             }
           ],
           "external_dependencies": [

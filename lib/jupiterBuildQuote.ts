@@ -1,5 +1,6 @@
 import { isJupiterBuildPreparation, MAX_FEE_ACCOUNT_AGE_MS, type prepareJupiterBuildRequest } from './jupiterBuildRequest';
 import { APPROVED_SWAP_FEE_BPS } from './jupiterFeePolicy';
+import { inspectJupiterInstructionEnvelope } from './jupiterBuildInstructions';
 
 const maxBodyBytes = 256 * 1024;
 const maxUnits = 18_446_744_073_709_551_615n;
@@ -64,7 +65,7 @@ function units(value: unknown) {
  * Returns no raw instructions. Fee application must be independently decoded
  * and reconciled later; request parameters alone are not proof of collection.
  */
-export async function fetchJupiterBuildQuote(
+async function fetchBuildResponse(
   request: unknown,
   options: { fetcher?: typeof fetch; apiKey?: string; now?: () => number } = {},
 ) {
@@ -109,15 +110,33 @@ export async function fetchJupiterBuildQuote(
           !step.swapInfo || typeof step.swapInfo !== 'object' || Array.isArray(step.swapInfo))) {
       throw new JupiterBuildQuoteError('invalid_response');
     }
-    return Object.freeze({
+    const summary = Object.freeze({
       inputMint: expected.get('inputMint')!, outputMint: expected.get('outputMint')!,
       inAmount: expected.get('amount')!, outAmount: out.toString(), minimumOutAmount: minimum.toString(),
       slippageBps: slippage, priceImpactRatio: quote.priceImpactPct as string, receivedAt,
       requestedFeeBps: APPROVED_SWAP_FEE_BPS, requestedFeeMint: request.feeMint,
       feeApplicationVerified: false as const, canSign: false as const,
     });
+    return { summary, raw: quote, taker: expected.get('taker')! };
   } catch (error) {
     if (error instanceof JupiterBuildQuoteError) throw error;
     throw new JupiterBuildQuoteError('unavailable');
   }
+}
+
+type QuoteOptions = { fetcher?: typeof fetch; apiKey?: string; now?: () => number };
+
+/** Read-only quote summary. Raw instructions and provider details are not exposed. */
+export async function fetchJupiterBuildQuote(request: unknown, options: QuoteOptions = {}) {
+  return (await fetchBuildResponse(request, options)).summary;
+}
+
+/** Internal review candidate, not a transaction builder or wallet approval. */
+export async function fetchJupiterBuildCandidate(request: unknown, options: QuoteOptions = {}) {
+  const { summary, raw, taker } = await fetchBuildResponse(request, options);
+  try {
+    const instructions = inspectJupiterInstructionEnvelope(raw, taker);
+    return Object.freeze({ quote: summary, instructions, requiresInstructionPolicyReview: true as const,
+      feeApplicationVerified: false as const, canSign: false as const });
+  } catch { throw new JupiterBuildQuoteError('invalid_response'); }
 }

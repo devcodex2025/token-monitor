@@ -14,7 +14,7 @@ Updated 2026-12-29 UTC. This snapshot supersedes the older 2026-12-26 dashboard.
 
 The verified pilot is additional. The AI Skill/Jupiter/promo epic has3VERIFIED scoped Skill/import/feasibility tasks,1IN_PROGRESS quote-fee task and6PLANNED tasks (Rust optional); no buying or video feature is implemented by this checkpoint. See [the new plan](AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md). `ACCOUNT-DEMO-RELEASE-001` is an eighth open gate in the separate account queue. Product-wide deferred requirements remain in [the roadmap](PRODUCT_ROADMAP.md).
 
-**Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Quota/auth hosted acceptance is recorded at exact source `4baf4ae8352002ae8a566df4ac21ae154829ee4b`, deployment `dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA`. The stable preview currently serves READY source `4ac0aa4b7e48811a3437e52ceb2901841e464638`, deployment `dpl_3Czr6G9DRmzs8LC4jDHp1oY2AKnr`; reviewed release application content is unchanged by the preview-only merge guard. Stable Google preview alias now points to it; `dpl_3sLovZzWbM3WTZbQSzjm5yiM8g79` is the immediate previous deployment rollback (its browser acceptance remains blocked), and verified rehearsal target `dpl_8hoSuQ3YcnJAjgAPheHfk38yDjC1` remains available as the checked prior preview snapshot. Protected billing/providers/anonymous ownership smoke passed; checkout remains disabled. Existing conditional production authorization remains valid after all release gates pass.
+**Production-readiness decision: HOLD.** Production is READY at `61d04448dfba6fa69deadb1363450fff5ff8a9ec`, deployment `dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S`, serving `token-monitor-2.vercel.app`. Read-only Vercel metadata reconfirmed this baseline during this checkpoint. Quota/auth hosted acceptance is recorded at exact source `4baf4ae8352002ae8a566df4ac21ae154829ee4b`, deployment `dpl_6DfRjHYw9TBd8DCCbQvHAiJHnkWA`. The stable preview currently serves READY source `780b923d0910db053da165f1ab82d31fee68a084`, deployment `dpl_2ai9ejcFmnUyDTTdJTUZCxbGaF6t`; reviewed release application content is unchanged by the preview-only merge guard. Stable Google preview alias now points to it; `dpl_3Czr6G9DRmzs8LC4jDHp1oY2AKnr` is the immediate previous preview rollback; the older `dpl_3sLovZzWbM3WTZbQSzjm5yiM8g79` browser acceptance remains blocked, and verified rehearsal target `dpl_8hoSuQ3YcnJAjgAPheHfk38yDjC1` remains available as the checked prior preview snapshot. Protected billing/providers/anonymous ownership smoke passed; checkout remains disabled. Existing conditional production authorization remains valid after all release gates pass.
 
 The missing source-side preview build guard is now implemented and verified in `next.config.mjs`:12offline cases, TypeScript and production build exit0. Only the approved test project is accepted; checkout and demo worker must be disabled. This supersedes the earlier unsupported build-guard claim.
 
@@ -169,3 +169,45 @@ JUPITER-FEE-SETUP-OPERATOR-UI-001: Протестовано; Виконано (V
 Commands: `node node_modules/tsx/dist/cli.mjs --test tests/verify_fee_account_setup_flow.ts tests/verify_jupiter_fee_account_setup.ts tests/verify_jupiter_fee_policy.ts` (19 passed, exit0); `node tests/verify_fee_account_setup_browser.mjs` (36 cases,390/1365,both themes,exit0); external `python -B .../run-fee-setup-offline-build.py` (build and TypeScript exit0,50pages including new route); `git diff --check` exit0. Browser tests mock wallet/RPC and provider hooks; build verifies actual page compilation, not hosted acceptance. Existing Google font hosts were allowlisted after the initial font-blocked build failure; provider HTTP remained blocked. Junction tracing is not portable standalone packaging evidence.
 
 Final independent read-only review PASS. Earlier quota interruption resolved by explicit user resume; no automatic retries. Actual fee accounts remain missing at last read, and wallet-confirmed mainnet creation is still open. No real signature,submission,fee collection or production deployment occurred. Parent quote/buy/release gates stay open. Receipt and commit hash: external `jupiter-fee-setup-ui-current.json`.
+
+
+## Fee-setup protected preview checkpoint
+
+JUPITER-FEE-SETUP-PREVIEW-001: Протестовано; Виконано (VERIFIED) for isolated preview integration and HTTP smoke only. Application content equals reviewed release23e4d8d; preview-onlyvercel.json guard retained.39focusedtests,12isolationcases,36browsercases,typegen/TypeScript/diff checks exit0; independent staged merge review PASS. Merge780b923d0910db053da165f1ab82d31fee68a084 pushed only topreview-auth (exit0).
+
+Vercel deployment dpl_2ai9ejcFmnUyDTTdJTUZCxbGaF6t READY. Stable preview alias readback matches this deployment; previous dpl_3Czr6G9DRmzs8LC4jDHp1oY2AKnr remains the preview rollback. Protected `/account/fee-setup`200, session200empty, billing200checkoutdisabled/emptyrecipient, demo-portfolios401. Anonymous route fetch302 (exit0). MCP observations have no process exitcode. Production alias readback unchanged at61d04448/dpl_6mMgp8NN14ghFgsPKB2YddGMxB5S.
+
+No secret copied,newservice,realwalletsignature,transaction or production release. Managed browserhost unavailable; authenticated hostedwallet/Google interaction is still open. The historical operator preview URL was withdrawn by the later explicit user request to remove this page. No current setup link or wallet action is offered; see the removal checkpoint below. No real confirmation was claimed. Parent quote/buy/release gates remain open. Receipt and final evidence commit:external fee-setup-preview-current.json.
+
+
+## Jupiter instruction-envelope checkpoint
+
+JUPITER-INSTRUCTION-ENVELOPE-001: Протестовано; Виконано (VERIFIED), structural scope only. A single bounded fetch now supplies the validated quote and immutable instruction candidate from the same response. Canonical keys/flags/base64,data/account/lookup limits,taker-only signers,known swap program,v0 and lifetime shape are checked. Tips and nonempty otherInstructions fail closed until reviewed. The summary API still exposes no instructions/provider detail.
+
+Initial targeted test exit1 reproduced the missing candidate entry point. Final command `node node_modules/tsx/dist/cli.mjs --test tests/verify_jupiter_build_instructions.ts tests/verify_jupiter_build_quote.ts tests/verify_jupiter_build_request.ts tests/verify_jupiter_fee_policy.ts` passed26tests (exit0); `node node_modules/next/dist/bin/next typegen`, `node node_modules/typescript/bin/tsc --noEmit`, `git diff --check` exit0. Independent read-only review PASS. No UI change or DB test required; all provider responses synthetic,zero actual requests/signatures/submissions.
+
+The candidate remains canSign:false,feeApplicationVerified:false,requiresInstructionPolicyReview:true. Instruction data limits do not prove complete wire size. Swap/fee semantics,setup/cleanup/compute costs,actual trusted-RPC ALT contents,simulation and wallet confirmation remain separate mandatory gates. This does not enable purchases or close the parent quote/release task. API contract references: https://developers.jup.ag/docs/swap/build and https://developers.jup.ag/docs/api-reference/swap/build . Receipt and commit hash:external jupiter-instruction-envelope-current.json.
+
+
+## Receipt integrity security fix
+
+JUPITER-RECEIPT-INTEGRITY-001: Протестовано; Виконано (VERIFIED). Security audit found P2 stale cross-tab settlement could erase a new receipt and P3 unvalidated storage could crash rendering. Both submit and check now hold the same WebLock; clearing requires exact signature/blockhash/lifetime/payer match. Bounded schema validation occurs before rendering; malformed uncertain storage is preserved and blocks new setup.
+
+Browser regression first exited1 on absentchecklock, then44scenarios390/1365both themes passed(exit0),includingnewerreceipt preservation and malformedreceipt.22targetedunit tests,typegen,TypeScript,diffchecks exit0; independent read-only review PASS. Commands and commit hash in external jupiter-receipt-integrity-current.json. No actual RPC/sign/send/deploy. Dropped/expired recovery remains open as separate finding;this does not close overall security/release gates.
+
+
+## Dropped setup receipt recovery security fix
+
+JUPITER-RECEIPT-RECOVERY-001: Протестовано; Виконано (VERIFIED). A missing signature no longer blocks setup forever. Explicit Check confirmation requires validatedfinalizedheight pastlifetime,inactiveblockhash atbothfinalizedandconfirmed,asecondstatusread andactualaccountvalidation beforeexpired recovery. Active/unknownhash,malformedRPC oridentityswitch failclosed. Processedfailureisnotterminal. Existingaccountswithoutsignatureconfirmationhavea distinctaccounts_ready result. Noautomaticprepare/sign/resend;freshcostreview andwalletconfirmationremainrequired.
+
+Initialnewunitregressions4failed(exit1);final28targetedunit,56browsercases390/1365both themes,typegen/TypeScript/diffchecks exit0. Independentread-onlyreviewPASS. Doesnotauthenticatearbitrarilytamperedclientstorage orproveactualaccountcreation. No realproviderrequest,signature,transaction ordeployment. Actualcommands andcommithash:externaljupiter-receipt-recovery-current.json.
+
+
+## Security audit result
+
+JUPITER-SECURITY-AUDIT-001 remains BLOCKED as an overall gate. The bounded review is documented in [Jupiter security review](JUPITER_SECURITY_REVIEW.md). Three receipt findings were fixed in3aad4e0 and42b2c2f with separate VERIFIED receipts. Final49unit,56browser,14disposableDB and12guardchecks passed; TypeScript passed. npm lockfile audit exits1 with21moderate dependency entries,0high/critical;notallsecuritychecks passed. Semantic swap/fee and hostedwallet gates remainopen. No production/preview deployment of these fixes occurred. Exact commands,actualexitcodes andreportcommithash:externaljupiter-security-audit-current.json.
+
+
+## Fee setup page withdrawn by user
+
+REMOVE-FEE-SETUP-PAGE-001 source removal is tested and VERIFIED locally; hostedpreview acceptance pending. The page/component/scopedstyles andobsoleteUItestfixture are deleted. HistoricaloperatorUIverification is withdrawn as anavailablefeature;olderreceipts remainhistorical. Source/builtmanifestregression tests,110routeinventory,productionbuild includingTypeScript anddiff checks exit0;initialred1 provedroutepresence. Independentread-onlyreviewPASS andactiveoperatorlinkdocs corrected. No auth/billing/50bpssetting changes. Broaderfrontend-onlymigration remains paused;no productionrelease. Exactcommands andsourcecommithash:externalremove-fee-setup-page-current.json.
