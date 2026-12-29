@@ -336,6 +336,14 @@ export async function fetchSolanaPoolDetails(
   return { ...data, fetchedAt };
 }
 
+export async function fetchStockBars(pool: string, mint: string) {
+  const cfg = resolveCoinGeckoConfig();
+  const url = cfg.onchainBaseUrl + '/networks/solana/pools/' + encodeURIComponent(pool) +
+    '/ohlcv/minute?aggregate=15&limit=673&currency=usd&token=' + encodeURIComponent(mint);
+  return fetchJsonWithCache<CgOhlcvResponse>('stock-bars:' + cfg.dataSource + ':' + pool + ':' + mint,
+    url, cfg.headers, WALLET_CACHE_TTL_MS);
+}
+
 export async function fetchSolanaPoolOhlcvHour(
   poolAddress: string,
   limit = 12,
@@ -623,6 +631,16 @@ export async function fetchSolanaWalletPnlWithMeta(
 
 export async function fetchSolanaWalletPnl(walletAddress: string, bypassCache = false): Promise<{ data: unknown }> {
   return (await fetchSolanaWalletPnlWithMeta(walletAddress, bypassCache)).data;
+}
+
+/** Membership is sampled by global 24h volume. Solana activity is measured separately. */
+export async function fetchCategoryLeaders(category: string) {
+  const { mainBaseUrl, headers, dataSource } = resolveCoinGeckoConfig();
+  const url = mainBaseUrl + '/coins/markets?vs_currency=usd&order=volume_desc&per_page=100&category=' + encodeURIComponent(category);
+  const result = await fetchJsonWithCache<{ id: string; name: string; symbol: string }[]>(
+    'cg:' + dataSource + ':category:' + category, url, headers, 15 * 60000);
+  if (!Array.isArray(result.data)) throw new Error('Invalid CoinGecko category response');
+  return { leaders: result.data, fetchedAt: result.fetchedAt };
 }
 
 export async function marketOverview() {

@@ -1,4 +1,4 @@
-import { AccumulationSignalItem } from '@/types/coingecko';
+import type { AccumulationSignalItem } from '@/types/coingecko';
 
 export type MarketEventType =
   | 'strong_accumulation'
@@ -83,4 +83,13 @@ export function detectMarketEvents(
       right.accumulationScore - left.accumulationScore
     );
   });
+}
+
+export function filterEvents(events: MarketEvent[], severity: string, query: string) {
+  const term = query.trim();
+  return events.filter(event =>
+    (!severity || event.severity === severity) &&
+    (event.tokenSymbol.toLowerCase().includes(term.toLowerCase()) ||
+      event.tokenAddress.includes(term) || event.poolAddress.includes(term))
+  );
 }

@@ -8,3 +8,14 @@ export function rankStockChanges(assets: TokenizedStock[], limit = 10) {
     losers: [...covered].sort((a, b) => a.change24hPct! - b.change24hPct!).slice(0, limit),
   };
 }
+
+export function distribution(assets: TokenizedStock[], group: (asset: TokenizedStock) => string) {
+  const counts = new Map<string, number>();
+  for (const asset of assets) {
+    const label = group(asset).trim() || 'Unknown';
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return Array.from(counts, ([label, count]) => ({
+    label, count, share: 100 * count / assets.length,
+  })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
