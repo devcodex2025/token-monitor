@@ -1,39 +1,92 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
+import { require as tsRequire } from 'tsx/cjs/api';
 
+const { inspectWeightedImport, FULL_WEIGHT } = tsRequire('../lib/portfolioImportFormat.ts', import.meta.url);
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  const page = await browser.newPage({ baseURL: 'http://localhost:3187', reducedMotion: 'reduce' });
+  const baseURL = 'http://localhost:3187';
+  const page = await browser.newPage({ baseURL, reducedMotion: 'reduce', permissions:['clipboard-read','clipboard-write'] });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/**', route => route.fulfill({status:503,json:{}}));
   await page.goto('/');
   const intro = page.locator('.ws-intro');
+  const controls = intro.locator('.tour-steps button[aria-pressed]');
+  const titles = ['Build with an AI Skill', 'Import', 'Track in Real Time', 'Buy in One Click'];
   await intro.waitFor();
-  assert.deepEqual(await intro.locator('h2').allTextContents(),
-    ['Build with an AI Skill', 'Import', 'Track in Real Time', 'Buy in One Click']);
-  assert.match(await intro.innerText(), /virtual USD/);
+  assert.deepEqual(await controls.allTextContents(), titles);
   const pending = page.waitForEvent('download',{timeout:8000});
   await intro.getByText('Download AI Skill').click();
   const file = await pending;
+  const skill = '/skills/token-monitor-portfolio/SKILL.md';
+  const source = await readFile('public'+skill,'utf8');
   assert.equal(file.suggestedFilename(), 'SKILL.md');
-  assert.equal(await readFile(await file.path(),'utf8'), await readFile('public/skills/token-monitor-portfolio/SKILL.md','utf8'));
-  for (const url of await intro.locator('a:not([download])').evaluateAll(links=>links.map(a=>a.href))) {
-    const response = await page.request.get(url,{timeout:60000});
-    assert.equal(response.status(),200,url);
+  assert.equal(await readFile(await file.path(),'utf8'), source);
+  for (const platform of ['unix','win']) {
+    await intro.locator('select').selectOption(platform);
+    await intro.getByText('Copy',{exact:true}).click();
+    const command = await page.evaluate(()=>navigator.clipboard.readText());
+    const program = platform === 'unix' ? 'curl' : 'curl.exe';
+    assert.equal(command, program+' -fsSL --create-dirs -o .agents'+skill+' '+baseURL+skill);
+    if (platform === 'win' && process.platform !== 'win32') continue;
+    const cwd = await mkdtemp(join(tmpdir(),'tm-install-'));
+    execFileSync(program,command.split(' ').slice(1),{cwd});
+    assert.equal(await readFile(join(cwd,'.agents',skill),'utf8'),source);
   }
+  const downloading = page.waitForEvent('download');
+  await intro.locator('.tour-action').click();
+  const json = await downloading;
+  assert.equal(json.suggestedFilename(),'portfolio.json');
+  const result = inspectWeightedImport(JSON.parse(await readFile(await json.path(),'utf8')));
+  assert.deepEqual(result.issues,[]);
+  assert.equal(result.totalWeight,FULL_WEIGHT);
   for (const theme of ['standard','orange']) {
     if (theme === 'orange') await page.getByRole('switch',{name:'Orange theme'}).click();
     await page.waitForSelector('html[data-theme='+theme+']');
     for (const width of [1440,1200,1024,768,390,320]) {
-      await page.setViewportSize({width,height:900});
-      assert(await intro.evaluate(el => el.scrollWidth <= el.clientWidth &&
-        [...el.querySelectorAll('li')].every(item=>item.scrollWidth <= item.clientWidth)),theme+' '+width);
-      if (process.env.TM_SCREEN && ((theme === 'standard' && width === 1440) || (theme === 'orange' && width === 390)))
-        await intro.screenshot({path:process.env.TM_SCREEN+theme+'.png'});
+      await page.setViewportSize({width,height:1100});
+      for (const [i,title] of titles.entries()) {
+        await controls.nth(i).click();
+        assert.equal(await intro.locator('h1').innerText(),title);
+        assert(await intro.evaluate(el => el.scrollWidth <= el.clientWidth &&
+          [...el.querySelectorAll('button,code,.tour-sheet,.tour-copy')].every(item=>item.scrollWidth <= item.clientWidth+1)),theme+' '+width+' '+title);
+        if (theme==='standard' && width===1440) {
+          for (const url of await intro.locator('a:not([download])').evaluateAll(links=>links.map(a=>a.href))) {
+            const response = await page.request.get(url,{timeout:60000});
+            assert.equal(response.status(),200,url);
+          }
+          if(i===2) {
+            await intro.getByRole('slider').press('End');
+            assert.match(await intro.innerText(),/1,084/);
+          }
+          if(i===3) {
+            await intro.getByText(/Simulate buy/).click();
+            assert.match(await intro.innerText(),/3 simulated buys/);
+            assert.equal(await intro.getByText('✓ Simulated',{exact:true}).count(),3);
+            await intro.getByText(/Reset/).click();
+            assert.match(await intro.innerText(),/Order review/);
+          }
+        }
+        if (process.env.TM_SCREEN && ((theme === 'standard' && width === 1440) || (theme === 'orange' && width === 390))) {
+          await page.evaluate(()=>window.scrollTo(0,0));
+          await intro.screenshot({path:process.env.TM_SCREEN+theme+i+'.png'});
+        }
+      }
     }
   }
+  await page.setViewportSize({width:1440,height:1000});
+  await controls.first().click();
+  await intro.getByLabel('Play demo').waitFor();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await intro.getByLabel('Pause demo').waitFor();
+  await intro.getByRole('heading',{name:'Import',exact:true}).waitFor({timeout:12000});
+  await intro.getByLabel('Pause demo').click();
+  await intro.getByLabel('Play demo').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS four steps, skill download, links, two themes, six widths');
+  console.log('PASS install, clipboard, sample JSON, 4 scenes, links, chart, simulation, two themes, six widths, autoplay and pause');
 } finally { await browser.close(); }
