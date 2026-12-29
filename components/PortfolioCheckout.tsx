@@ -115,7 +115,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
       <div className="tour-row" key={mint}>
         {symbols && <b>{symbols[i]}</b>}<code>{mint}</code><strong>{weight}%</strong>
         {account && plan && <small>{units(plan.legs[i].amount)} USDC</small>}
-        {order && <small>Minimum received · {units(BigInt(order.rows[i].minimum),order.rows[i].decimals)}</small>}
+        {order && <small>Minimum received · {order.rows[i].scaled ? order.rows[i].minimum+' base units (scaled token)' : units(BigInt(order.rows[i].minimum),order.rows[i].decimals)}</small>}
       </div>)}</div>
     {order && <p>Pay {units(order.total)} USDC plus {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts. Wallet <code>{order.wallet}</code></p>}
     {receipt ? <>

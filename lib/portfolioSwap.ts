@@ -5,7 +5,7 @@ import {
 } from '@solana/web3.js';
 import {
   createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync,
-  TOKEN_PROGRAM_ID, unpackAccount, unpackMint,
+  TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getScaledUiAmountConfig, unpackAccount, unpackMint,
 } from '@solana/spl-token';
 import { FULL_WEIGHT, inspectWeightedImport, parseImportBudget } from './portfolioImportFormat';
 import { parseQuantityUnits } from './portfolioAccounting';
@@ -51,9 +51,9 @@ export function allocatePortfolio(value: unknown, budget: string) {
   return {total, legs, fee:legs.reduce((sum,leg) => sum + leg.fee, 0n)};
 }
 
-// Only Jupiter ExactIn RouteV2 / SharedAccountsRouteV2, legacy SPL accounts.
+// Only Jupiter ExactIn RouteV2 / SharedAccountsRouteV2, USDC input and SPL or Token-2022 output.
 // Never forward setup, cleanup, tips, compute limits or arbitrary transfers from the provider.
-export function reviewSwap(candidate: Candidate, payer: PublicKey, leg: Leg) {
+export function reviewSwap(candidate: Candidate, payer: PublicKey, leg: Leg, outputProgram = TOKEN_PROGRAM_ID) {
   const { quote, instructions } = candidate;
   const swap = instructions.swapInstruction;
   const data = Buffer.from(swap.data, 'base64');
@@ -66,11 +66,12 @@ export function reviewSwap(candidate: Candidate, payer: PublicKey, leg: Leg) {
     data.readUInt16LE(offset+16) === slippage && data.readUInt16LE(offset+18) === APPROVED_SWAP_FEE_BPS &&
     data.readUInt16LE(offset+20) === 0 && data.readUInt32LE(offset+22) > 0);
   const source = getAssociatedTokenAddressSync(USDC_MINT,payer);
-  const dest = getAssociatedTokenAddressSync(leg.mint,payer);
+  requireCheck(outputProgram.equals(TOKEN_PROGRAM_ID) || outputProgram.equals(TOKEN_2022_PROGRAM_ID));
+  const dest = getAssociatedTokenAddressSync(leg.mint,payer,false,outputProgram);
   const keys = swap.accounts.map(a=>({...a,pubkey:new PublicKey(a.pubkey)}));
   const expected = shared
-    ? [null,payer,source,null,null,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,eventAuthority,jupiter,feeAddress]
-    : [payer,source,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,TOKEN_PROGRAM_ID,jupiter,eventAuthority,jupiter,feeAddress];
+    ? [null,payer,source,null,null,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,outputProgram,eventAuthority,jupiter,feeAddress]
+    : [payer,source,dest,USDC_MINT,leg.mint,TOKEN_PROGRAM_ID,outputProgram,jupiter,eventAuthority,jupiter,feeAddress];
   requireCheck(expected.every((key,i)=>!key || key.equals(keys[i]?.pubkey ?? PublicKey.default)) &&
     keys[expected.length-1].isWritable && keys.filter(k=>k.isSigner).length===1 &&
     keys[shared ? 1 : 0].isSigner &&
@@ -82,9 +83,9 @@ export function reviewSwap(candidate: Candidate, payer: PublicKey, leg: Leg) {
   return new TransactionInstruction({programId:jupiter,keys,data});
 }
 
-function verifiedBalance(address: PublicKey, info: AccountInfo<Buffer> | null, mint: PublicKey, owner: PublicKey) {
+function verifiedBalance(address: PublicKey, info: AccountInfo<Buffer> | null, mint: PublicKey, owner: PublicKey, program = TOKEN_PROGRAM_ID) {
   if (!info) return 0n;
-  const account = unpackAccount(address,info);
+  const account = unpackAccount(address,info,program);
   requireCheck(account.owner.equals(owner) && account.mint.equals(mint) && account.isInitialized &&
     !account.isFrozen && !account.delegate && !account.closeAuthority);
   return account.amount;
@@ -96,16 +97,22 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   requireCheck(plan.legs.length <= 5, 'This checkout supports up to five assets if they fit one transaction. No partial orders.');
   requireCheck(!payer.equals(feeOwner) && PublicKey.isOnCurve(payer.toBytes()), 'Connect a buyer wallet.');
   const source = getAssociatedTokenAddressSync(USDC_MINT,payer);
-  const outputs = plan.legs.map(l=>getAssociatedTokenAddressSync(l.mint,payer));
+  const mintInfos = await connection.getMultipleAccountsInfo(plan.legs.map(l=>l.mint),'confirmed');
+  const programs = mintInfos.map(info=>{
+    requireCheck(info && (info.owner.equals(TOKEN_PROGRAM_ID) || info.owner.equals(TOKEN_2022_PROGRAM_ID)),
+      'Portfolio contains an unsupported token program.');
+    return info.owner;
+  });
+  const outputs = plan.legs.map((l,i)=>getAssociatedTokenAddressSync(l.mint,payer,false,programs[i]));
   const accounts = [source,feeAddress,...outputs];
   const [genesis, initial] = await Promise.all([connection.getGenesisHash(),
     connection.getMultipleAccountsInfoAndContext([...accounts,...plan.legs.map(l=>l.mint)],'confirmed')]);
   requireCheck(genesis === '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d', 'Switch to Solana mainnet.');
   const infos = initial.value;
   requireCheck(infos[1], 'The USDC fee account is not active. Purchases are paused.');
-  const before = accounts.map((a,i)=>verifiedBalance(a, infos[i], i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer));
+  const before = accounts.map((a,i)=>verifiedBalance(a, infos[i], i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer, i<2 ? TOKEN_PROGRAM_ID : programs[i-2]));
   requireCheck(before[0]>=plan.total, 'Insufficient USDC in the connected wallet.');
-  const decimals = plan.legs.map((leg,i)=>unpackMint(leg.mint,infos[accounts.length+i]).decimals);
+  const mints = plan.legs.map((leg,i)=>unpackMint(leg.mint,infos[accounts.length+i],programs[i]));
   const started = Date.now();
   const candidates: Candidate[] = [];
   for (const leg of plan.legs) {
@@ -123,8 +130,8 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   const instructions = [ComputeBudgetProgram.setComputeUnitLimit({units:1400000}),
     ComputeBudgetProgram.setComputeUnitPrice({microLamports:1000})];
   for (const [i,leg] of plan.legs.entries()) {
-    if (!infos[i+2]) instructions.push(createAssociatedTokenAccountIdempotentInstruction(payer,outputs[i],payer,leg.mint));
-    instructions.push(reviewSwap(candidates[i],payer,leg));
+    if (!infos[i+2]) instructions.push(createAssociatedTokenAccountIdempotentInstruction(payer,outputs[i],payer,leg.mint,programs[i]));
+    instructions.push(reviewSwap(candidates[i],payer,leg,programs[i]));
   }
   const tableKeys = [...new Set(candidates.flatMap(c=>Object.keys(c.instructions.addressesByLookupTableAddress)))].map(s=>new PublicKey(s));
   const tableData = tableKeys.length ? await connection.getMultipleAccountsInfo(tableKeys,'confirmed') : [];
@@ -149,21 +156,41 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
     for (const info of extra) requireCheck(!info || !info.data.subarray(32,64).equals(payer.toBuffer()));
   }
   const newAccounts = outputs.filter((_,i)=>!infos[i+2]).length;
-  const [balance, rent, network] = await Promise.all([connection.getBalance(payer,'confirmed'),
-    connection.getMinimumBalanceForRentExemption(165), connection.getFeeForMessage(message,'confirmed')]);
+  const [balance,network] = await Promise.all([connection.getBalance(payer,'confirmed'),
+    connection.getFeeForMessage(message,'confirmed')]);
   requireCheck(network.value !== null && network.value <= 100000, 'Network fee unavailable or too high.');
-  const solCost = network.value + newAccounts * rent;
-  requireCheck(balance >= solCost, 'Insufficient SOL for network fees and token accounts.');
+  requireCheck(balance >= network.value, 'Insufficient SOL for network fees.');
   const simulation = await connection.simulateTransaction(transaction,{
     sigVerify:false, commitment:'confirmed', minContextSlot:initial.context.slot,
     accounts:{encoding:'base64',addresses:[payer,...accounts].map(a=>a.toBase58())},
   });
   const after = simulation.value.accounts;
-  requireCheck(!simulation.value.err && after && after.length===accounts.length+1 && after[0]?.lamports===balance-solCost, 'Portfolio simulation failed. No order was sent.');
+  requireCheck(!simulation.value.err && after && after.length===accounts.length+1,
+    'Portfolio simulation failed. Check SOL for fees and token accounts. No order was sent.');
+  // Token-2022 extensions affect account size. Price rent for the actual simulated ATA.
+  const sizes = new Set<number>();
+  for (const [i] of outputs.entries()) {
+    if (infos[i+2]) continue;
+    const data = after[i+3]?.data;
+    requireCheck(data && data[1]==='base64');
+    const size = Buffer.from(data[0],'base64').length;
+    requireCheck(size>=165 && size<=1024);
+    sizes.add(size);
+  }
+  const rent = new Map(await Promise.all([...sizes].map(async size =>
+    [size,await connection.getMinimumBalanceForRentExemption(size,'confirmed')] as const)));
+  let solCost = network.value;
+  for (const [i] of outputs.entries()) {
+    if (infos[i+2]) continue;
+    const account = after[i+3]!;
+    requireCheck(account.lamports===rent.get(Buffer.from(account.data[0],'base64').length));
+    solCost += account.lamports;
+  }
+  requireCheck(balance>=solCost && after[0]?.lamports===balance-solCost,'Network debit did not match fees and account rent.');
   const deltas = after.slice(1).map((a,i)=>{
     requireCheck(a && a.data[1]==='base64');
     return verifiedBalance(accounts[i],{...a,owner:new PublicKey(a.owner),data:Buffer.from(a.data[0],'base64')},
-      i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer) - before[i];
+      i<2 ? USDC_MINT : plan.legs[i-2].mint, i===1 ? feeOwner : payer, i<2 ? TOKEN_PROGRAM_ID : programs[i-2]) - before[i];
   });
   requireCheck(deltas[0]===-plan.total && deltas[1]===plan.fee &&
     candidates.every((c,i)=>deltas[i+2]>=BigInt(c.quote.minimumOutAmount)), 'Swap amounts or commission did not match the preview.');
@@ -171,5 +198,5 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   requireCheck(Date.now()<expires,'Quote expired. Refresh to review new prices.');
   return {transaction, lifetime, expires, wallet:payer.toBase58(), total:plan.total, fee:plan.fee,
     newAccounts,solCost,
-    rows:candidates.map((c,i)=>({mint:c.quote.outputMint,minimum:c.quote.minimumOutAmount,decimals:decimals[i]}))};
+    rows:candidates.map((c,i)=>({mint:c.quote.outputMint,minimum:c.quote.minimumOutAmount,decimals:mints[i].decimals,scaled:!!getScaledUiAmountConfig(mints[i])}))};
 }
