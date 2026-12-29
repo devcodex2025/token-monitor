@@ -4,11 +4,27 @@ import assert from 'node:assert/strict';
 const browser = await chromium.launch({channel:'chrome'});
 const errors = [];
 try {
-  for (const mobile of [false, true]) {
+  for (const mode of ['particles','reduced','no-webgl']) {
+    const mobile = mode === 'reduced';
     const page = await browser.newPage({
       hasTouch: mobile, viewport: {width: mobile ? 390 : 1440, height: 920},
       reducedMotion: mobile ? 'reduce' : 'no-preference',
     });
+    await page.addInitScript(disable => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type,...args) {
+        if (disable && type === 'webgl2') return null;
+        return original.call(this,type,...args);
+      };
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+        draw.apply(this,args);
+        const c = this.canvas;
+        if (!window.particlesPainted && c.closest('[data-slot="particle-reveal"]')) {
+          window.particlesPainted = this.getImageData(0,0,c.width,c.height).data.some((v,i) => i%4 === 3 && v > 10);
+        }
+      };
+    }, mode === 'no-webgl');
     page.on('pageerror', e => errors.push(e.message));
     if (mobile) await page.addInitScript(() => localStorage.setItem('tm-theme','orange'));
     const symbols = ['BTC','ETH','SOL'];
@@ -24,6 +40,13 @@ try {
     const ring = page.locator('.pulse-ring');
     await ring.waitFor();
     await ring.evaluate(el => el.scrollIntoView({block:'center'}));
+    if (mode === 'particles') {
+      await page.waitForFunction(() => window.particlesPainted, null, {timeout:5000});
+    }
+    await page.waitForFunction(() => [...document.querySelectorAll('.pulse-ring path:not([role])')]
+      .filter(p => p.getTotalLength() > 45).length >= 3, null, {timeout:5000});
+    if (mode !== 'particles') assert(!await page.evaluate(() => window.particlesPainted));
+    console.log('PASS', mode);
     const center = ring.locator('.pulse-total');
     const check = async (value, label) => assert.equal(await center.textContent(), '$'+value+'B'+label);
     await check(51,'Total');

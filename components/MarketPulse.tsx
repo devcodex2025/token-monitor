@@ -4,6 +4,7 @@ import { useReducedMotion } from 'motion/react';
 import { useId, useState } from 'react';
 import type { marketOverview } from '@/lib/coingecko';
 import AssetLogo from './AssetLogo';
+import { ParticleReveal } from './bklit/charts/particle-reveal';
 import { PieChart } from './bklit/charts/pie-chart';
 import { PieSlice } from './bklit/charts/pie-slice';
 import { ShimmeringText } from './bklit/shimmering-text';
@@ -89,17 +90,19 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
     <div className="pulse-volume">
       <h2>Volume split <small>24h · {quotes.length} assets</small></h2>
       {complete && <div className="pulse-ring" role="group" aria-label="24-hour volume in USD">
-        <PieChart hoveredIndex={selected < 0 ? hover : selected} onHoverChange={setHover} data={slices} size={164} innerRadius={53} padAngle={0.04} cornerRadius={4}>
-          {slices.map((s, i) => (
-            <PieSlice key={s.label} index={i} animate={!reduced} hoverOffset={reduced ? 0 : 5}
-              selection={{
-                label: s.label + ' volume ' + usd(s.value),
-                pressed: i === selected,
-                toggle: () => setVolume(i === selected ? null : s.label),
-              }}
-            />
-          ))}
-        </PieChart>
+        <ParticleReveal bleed={28} spread={64} maxParticles={2400} flight={[350, 850]} leadIn={240}>
+          <PieChart hoveredIndex={selected < 0 ? hover : selected} onHoverChange={setHover} data={slices} size={164} innerRadius={53} padAngle={0.04} cornerRadius={4}>
+            {slices.map((s, i) => (
+              <PieSlice key={s.label} index={i} animate={!reduced} hoverOffset={reduced ? 0 : 5}
+                selection={{
+                  label: s.label + ' volume ' + usd(s.value),
+                  pressed: i === selected,
+                  toggle: () => setVolume(i === selected ? null : s.label),
+                }}
+              />
+            ))}
+          </PieChart>
+        </ParticleReveal>
         <button type="button" className="pulse-total" onClick={() => setVolume(null)}
           disabled={selected < 0} title={usd(volume)} aria-label="Show total volume">
           <span aria-live="polite" aria-atomic="true">

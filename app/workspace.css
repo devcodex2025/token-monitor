@@ -20,7 +20,7 @@
 .pulse-value span {border-radius:24px;padding:6px 10px;background:#63df9c12;color:#63df9c;font-size:12px}
 .pulse-value span[data-loss=true] {background:#ff737d12;color:#ff868e}
 .pulse-price>svg {width:100%;cursor:crosshair}
-.pulse-ring {position:relative;align-self:center}
+.pulse-ring {position:relative;align-self:center;width:164px}
 .pulse-total {
   position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
   width:96px; height:96px; border-radius:50%; font-size:17px; font-weight:650;
