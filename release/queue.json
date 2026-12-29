@@ -3079,6 +3079,32 @@
               "evidence": [
                 "19unit,36browser,production build including TypeScript,diff checks exit0; final independent review PASS; commit hash recorded in external receipt."
               ]
+            },
+            {
+              "id": "JUPITER-FEE-SETUP-PREVIEW-001",
+              "priority": 0,
+              "source": "User authorized protected isolated preview and continuation; operator setup UI verified23e4d8d",
+              "files": [
+                "release/queue.json",
+                "release/VERIFICATION.md"
+              ],
+              "dependencies": [
+                "JUPITER-FEE-SETUP-OPERATOR-UI-001"
+              ],
+              "acceptance": [
+                "Merge verified release application into existing preview-auth without changing preview-only build isolation guard",
+                "Target existing project/team and preview only; no secret copy,new service or production release",
+                "Run merged-source focused tests,TypeScript and guard checks; independent read-only review",
+                "Push exact reviewed preview source,observe deployment terminal state and protected route/auth/billing smoke; record rollback and actual evidence"
+              ],
+              "status": "VERIFIED",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "receipt": "fee-setup-preview-current.json",
+              "evidence": [
+                "39focusedtests,12guardcases,36browsercases,typegen/tsc/diff0,independentreviewPASS;protectedpreviewREADY;HTTP200/401/checkoutoff;productionunchanged"
+              ],
+              "scope": "Protected isolated preview integration and HTTP smoke only. Hosted Google/wallet interaction and actual account creation not verified."
             }
           ],
           "external_dependencies": [
