@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { discoverTokenizedStocks } from '@/lib/tokenizedStocks';
-import { rankStockChanges } from '@/lib/stockAnalytics';
+import { distribution, rankStockChanges } from '@/lib/stockAnalytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,10 @@ export async function GET() {
       mostTraded: traded.slice(0, 10),
       largestByMarketCap: largest.slice(0, 10),
       mostLiquid: liquid.slice(0, 10),
-      issuerMarketShare: [],
+      issuerMarketShare: distribution(result.assets, asset => asset.issuer.name),
+      categoryDistribution: distribution(result.assets, asset => asset.category),
+      sampleSize: result.assets.length,
+      priced: result.assets.filter(asset => !asset.stale && asset.tokenPriceUsd !== null).length,
       sectorDistribution: [],
       coverageLimitations: [
         'Heatmap, historical issuance trends, premium/discount ranking and traditional-market closure activity require additional verified feeds.',

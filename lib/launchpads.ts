@@ -1,0 +1,63 @@
+import type { CgPoolResource, CgTokenResource } from '@/types/coingecko';
+import { canonicalMintAddress } from '@/lib/portfolioQuotes';
+
+// Only direct bonding-curve DEX identifiers. A destination AMM is not proof of origin.
+// https://docs.coingecko.com/reference/pool-address
+// https://docs.meteora.ag/get-started
+export const venues = new Map([
+  ['pump-fun', 'Pump.fun'],
+  ['meteora-dbc', 'Meteora DBC'],
+]);
+
+function nonnegative(value: unknown) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+export function observedPools(pools: CgPoolResource[]) {
+  const seen = new Set<string>();
+  return pools.flatMap(pool => {
+    const attrs = pool.attributes;
+    if (!attrs?.address || seen.has(attrs.address)) return [];
+    seen.add(attrs.address);
+    const base = pool.relationships?.base_token?.data?.id;
+    const mint = base?.startsWith('solana_') ? canonicalMintAddress(base.slice(7)) : null;
+    const dex = pool.relationships?.dex?.data?.id ?? '';
+    const created = Date.parse(attrs.pool_created_at ?? '');
+    return [{
+      address: attrs.address, name: attrs.name || attrs.address,
+      dex, mint, venue: venues.get(dex) ?? 'Unclassified',
+      created: Number.isFinite(created) ? created : null,
+      volume: nonnegative(attrs.volume_usd?.h24),
+      reserve: nonnegative(attrs.reserve_in_usd),
+    }];
+  });
+}
+
+type Pool = ReturnType<typeof observedPools>[number];
+
+export function launchGroups(pools: Pool[], tokens: CgTokenResource[]) {
+  const progress = new Map(tokens.map(t => [t.attributes.address, t.attributes.launchpad_details]));
+  const grouped = new Map<string, Pool[]>();
+  for (const pool of pools) {
+    if (!grouped.has(pool.venue)) grouped.set(pool.venue, []);
+    grouped.get(pool.venue)!.push(pool);
+  }
+  return Array.from(grouped, ([venue, group]) => {
+    const rows = group.sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1)).map(pool => {
+      const details = pool.mint && venues.has(pool.dex) ? progress.get(pool.mint) : null;
+      const pct = nonnegative(details?.graduation_percentage);
+      return {
+        ...pool, completed: typeof details?.completed === 'boolean' ? details.completed : null,
+        graduation: pct !== null && pct <= 100 ? pct : null,
+      };
+    });
+    const measured = rows.flatMap(row => row.volume === null ? [] : [row.volume]);
+    return {
+      venue, rows, measured: measured.length,
+      volume: measured.length ? measured.reduce((sum, n) => sum + n, 0) : null,
+    };
+  }).sort((a, b) => Number(a.venue === 'Unclassified') - Number(b.venue === 'Unclassified') ||
+    b.rows.length - a.rows.length);
+}
