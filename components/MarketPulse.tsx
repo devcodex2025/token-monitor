@@ -63,6 +63,7 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
   </section>;
   const slices = quotes.map((q,i) => ({ label: q.symbol, value: q.volume ?? 0, color: palette[i] }));
   const total = slices.reduce((sum,s) => sum + s.value, 0);
+  const preview = hover === null ? undefined : slices[hover];
   const selected = slices.findIndex(slice => slice.label === selectedVolume);
   const volume = slices[selected]?.value ?? total;
   const label = slices[selected]?.label ?? 'Total';
@@ -89,7 +90,14 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
     </div>
     <div className="pulse-volume">
       <h2>Volume split <small>24h · {quotes.length} assets</small></h2>
-      {complete && <div className="pulse-ring" role="group" aria-label="24-hour volume in USD">
+      {complete && <div className="pulse-ring" role="group" aria-label="24-hour volume in USD"
+        onPointerMove={event => {
+          const ring = event.currentTarget;
+          const bounds = ring.getBoundingClientRect();
+          ring.dataset.tipBelow = String(event.clientY < bounds.top + bounds.height / 2);
+        }}
+        onKeyDown={event => { if (event.key === 'Escape') setHover(null); }}
+      >
         <ParticleReveal bleed={28} spread={64} maxParticles={2400} flight={[350, 850]} leadIn={240}>
           <PieChart hoveredIndex={selected < 0 ? hover : selected} onHoverChange={setHover} data={slices} size={164} innerRadius={53} padAngle={0.04} cornerRadius={4}>
             {slices.map((s, i) => (
@@ -103,6 +111,12 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
             ))}
           </PieChart>
         </ParticleReveal>
+        {preview && (
+          <div className="pulse-tooltip" role="tooltip">
+            <div><strong>{preview.label}</strong> · 24h volume · {(preview.value / total * 100).toFixed(1)}%</div>
+            <b>{usd(preview.value)}</b>
+          </div>
+        )}
         <button type="button" className="pulse-total" onClick={() => setVolume(null)}
           disabled={selected < 0} title={usd(volume)} aria-label="Show total volume">
           <span aria-live="polite" aria-atomic="true">

@@ -671,8 +671,14 @@ export const PieSlice = memo(function PieSlice({
             if (!event.repeat) selection.toggle();
           }
         })}
-        onMouseEnter={() => setHoveredIndex(index)}
-        onMouseLeave={() => setHoveredIndex(null)}
+        onPointerEnter={event => {
+          if (event.pointerType !== "touch") setHoveredIndex(index);
+        }}
+        onPointerLeave={() => setHoveredIndex(null)}
+        onFocus={event => {
+          if (event.currentTarget.matches(":focus-visible")) setHoveredIndex(index);
+        }}
+        onBlur={() => setHoveredIndex(null)}
       />
 
       {/* Visible slice - animates based on hover effect, no pointer events */}

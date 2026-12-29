@@ -64,14 +64,29 @@ try {
         throw Error('No hit area');
       });
       if (mobile) await page.touchscreen.tap(x,y);
-      else await page.mouse.click(x,y);
+      else {
+        await page.mouse.move(x,y);
+        const tip = ring.getByRole('tooltip');
+        await tip.waitFor({timeout:3000});
+        assert.match(await tip.innerText(),new RegExp(symbol+' · 24h volume'));
+        assert.equal(await tip.locator('b').innerText(), '$'+[31,18,2][i]+',000,000,000.00');
+        if (i > 0) await check([31,18][i-1],symbols[i-1]);
+        await page.mouse.click(x,y);
+      }
       await page.mouse.move(0,0);
+      await ring.getByRole('tooltip').waitFor({state:'hidden',timeout:3000});
       await check([31,18,2][i],symbol);
       assert.equal(await sector.getAttribute('aria-pressed'),'true');
     }
     await center.click();
     await check(51,'Total');
     const first = ring.getByRole('button',{name:/^BTC/});
+    await center.focus();
+    await page.keyboard.press('Tab');
+    await first.focus();
+    await ring.getByRole('tooltip').waitFor({timeout:3000});
+    await first.press('Escape');
+    await ring.getByRole('tooltip').waitFor({state:'hidden',timeout:3000});
     await first.press('Enter');
     await check(31,'BTC');
     await first.press('Space');
