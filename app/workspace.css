@@ -160,7 +160,7 @@
 
 .tour-budget select {width:100%; margin-top:6px; background:rgb(var(--tm-input)); color:rgb(var(--tm-text)); border:1px solid var(--edge); padding:12px; border-radius:12px; font-size:14px}
 .saved-order > .tour-action {display:flex; gap:8px; justify-content:center; align-items:center; animation:none}
-.saved-order > button svg {width:18px; height:18px; color:inherit}
+.saved-order > .tour-action svg {width:18px; height:18px; color:inherit}
 .saved-review {display:grid; gap:6px; min-width:0; font-size:14px}
 .saved-review small,.saved-review p {color:rgb(var(--tm-secondary));line-height:1.5}
 .saved-review code {overflow-wrap:anywhere; font-size:12px}
@@ -169,5 +169,22 @@
 .holdings-head h2 {font-size:18px; font-weight:600}
 .holdings-head h2 span {font-size:12px; background:rgb(var(--tm-accent)/.1); color:var(--ember); padding:3px 9px; border-radius:20px; vertical-align:middle}
 .holdings-head .tour-action {margin:0; padding:11px 20px}
-.holdings-head .saved-order:has(.saved-review) {width:100%; max-width:540px; margin-inline:auto}
-.holdings-head:has(.saved-review) h2 {width:100%}
+.account-order {max-width:680px; margin:auto; padding:clamp(18px,4vw,48px) 16px; font-size:14px}
+.account-order > a {color:var(--ember); font-weight:550}
+.account-order h1 {font-size:clamp(30px,4vw,44px); font-weight:650; letter-spacing:-.05em; margin:20px 0 4px}
+.account-order p,.account-order small {color:rgb(var(--tm-secondary)); line-height:1.55}
+.account-order section {margin:24px 0; padding:clamp(16px,3vw,30px); background:rgb(var(--tm-panel)); border:1px solid var(--edge); border-radius:22px}
+.account-order header,.checkout-wallet,.order-presets {display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between}
+.account-order h2 {font-size:19px; font-weight:600; letter-spacing:-.03em}
+.account-order header span {color:var(--ember); background:rgb(var(--tm-accent)/.1); border-radius:30px; padding:5px 12px; font-size:12px}
+.checkout-wallet {margin:20px 0; padding:14px; background:rgb(var(--tm-side)); border-radius:14px}
+.checkout-wallet .tm-icon {color:var(--ember);width:20px}
+.checkout-wallet span:nth-child(2) {flex:1 1 130px; overflow-wrap:anywhere; font-size:13px}
+.checkout-wallet button,.order-presets button {border:1px solid rgb(var(--tm-line)); padding:10px 12px; border-radius:10px; font-weight:550; font-size:13px}
+.checkout-wallet button,.order-presets button[aria-pressed=true],.order-presets button:hover {color:var(--ember); background:rgb(var(--tm-tint)); border-color:rgb(var(--tm-outline))}
+.order-presets {margin-bottom:8px}
+.order-presets button {flex:1 1 90px}
+.account-order button:disabled {opacity:.5}
+.account-order .tour-row code {flex:1 1 60%}
+.account-order .tour-row small {width:100%; text-align:right}
+.account-order .tour-action {animation:none}

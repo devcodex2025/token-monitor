@@ -109,6 +109,7 @@ export default async function AccountPage() {
                     <Link href={path} className={action}>{portfolio ? 'Open portfolio' : user ? 'Create portfolio' : 'View demo portfolio'}</Link>
                     {portfolio && (
                       <>
+                        <Link href={'/account/buy?portfolio='+type} className={action}>Buy in One Click</Link>
                         <Link href={`${path}/history`} className="hover:underline">History</Link>
                         <Link href={`${path}/analytics`} className="hover:underline">Analytics</Link>
                         <Link href={`${path}#json-import`} className="hover:underline">JSON import <span className="text-xs text-terminal-muted">· Premium</span></Link>

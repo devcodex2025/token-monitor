@@ -26,12 +26,24 @@ try {
   await page.locator('.tour-install button:enabled').waitFor();
   await page.locator('.tour-steps button').nth(3).click();
   await page.locator('.tour-budget select').selectOption('crypto');
-  const buy=page.locator('.saved-order > button').first();
+  const buy=page.locator('.saved-order > a').first();
   await buy.click();
   await page.getByText(/Purchases paused/).waitFor();
+  assert.match(page.url(),/account\/buy\?portfolio=crypto$/);
+  await page.getByRole('button',{name:'Connect wallet'}).click();
+  await page.locator('.wallet-adapter-modal').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'250 USDC'}).click();
+  assert.match(await page.locator('.saved-review').innerText(),/187.5 USDC/);
+  assert.match(await page.locator('.saved-review').innerText(),/1.25 USDC/);
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:900});
+    assert(await page.locator('.account-order').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
   assert.deepEqual(await page.locator('.saved-review strong').allTextContents(),['75%','25%']);
   await page.goto('/portfolios');
-  await page.locator('.saved-order > button').nth(1).click();
+  await page.locator('.saved-order > a').first().click();
+  await page.waitForURL('**/account/buy?portfolio=stocks');
   await page.getByText(/Purchases paused/).waitFor();
   await page.goto('/portfolios/crypto');
   await buy.click();
@@ -39,11 +51,16 @@ try {
   await page.getByLabel('Total budget · USDC').fill('1000');
   assert.match(await page.locator('.saved-review').innerText(),/5 USDC/);
   for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/current market value/],[Array(6).fill(holdings[0]),/up to five/]]) {
-    await buy.click(); positions=rows; await buy.click();
+    positions=rows; await page.reload();
     await page.locator('.saved-review').getByText(notice).waitFor();
     assert.equal(await page.locator('.saved-review input').count(),0);
   }
-  await buy.click();
+  saved=[portfolios[0]];
+  await page.reload();
+  await page.locator('.account-order').getByText('Create a portfolio first.').waitFor();
+  saved=portfolios; positions=holdings;
+  await page.goto('/portfolios/crypto');
+  await buy.waitFor();
   for(const theme of ['standard','orange']){
     if(theme==='orange') await page.getByRole('switch',{name:'Orange theme'}).click();
     await page.waitForSelector('html[data-theme='+theme+']');

@@ -6,6 +6,10 @@ import { FULL_WEIGHT } from '@/lib/portfolioImportFormat';
 import { quantityUnitsToString } from '@/lib/portfolioAccounting';
 import { portfolioRows, USDC_MINT } from '@/lib/portfolioSwap';
 import PortfolioCheckout from './PortfolioCheckout';
+import Link from 'next/link';
+import SignInModal from './SignInModal';
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import HeroIcon from './HeroIcon';
 
 type Saved = { id: string; portfolioType: 'crypto' | 'stocks' };
@@ -36,11 +40,18 @@ function allocation(positions: Position[]) {
 }
 
 export function SavedPortfolioBuy({portfolio}: {portfolio: Saved}) {
-  const [open,setOpen] = useState(false);
+  return <div className="saved-order">
+    <Link className="tour-action" href={'/account/buy?portfolio='+portfolio.portfolioType}>
+      <HeroIcon name="wallet"/>Buy in One Click
+    </Link>
+  </div>;
+}
+
+function SavedReview({portfolio}: {portfolio: Saved}) {
   const [data,setData] = useState<ReturnType<typeof allocation>>();
   const [error,setError] = useState('');
   useEffect(() => {
-    if (!open) return;
+
     const controller = new AbortController();
     async function load() {
       let message = 'Could not load holdings. Close and retry.';
@@ -59,23 +70,22 @@ export function SavedPortfolioBuy({portfolio}: {portfolio: Saved}) {
     }
     void load();
     return () => controller.abort();
-  },[open,portfolio.id]);
-  return <div className="saved-order">
-    <button className={open ? 'tour-clear' : 'tour-action'} aria-expanded={open}
-      onClick={()=>{setData(undefined);setError('');setOpen(!open)}}>
-      {!open && <HeroIcon name="wallet"/>}{open ? 'Close order review' : 'Buy in One Click'}
-    </button>
-    {open && <div className="saved-review">
-      <b>Real purchase · Solana mainnet</b>
+  },[portfolio.id]);
+  return <div className="saved-review">
       {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading holdings…</p> : <>
         <small>Budget follows current market weights. Virtual cash is excluded. Network fees may apply even if the transaction fails.</small>
-        <PortfolioCheckout rows={data.rows} symbols={data.symbols}/>
+        <PortfolioCheckout rows={data.rows} symbols={data.symbols} account/>
       </>}
-    </div>}
   </div>;
 }
 
-export default function SavedPortfolioPicker({openImport}: {openImport:()=>void}) {
+export default function SavedPortfolioPicker({openImport,accountType}: {openImport?:()=>void; accountType?:Saved['portfolioType']}) {
+  const {data} = useSession();
+  return <Picker key={data?.user?.id + ':' + accountType} openImport={openImport} accountType={accountType}/>;
+}
+
+function Picker({openImport,accountType}: {openImport?:()=>void; accountType?:Saved['portfolioType']}) {
+  const [signIn,setSignIn] = useState(false);
   const {status,data} = useSession();
   const user = data?.user?.id;
   const [list,setList] = useState<Saved[] | null>();
@@ -97,6 +107,17 @@ export default function SavedPortfolioPicker({openImport}: {openImport:()=>void}
   const current = list?.find(p=>p.id===selected) ?? list?.[0];
   if (status==='loading' || (user && list===undefined)) return <p role="status">Checking saved portfolios…</p>;
   if (status==='authenticated' && (!user || list===null)) return <p role="alert">Could not load portfolios. <button className="tour-clear" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>;
+  if (accountType) {
+    if (!user) return <>
+      <button className="tour-action" onClick={()=>setSignIn(true)}>Sign in to access your portfolio</button>
+      <SignInModal open={signIn} onClose={()=>setSignIn(false)}/>
+    </>;
+    const match = list?.find(p=>p.portfolioType===accountType);
+    return match ? <SavedReview key={match.id} portfolio={match}/> : <>
+      <p>Create a portfolio first.</p>
+      <Link className="tour-action" href={'/portfolios/'+accountType}>Create portfolio</Link>
+    </>;
+  }
   return <>
     {user && current ? <>
       <label className="tour-budget">Demo portfolio
@@ -112,4 +133,16 @@ export default function SavedPortfolioPicker({openImport}: {openImport:()=>void}
     <small className="block mt-3">0.5% platform fee · Up to 0.5% slippage per swap</small>
     <button className="tour-clear" onClick={openImport}>Import portfolio.json</button>
   </>;
+}
+
+export function WalletControl() {
+  const {publicKey,disconnect,connecting} = useWallet();
+  const {setVisible} = useWalletModal();
+  return <div className="checkout-wallet">
+    <HeroIcon name="wallet"/>
+    <span>{publicKey ? <code>{publicKey.toBase58()}</code> : 'Solana wallet'}</span>
+    <button disabled={connecting} onClick={()=>publicKey ? void disconnect() : setVisible(true)}>
+      {connecting ? 'Connecting…' : publicKey ? 'Disconnect' : 'Connect wallet'}
+    </button>
+  </div>;
 }

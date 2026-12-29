@@ -14,7 +14,7 @@ const units = (n: bigint, decimals=6) => {
   return String(n/scale)+(fraction ? '.'+fraction : '');
 };
 
-export default function PortfolioCheckout({rows,symbols}:{rows: WeightedImportRow[]; symbols?: string[]}) {
+export default function PortfolioCheckout({rows,symbols,account}:{account?:boolean; rows: WeightedImportRow[]; symbols?: string[]}) {
   const {connection} = useConnection();
   const {publicKey,signTransaction} = useWallet();
   const {setVisible} = useWalletModal();
@@ -51,7 +51,7 @@ export default function PortfolioCheckout({rows,symbols}:{rows: WeightedImportRo
     },Math.max(0,order.expires-Date.now()));
     return ()=>clearTimeout(timer);
   },[order]);
-  let plan;
+  let plan: ReturnType<typeof allocatePortfolio> | undefined;
   try { plan=allocatePortfolio(rows,budget); } catch { /* Show validation at review. */ }
 
   async function review() {
@@ -107,10 +107,14 @@ export default function PortfolioCheckout({rows,symbols}:{rows: WeightedImportRo
       <input placeholder="0.00" inputMode="decimal" value={budget} disabled={busy || !!receipt}
         onChange={e=>{setBudget(e.target.value);setOrder(undefined);setStatus('')}}/>
     </label>
+    {account && <div className="order-presets">{['50','100','250','500'].map(amount=>
+      <button key={amount} disabled={busy || !!receipt} aria-pressed={budget===amount}
+        onClick={()=>{setBudget(amount);setOrder(undefined);setStatus('')}}>{amount} USDC</button>)}</div>}
     <small>Includes 0.5% platform fee{plan && ' · '+units(plan.fee)+' USDC'}. Slippage limit 0.5% per swap.</small>
     <div className="tour-list">{rows.map(({mint,weight},i)=>
       <div className="tour-row" key={mint}>
         {symbols && <b>{symbols[i]}</b>}<code>{mint}</code><strong>{weight}%</strong>
+        {account && plan && <small>{units(plan.legs[i].amount)} USDC</small>}
         {order && <small>Minimum received · {units(BigInt(order.rows[i].minimum),order.rows[i].decimals)}</small>}
       </div>)}</div>
     {order && <p>Pay {units(order.total)} USDC plus {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts. Wallet <code>{order.wallet}</code></p>}
@@ -122,10 +126,10 @@ export default function PortfolioCheckout({rows,symbols}:{rows: WeightedImportRo
       }}>I checked the result · Clear receipt</button>
     </> : !available ? <p role="status">{available===false
       ? 'Purchases paused. The USDC fee account could not be verified.' : 'Checking mainnet availability…'}</p>
-      : !wallet ? <button className="tour-action" onClick={()=>setVisible(true)}>Connect wallet</button>
+      : !wallet ? account ? <p>Connect your wallet above to review the order.</p> : <button className="tour-action" onClick={()=>setVisible(true)}>Connect wallet</button>
       : !signTransaction || !navigator.locks ? <p>Use a wallet with transaction signing and a browser with Web Locks.</p>
-      : <button className="tour-action" disabled={busy || !budget} onClick={order ? buy : review}>
-          {order ? 'Buy portfolio · '+units(order.total)+' USDC' : 'Review portfolio'}
+      : <button className="tour-action" disabled={busy || !plan} onClick={order ? buy : review}>
+          {order ? 'Buy in One Click · '+units(order.total)+' USDC' : 'Review portfolio'}
         </button>}
     {status && <p role="status">{status}</p>}
   </>;
