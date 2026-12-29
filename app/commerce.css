@@ -278,6 +278,8 @@
   .tm-footer-coin-spin, .tm-footer-coin::before {animation-name: none}
 }
 .tm-footbody {
+  /* Paint the 1px overlap above the SVG's antialiased bottom edge. */
+  position: relative;
   background: var(--foot);
   padding: 10px clamp(20px, 4vw, 56px) 24px;
   margin-top: -1px;
