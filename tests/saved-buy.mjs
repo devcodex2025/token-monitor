@@ -1,0 +1,54 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome'});
+try {
+  const page=await browser.newPage({baseURL:process.env.TM_URL || 'http://localhost:3187', reducedMotion:'reduce'});
+  page.setDefaultTimeout(15000);
+  const errors=[];
+  page.on('pageerror',e=>{console.log(e.stack?.slice(0,350));errors.push(e.message)});
+  const portfolios=['stocks','crypto'].map(id=>({id,portfolioType:id,userId:'test',sessionId:id,initialCapitalCents:'10000',cashBalanceCents:'2000',reservedCashCents:'0'}));
+  const holdings=['JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN','DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'].map((assetMint,id)=>({id,assetMint,assetName:['Jupiter','Bonk'][id],assetSymbol:['JUP','BONK'][id],marketValueCents:id?'2000':'6000',quantityUnits:'100000000',returnPct:id?-1.25:4.35,unrealizedPnlCents:id?'-50':'200'}));
+  let positions=holdings, saved=portfolios;
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(!path.startsWith('/api/demo-portfolios') && path!='/api/auth/session') return route.fulfill({status:503,json:{}});
+    const json=path==='/api/auth/session'?{user:{id:'test',name:'Tester'},expires:'2099-01-01'}:
+      path==='/api/demo-portfolios'?{portfolios:saved}:path.endsWith('/positions')?{positions}:{};
+    return route.fulfill({json});
+  });
+  await page.route('https://api.mainnet-beta.solana.com/**',route=>{
+    const body=route.request().postDataJSON();
+    assert.equal(body.method,'getAccountInfo');
+    return route.fulfill({json:{jsonrpc:'2.0',id:body.id,result:{context:{slot:123},value:null}}});
+  });
+  await page.goto('/');
+  await page.locator('.tour-install button:enabled').waitFor();
+  await page.locator('.tour-steps button').nth(3).click();
+  await page.locator('.tour-budget select').selectOption('crypto');
+  const buy=page.locator('.saved-order > button').first();
+  await buy.click();
+  await page.getByText(/Purchases paused/).waitFor();
+  assert.deepEqual(await page.locator('.saved-review strong').allTextContents(),['75%','25%']);
+  await page.goto('/portfolios');
+  await page.locator('.saved-order > button').nth(1).click();
+  await page.getByText(/Purchases paused/).waitFor();
+  await page.goto('/portfolios/crypto');
+  await buy.click();
+  await page.getByText(/Purchases paused/).waitFor();
+  await page.getByLabel('Total budget · USDC').fill('1000');
+  assert.match(await page.locator('.saved-review').innerText(),/5 USDC/);
+  for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/current market value/],[Array(6).fill(holdings[0]),/up to five/]]) {
+    await buy.click(); positions=rows; await buy.click();
+    await page.locator('.saved-review').getByText(notice).waitFor();
+    assert.equal(await page.locator('.saved-review input').count(),0);
+  }
+  await buy.click();
+  if(process.env.TM_SCREEN) await page.screenshot({path:process.env.TM_SCREEN});
+  saved=[];
+  await page.goto('/');
+  await page.locator('.tour-install button:enabled').waitFor();
+  await page.locator('.tour-steps button').nth(3).click();
+  await page.getByText(/Create a portfolio first/).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS saved portfolios, picker, holdings, fee guard, invalid and empty states');
+} finally {await browser.close()}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ShimmeringText } from '@/components/bklit/shimmering-text';
 import { FadeContent } from '@/components/react-bits/Effects';
 import DashboardShell from '@/components/DashboardShell';
+import { SavedPortfolioBuy } from '@/components/SavedPortfolioBuy';
 import SignInModal from '@/components/SignInModal';
 
 export default function PortfoliosPage() {
@@ -121,6 +122,7 @@ export default function PortfoliosPage() {
                     >
                       Open Portfolio
                     </Link>
+                    {portfolio && <SavedPortfolioBuy key={portfolio.id} portfolio={portfolio}/>}
                   </article>
                 );
               })}

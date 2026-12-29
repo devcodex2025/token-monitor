@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
 import PortfolioCheckout from './PortfolioCheckout';
+import SavedPortfolioPicker from './SavedPortfolioBuy';
+import { useSession } from 'next-auth/react';
 import HeroIcon from './HeroIcon';
 import { MAX_IMPORT_BYTES, type WeightedImportRow } from '@/lib/portfolioImportFormat';
 import { portfolioRows } from '@/lib/portfolioSwap';
@@ -151,6 +153,7 @@ function PriceDemo() {
 }
 
 function Preview({ index, imported, onImport, openImport }: { openImport: () => void; index: number; imported: WeightedImportRow[] | null; onImport: (rows: WeightedImportRow[] | null) => void }) {
+  const {data: session} = useSession();
   const [error, setError] = useState('');
   async function read(file: File) {
     onImport(null);
@@ -182,11 +185,7 @@ function Preview({ index, imported, onImport, openImport }: { openImport: () => 
         {error && <p role="alert">{error}</p>}
         {imported && <button className="tour-clear" onClick={()=>onImport(null)}>Clear import</button>}
       </> : index === 2 ? (imported ? <PortfolioPrices rows={imported}/> : <PriceDemo />) : imported ?
-        <PortfolioCheckout rows={imported}/> : <>
-          <p>Import a portfolio to review the real order. Your wallet receives all tokens together. If one swap fails, none are bought.</p>
-          <small>0.5% platform fee · Up to 0.5% slippage per swap</small>
-          <button className="tour-action" onClick={openImport}>Import portfolio.json</button>
-        </>}
+        <PortfolioCheckout rows={imported}/> : <SavedPortfolioPicker key={session?.user?.id} openImport={openImport}/>}
       {index < 2 && <a className="tour-action" href={sample} download="portfolio.json">↓ &nbsp; {index ? 'Download sample JSON' : 'Generate sample JSON'}</a>}
     </div>
   </div>;

@@ -14,7 +14,7 @@ const units = (n: bigint, decimals=6) => {
   return String(n/scale)+(fraction ? '.'+fraction : '');
 };
 
-export default function PortfolioCheckout({rows}:{rows: WeightedImportRow[]}) {
+export default function PortfolioCheckout({rows,symbols}:{rows: WeightedImportRow[]; symbols?: string[]}) {
   const {connection} = useConnection();
   const {publicKey,signTransaction} = useWallet();
   const {setVisible} = useWalletModal();
@@ -110,7 +110,7 @@ export default function PortfolioCheckout({rows}:{rows: WeightedImportRow[]}) {
     <small>Includes 0.5% platform fee{plan && ' · '+units(plan.fee)+' USDC'}. Slippage limit 0.5% per swap.</small>
     <div className="tour-list">{rows.map(({mint,weight},i)=>
       <div className="tour-row" key={mint}>
-        <code>{mint}</code><strong>{weight}%</strong>
+        {symbols && <b>{symbols[i]}</b>}<code>{mint}</code><strong>{weight}%</strong>
         {order && <small>Minimum received · {units(BigInt(order.rows[i].minimum),order.rows[i].decimals)}</small>}
       </div>)}</div>
     {order && <p>Pay {units(order.total)} USDC plus {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts. Wallet <code>{order.wallet}</code></p>}

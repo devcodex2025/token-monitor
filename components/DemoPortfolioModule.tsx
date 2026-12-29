@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import SignInModal from '@/components/SignInModal';
 import { PreloaderPanel } from '@/components/Preloader';
+import { SavedPortfolioBuy } from './SavedPortfolioBuy';
 import PortfolioJsonImport from '@/components/PortfolioJsonImport';
 import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
 import type { OrderProcessorResult } from '@/lib/portfolioOrderProcessor';
@@ -486,7 +487,7 @@ export default function DemoPortfolioModule({
               {type === 'stocks' ? 'Stock' : 'Crypto'} Demo Portfolio
             </h1>
             <p className="mt-2 text-sm text-[#8e9db1]">
-              Simulated USD only. No real wallet balances or blockchain transactions.
+              Paper trades use virtual USD. Buying with USDC requires separate wallet approval.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -535,8 +536,9 @@ export default function DemoPortfolioModule({
         </section>
 
         <section id="demo-portfolio-holdings" className="scroll-mt-24 overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
-              <div className="border-b border-terminal-border px-4 py-3 text-sm font-semibold text-white">
-                Holdings
+              <div className="holdings-head" id="buy-portfolio">
+                <h2>Holdings <span>{positions.length}</span></h2>
+                <SavedPortfolioBuy key={portfolio.sessionId + revision} portfolio={portfolio}/>
               </div>
               {positions.length === 0 ? (
                 <div className="p-10 text-center text-sm text-terminal-muted">
