@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import WorkspaceIntro from '@/components/WorkspaceIntro';
 import DashboardShell from '@/components/DashboardShell';
-import AssetLogo, { StockLogo } from '@/components/AssetLogo';
+import MarketPulse, { Sparkline } from '@/components/MarketPulse';
+import { CountUp, FadeContent, SpotlightCard } from '@/components/react-bits/Effects';
+import { StockLogo } from '@/components/AssetLogo';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
 import HeroIcon from '@/components/HeroIcon';
 import { OrbLoader, QuoteCardSkeleton } from '@/components/Preloader';
@@ -39,16 +42,6 @@ function useFeed<T>(url: string, owner = 'public') {
     return () => { controller.abort(); clearTimeout(retry); clearInterval(timer); };
   }, [url, owner]);
   return result?.owner === owner ? result.data : undefined;
-}
-
-function Sparkline({ points }: { points: number[] }) {
-  if (!points || points.length < 2) return <span className="text-xs text-terminal-muted">No history</span>;
-  const min = Math.min(...points);
-  const span = Math.max(...points) - min || 1;
-  return <svg viewBox="0 0 132 46" aria-label="7-day price history">
-    <polyline stroke="rgb(var(--tm-accent))" strokeWidth="1.7" fill="none"
-      points={points.map((v,i) => [i*132/(points.length-1),44-42*(v-min)/span].join(',')).join(' ')} />
-  </svg>;
 }
 
 const tools = [
@@ -88,28 +81,16 @@ export default function Home() {
   const time = (stamp: number) => new Date(stamp).toLocaleString('en-GB',{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'}) + ' UTC';
   return <DashboardShell title="Home">
     <main className="workspace">
-      <div className="ws-head"><h1>Solana token tracker</h1><span>CoinGecko · USD · 24h change · 7d chart</span></div>
-      <p className="mb-4 max-w-3xl text-sm leading-6 text-terminal-secondary">
-        Track Solana trades by <a className="text-terminal-link" href="/monitor">token mint</a> or
-        explore <a className="text-terminal-link" href="/analytics/discovery">new and trending pools</a>.
-        Compare <a className="text-terminal-link" href="/guides/pool-liquidity">pool liquidity and volume</a> or
-        check <a className="text-terminal-link" href="/early-radar">buyer activity</a> without connecting a wallet.
-      </p>
+      <WorkspaceIntro />
       <div className="ws-head market-heading">
         <div className="flex items-center gap-3">
           <h2>Crypto markets</h2>
+          <span className="hidden text-xs text-terminal-muted md:inline">CoinGecko · USD · 24h change · 7d chart</span>
           {quotes === undefined && <OrbLoader state="connecting" size={20} label="Syncing prices" />}
         </div>
         <a href="/analytics">Token analytics <HeroIcon name="ArrowUpRight"/></a>
       </div>
-      <section aria-label="Market prices" className="ws-grid ws-markets" aria-busy={quotes === undefined}>
-        {quotes?.map(q => <a href={`/markets/${q.id}`} className="ws-quote text-left tm-fade-in" key={q.symbol}
-          aria-label={`Open ${q.symbol} price chart`}>
-          <div><strong><AssetLogo src={q.image} symbol={q.symbol}/>{q.symbol}
-            {q.change !== null && <small style={{color:q.change < 0 ? '#ff737d' : '#63df9c'}}>{q.change > 0 ? '+' : ''}{q.change.toFixed(2)}%</small>}
-          </strong><b>{usd(q.price)}</b></div><Sparkline points={q.points}/>
-        </a>) ?? (quotes === null ? <p>Market data unavailable</p> : <QuoteCardSkeleton count={3} />)}
-      </section>
+      <MarketPulse quotes={quotes} />
       <div className="ws-head market-heading">
         <div className="flex items-center gap-3">
           <h2>Most traded stocks</h2>
@@ -130,10 +111,10 @@ export default function Home() {
       <p className="mt-2 text-xs text-terminal-muted"><a href="/stocks" className="text-terminal-link">Solana tokenized stocks</a> · 7d chart · Ranked by 24h token volume among verified listings · ETFs excluded · CoinGecko / GeckoTerminal{stocks && ' · '+time(stocks.checkedAt)}</p>
       <div className="ws-head"><h2>Workspace</h2><span>{quotes && 'Prices as of ' + time(Math.min(...quotes.map(q => Date.parse(q.updated))))}</span></div>
       <section className="ws-grid" aria-label="Platform features">
-        {cards.map(([icon,name,href,value,label,action],i) => <a href={href} key={name} className="ws-tile">
+        {cards.map(([icon,name,href,value,label,action],i) => <SpotlightCard href={href} key={name} className="ws-tile">
           <i aria-hidden style={{backgroundPosition:(i%3*50)+'% '+(i<3?0:100)+'%'}} />
           <strong><HeroIcon name={icon}/>{name}</strong>
-          <b>{value}</b>
+          <b>{typeof value === 'number' ? <CountUp to={value}/> : value}</b>
           <span>
             {value === '—'
               ? ([quotes,radar,radar,saved,funds,alerts][i] === null
@@ -142,13 +123,13 @@ export default function Home() {
               : label}
           </span>
           <div>{action}<HeroIcon name="ArrowUpRight"/></div>
-        </a>)}
+        </SpotlightCard>)}
       </section>
       <div className="ws-head"><h2>More tools</h2><span>{radar && 'Radar scan · '+time(radar.meta.generatedAt)}</span></div>
-      <section className="ws-grid">{tools.map(([icon,label,...links]) => <article key={label} className="ws-tool">
+      <FadeContent className="ws-grid">{tools.map(([icon,label,...links]) => <article key={label} className="ws-tool">
         <strong><HeroIcon name={icon}/>{label}</strong>
         {[0,2,4].map(i => <a key={i} href={links[i]}>{links[i+1]}</a>)}
-      </article>)}</section>
+      </article>)}</FadeContent>
       <div className="ws-head"><h2>Research guides</h2><a href="/guides" className="text-sm text-terminal-link">All guides →</a></div>
       <div className="ws-grid">
         <a className="ws-tool hover:border-terminal-accent" href="/guides/solana-token-mint"><strong><HeroIcon name="search"/>Verify a Solana mint</strong></a>

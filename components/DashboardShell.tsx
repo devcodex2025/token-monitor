@@ -251,8 +251,18 @@ export default function DashboardShell({ children, title }: { children: ReactNod
             <span className="tm-brand-icon" aria-hidden="true" />
             <span className="text-sm font-bold hidden min-[470px]:inline">Token Monitor</span>
           </Link>
+          <nav className="tm-shortcuts" aria-label="Quick access">
+            {[
+              ['Overview', '/'], ['Analytics', '/analytics'], ['Stocks', '/stocks'], ['Portfolios', '/portfolios'],
+            ].map(([label, href]) => (
+              <Link key={href} href={href} prefetch={false}
+                aria-current={pathname === href ? 'page' : undefined}>
+                {label}
+              </Link>
+            ))}
+          </nav>
           <WorkspaceSearch />
-          {title && <div className="hidden text-sm font-semibold text-[#cbd5e5] xl:block">{title}</div>}
+          {title && <div className="sr-only">{title}</div>}
           <ThemeSwitcher />
           {status === 'authenticated' ? (
             <div className="ml-auto flex items-center gap-2">

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { validateSolanaAddress, shortenAddress } from '@/lib/utils';
+import { sampleMints } from './SampleMints';
 import TokenInput from '@/components/TokenInput';
 import DateRangePicker from '@/components/DateRangePicker';
 import dynamic from 'next/dynamic';
@@ -189,10 +190,20 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
   const wsRef = useRef<EventSource | WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load saved token address from localStorage on mount
+  const [samplePending, setSamplePending] = useState(false);
+  const feed = useRef<HTMLDivElement>(null);
+  function selectSample(tokenAddress: string) {
+    setConfig(prev => ({ ...prev, tokenAddress, mode: 'all' }));
+    setSamplePending(true);
+  }
+
   useEffect(() => {
     const savedAddress = localStorage.getItem('lastTokenAddress');
-    if (savedAddress) {
+    const symbol = new URLSearchParams(location.search).get('sample');
+    const sample = location.pathname === '/monitor' && !location.hash && sampleMints.find(item => item.symbol === symbol);
+    if (sample) {
+      selectSample(sample.mint);
+    } else if (savedAddress) {
       setConfig((prev) => ({ ...prev, tokenAddress: savedAddress }));
     }
     localStorage.removeItem('heliusApiKey');
@@ -252,7 +263,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     setConfig((prev) => ({ ...prev, heliusApiKey: '' }));
   };
 
-  const startMonitoring = async () => {
+  const startMonitoring = async (sample = false) => {
     const run = ++monitorRun.current;
     paginationRetryAt.current = 0;
     if (!config.tokenAddress) {
@@ -266,7 +277,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
     }
 
     // Save token address to localStorage
-    localStorage.setItem('lastTokenAddress', config.tokenAddress);
+    if (!sample) localStorage.setItem('lastTokenAddress', config.tokenAddress);
 
     setIsLoading(true);
     setConnectionStatus('connecting');
@@ -348,6 +359,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
         }
         const txs = data.transactions || [];
         setTransactions(txs);
+        if (sample) requestAnimationFrame(() => feed.current?.scrollIntoView({ block: 'start' }));
         setLastUpdatedAt(typeof data.fetchedAt === 'number' ? data.fetchedAt : Date.now());
 
         if (data.lastSignature) {
@@ -403,6 +415,18 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
       if (run === monitorRun.current) setIsLoading(false);
     }
   };
+
+  // Start only after the selected mint and history mode have committed together.
+  useEffect(() => {
+    if (!samplePending) return;
+    setSamplePending(false);
+    const url = new URL(location.href);
+    if (url.searchParams.has('sample')) {
+      url.searchParams.delete('sample');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    void startMonitoring(true);
+  }, [samplePending]);
 
   const loadMore = async () => {
     if ((transactions.length === 0 && !lastScannedSignature) || isLoadingMore || Date.now() < paginationRetryAt.current) return;
@@ -1059,9 +1083,9 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Control Panel */}
           <div className="lg:col-span-1 space-y-6">
-            <div className="terminal-panel p-5 space-y-6 sticky top-6">
+            <div className="terminal-panel p-5 space-y-6 sticky top-20">
               <div className="flex items-center gap-2 text-terminal-text font-semibold border-b border-terminal-border/50 pb-3">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-terminal-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-terminal-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                 </svg>
                 Configuration
@@ -1097,6 +1121,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               )}
 
               <TokenInput
+                onSample={selectSample}
                 value={config.tokenAddress}
                 onChange={(address) =>
                   setConfig((prev) => ({ ...prev, tokenAddress: address }))
@@ -1186,7 +1211,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               <div className="pt-2">
                 {!isMonitoring ? (
                   <button
-                    onClick={startMonitoring}
+                    onClick={() => void startMonitoring()}
                     disabled={isLoading || !config.tokenAddress}
                     className="w-full terminal-button-primary flex items-center justify-center gap-2 py-3 shadow-lg shadow-terminal-success/20 hover:shadow-terminal-success/30 hover:-translate-y-0.5 transition-all"
                   >
@@ -1225,7 +1250,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           </div>
 
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
+          <div ref={feed} className="lg:col-span-2 space-y-6 scroll-mt-20">
             {pathname === '/monitor' && (
               <StatusBar
                 isMonitoring={isMonitoring}
@@ -1244,6 +1269,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
               </p>
             )}
             <TransactionFeed
+              historyLoaded={isMonitoring && config.mode === 'all'}
               transactions={transactions}
               onLoadMore={loadMore}
               isLoadingMore={isLoadingMore}

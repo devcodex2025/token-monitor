@@ -1,0 +1,172 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useInView } from 'motion/react';
+import HeroIcon from './HeroIcon';
+import { CountUp } from './react-bits/Effects';
+
+const skill = '/skills/token-monitor-portfolio/SKILL.md';
+const assets = [
+  { name: 'JUP', weight: '50', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
+  { name: 'BONK', weight: '30', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
+  { name: 'WIF', weight: '20', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
+];
+const sample = 'data:application/json;charset=utf-8,' + encodeURIComponent(
+  JSON.stringify(assets.map(({ mint, weight }) => ({ mint, weight })), null, 2)
+);
+const steps = [
+  {
+    title: 'Build with an AI Skill', icon: 'DocumentChartBar',
+    detail: 'Build your own Solana portfolio. Give the skill your tokens and target percentages, then ask it to generate portfolio.json.',
+    links: [['Download AI Skill', skill], ['View instructions', skill + '#token-monitor-portfolio-builder']],
+  },
+  {
+    title: 'Import', icon: 'Briefcase',
+    detail: 'Upload the JSON file to a Premium demo portfolio. Check each mint and its share of the budget.',
+    links: [['Import tokens', '/portfolios/crypto#json-import'], ['Import stocks', '/portfolios/stocks#json-import']],
+  },
+  {
+    title: 'Track in Real Time', icon: 'activity',
+    detail: 'Follow Solana trades as they happen. Check buys, sells and liquidity changes before you decide.',
+    links: [['Live Monitor', '/monitor'], ['Early Radar', '/early-radar']],
+  },
+  {
+    title: 'Buy in One Click', icon: 'wallet',
+    detail: 'Review prices and confirm the batch with virtual USD. Try the simulation here or open a demo portfolio.',
+    links: [['Demo portfolios', '/portfolios']],
+  },
+] as const;
+
+function Installer() {
+  const [origin, setOrigin] = useState('');
+
+  const [status, setStatus] = useState('Copy');
+  useEffect(() => {
+    setOrigin(window.location.origin);
+
+  }, []);
+  const command = 'npx skills add ' + origin + ' --skill token-monitor-portfolio';
+  useEffect(() => {
+    if (status === 'Copy') return;
+    const timer = setTimeout(() => setStatus('Copy'), 2500);
+    return () => clearTimeout(timer);
+  }, [status]);
+  return <div className="tour-install">
+    <div>
+      <b>Install AI Skill</b>
+      <button disabled={!origin} aria-live="polite" onClick={async () => {
+        try { await navigator.clipboard.writeText(command); setStatus('Copied'); }
+        catch { setStatus('Select text'); }
+      }}>
+        <svg width="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+          <rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v9a2 2 0 0 0 2 2h1"/>
+        </svg>{status}
+      </button>
+    </div>
+    <code>{origin && command}</code>
+    <small>Run in your project folder, then choose your AI assistant.</small>
+  </div>;
+}
+
+function Allocation() {
+  return <div className="tour-allocation">
+    <div className="tour-ring">
+      <svg viewBox="0 0 100 100" aria-hidden>
+        {assets.map(({ name, weight }, i) => <circle key={name} cx="50" cy="50" r="42" fill="none"
+          stroke="currentColor" strokeWidth="12" pathLength="100" strokeLinecap="round"
+          strokeDasharray={Number(weight) - 6 + ' 100'} strokeDashoffset={[-3,-53,-83][i]}/>)}
+      </svg>
+      <strong>100%</strong>
+    </div>
+    <div>{assets.map(({ name, weight }) => <div key={name}>
+      <b>{name}</b><span>{weight}%</span><i style={{width: weight + '%'}}/>
+    </div>)}</div>
+  </div>;
+}
+
+function PriceDemo() {
+  const [point, setPoint] = useState(6);
+  const prices = [1000,1012,1006,1032,1021,1034,1052,1040,1056,1075,1062,1084];
+  const coords = prices.map((p,i) => [i*30,100-(p-1000)]);
+  return <>
+    <div className="tour-kpi">${prices[point].toLocaleString('en-US')} <small>+{((prices[point]-1000)/10).toFixed(1)}%</small></div>
+    <svg className="tour-chart" viewBox="-8 0 346 116" aria-hidden
+      onPointerMove={event => {
+        const box = event.currentTarget.getBoundingClientRect();
+        setPoint(Math.max(0, Math.min(11, Math.round((event.clientX-box.left)/box.width*11))));
+      }}>
+      <defs><linearGradient id="tour-fill" x2="0" y2="1">
+        <stop stopColor="currentColor" stopOpacity=".4"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/>
+      </linearGradient></defs>
+      <polygon points={'0,116 '+coords.join(' ')+' 330,116'} fill="url(#tour-fill)"/>
+      <polyline points={coords.join(' ')} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" pathLength="1"/>
+      <path d={'M'+coords[point]+'V116'} stroke="currentColor" strokeDasharray="3 3"/>
+      <circle cx={coords[point][0]} cy={coords[point][1]} r="5" fill="currentColor"/>
+    </svg>
+    <input aria-label="Portfolio sample hour" type="range" min="0" max="11" value={point}
+      onChange={e => setPoint(Number(e.target.value))}/>
+    <small>{point + 9}:00 UTC · Sample portfolio value</small>
+  </>;
+}
+
+function Preview({ index }: { index: number }) {
+  const [bought, setBought] = useState(false);
+  return <div className="tour-preview">
+    <div className="tour-sheet">
+      <header><HeroIcon name={steps[index].icon} />{bought ? 'Demo positions' : ['AI assistant', 'portfolio.json', 'Portfolio value', 'Order review'][index]}<small>Demo</small></header>
+      {index === 0 ? <>
+        <p>“Use token-monitor-portfolio to generate portfolio.json with 50% JUP, 30% BONK and 20% WIF.”</p>
+        <Allocation />
+      </> : index === 2 ? <PriceDemo /> : <>
+        <div className="tour-kpi">$<CountUp to={1000} /> <small>{bought ? 'virtual USD invested' : 'virtual USD'}</small></div>
+        {assets.map(({name, mint, weight}, i) => <div className="tour-row" key={name + String(bought)} style={{animationDelay: i * 160 + 'ms'}}>
+          <b>{name}</b><small>{bought ? '✓ Simulated' : index === 1 ? mint.slice(0,4)+'…'+mint.slice(-4) : weight+'%'}</small>
+          <strong>${Number(weight)*10}</strong>
+        </div>)}
+      </>}
+      {index < 2 && <a className="tour-action" href={sample} download="portfolio.json">↓ &nbsp; {index ? 'Download sample JSON' : 'Generate sample JSON'}</a>}
+      {index === 3 && <button className="tour-action" onClick={() => setBought(!bought)} aria-live="polite">
+        {bought ? '✓ 3 simulated buys · Reset' : 'Simulate buy · $1,000'}
+      </button>}
+    </div>
+  </div>;
+}
+
+export default function WorkspaceIntro() {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const visible = useInView(ref, { amount: 0.25 });
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setPlaying(!motion.matches);
+    update();
+    motion.addEventListener('change', update);
+    return () => motion.removeEventListener('change', update);
+  }, []);
+  const step = steps[index];
+  return <section className="ws-intro" id="portfolio-tour" ref={ref} aria-labelledby="intro-title">
+    <div className="tour-body" onPointerDown={() => setPlaying(false)} onFocus={() => setPlaying(false)}>
+      <div className="tour-copy">
+        <small>Solana portfolio builder</small>
+        <h1 id="intro-title" key={index}>{step.title}</h1>
+        <p>{step.detail}</p>
+        <Installer />
+        <div className="tour-links" onPointerEnter={() => setPlaying(false)}>{step.links.map(([label, href]) =>
+          <a key={href} href={href} download={href === skill ? 'SKILL.md' : undefined}>{label}<HeroIcon name="ArrowUpRight"/></a>)}</div>
+      </div>
+      <Preview key={index} index={index}/>
+    </div>
+    <div className="tour-steps" role="group" aria-label="How Token Monitor works">
+      {steps.map(({title, icon}, i) => <button key={title} aria-pressed={i === index}
+        onClick={() => {setPlaying(false); setIndex(i);}}>
+        <HeroIcon name={icon}/>{title}
+        {index === i && <i style={{animationPlayState: playing && visible ? 'running' : 'paused'}}
+          onAnimationEnd={() => setIndex((i+1)%steps.length)}/>}
+      </button>)}
+      <button aria-label={playing ? 'Pause demo' : 'Play demo'} onClick={() => setPlaying(!playing)}>
+        <HeroIcon name={playing ? 'pause' : 'play'}/>
+      </button>
+    </div>
+  </section>;
+}

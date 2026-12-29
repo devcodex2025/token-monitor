@@ -386,7 +386,7 @@ const PieChartCore = memo(function PieChartCore({
         >
           {/* SVG layer with pie slices */}
           <svg
-            aria-hidden="true"
+            role="group"
             height={size}
             style={{
               gridArea: "1 / 1",
