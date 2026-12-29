@@ -19,7 +19,7 @@ export function session(time: number) {
   const phase = +parts.year < 2026 || +parts.year > 2028 ? 'Unknown' :
     ['Sat','Sun'].includes(parts.weekday) || holidays.has(date) ? 'Closed' :
     minute < 570 ? 'Before open' : minute < close ? 'Regular' : 'After close';
-  return { date, minute, close, phase };
+  return { date, minute, close, phase } as const;
 }
 
 export const quarter = 900000;
