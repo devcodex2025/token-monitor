@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { launchGroups, observedPools } from '../lib/launchpads';
+import type { CgPoolResource, CgTokenResource } from '../types/coingecko';
+
+const mint = 'So11111111111111111111111111111111111111112';
+function pool(address: string, dex: string, h24: string | null = null): CgPoolResource {
+  return {
+    id: address, type: 'pool', attributes: { address, name: 'pump-fun', volume_usd: { h24 } },
+    relationships: {
+      dex: { data: { id: dex, type: 'dex' } },
+      base_token: { data: { id: 'solana_' + mint, type: 'token' } },
+    },
+  };
+}
+const token = (value: number | null): CgTokenResource => ({
+  id: mint, type: 'token', attributes: { address: mint,
+    launchpad_details: { completed: false, graduation_percentage: value } },
+});
+
+test('known curve venues use exact IDs and exclude AMMs and pool names', () => {
+  const pools = observedPools([pool('1', 'pumpswap'), pool('2', 'pump-fun-v2'), pool('3', 'meteora-dbc'), pool('4', 'pump-fun')]);
+  const groups = launchGroups(pools, [token(30)]);
+  assert.deepEqual(groups.map(g => g.venue), ['Meteora DBC', 'Pump.fun', 'Unclassified']);
+  assert.equal(groups[2].rows.length, 2);
+  assert.equal(groups[2].rows[0].graduation, null);
+  assert.equal(groups[1].rows[0].graduation, 30);
+});
+test('deduplicates pool addresses, excludes missing volume and preserves zero', () => {
+  const [group] = launchGroups(observedPools([pool('1', 'pump-fun', '0'), pool('1', 'pump-fun', '99'),
+    pool('2', 'pump-fun', '5'), pool('3', 'pump-fun', '-7'), pool('4', 'pump-fun', '')]), []);
+  assert.equal(group.measured, 2);
+  assert.equal(group.volume, 5);
+  assert.equal(group.rows.length, 4);
+  assert.equal(group.rows[0].address, '2');
+  assert.equal(group.rows[0].completed, null);
+  assert.equal(launchGroups(observedPools([pool('a', 'pump-fun')]), [])[0].volume, null);
+});
+test('unknown and invalid progress never turn into a percentage', () => {
+  const pools = observedPools([pool('p', 'pump-fun')]);
+  for (const v of [null, 101, -1, Infinity]) assert.equal(launchGroups(pools, [token(v)])[0].rows[0].graduation, null);
+  assert.equal(launchGroups(pools, [token(0)])[0].rows[0].graduation, 0);
+  assert.deepEqual(launchGroups([], []), []);
+});
+test('a missing or non-Solana mint does not inherit another token’s progress', () => {
+  const sample = pool('p', 'pump-fun');
+  sample.relationships!.base_token!.data!.id = 'eth_' + mint;
+  const [row] = launchGroups(observedPools([sample]), [token(45)])[0].rows;
+  assert.equal(row.mint, null);
+  assert.equal(row.graduation, null);
+});
