@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
 import { getPortfolioById, getRawDatabase } from '@/lib/portfolioDb';
-import { getPortfolioQuote } from '@/lib/portfolioQuotes';
+import { getAllocationQuotes, getPortfolioQuote } from '@/lib/portfolioQuotes';
 import { grossValueCentsFromPriceUnits, priceUnitsToUsdString, legacyPriceCents, PRICE_UNITS_PER_CENT } from '@/lib/portfolioAccounting';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getAuthenticatedUser();
@@ -51,6 +51,23 @@ export async function GET(
     updatedAt: number;
   }>;
 
+  if (request.nextUrl.searchParams.get('purpose') === 'allocation') {
+    const held = rows.filter(row => BigInt(row.quantityUnits) > 0n);
+    const quotes = await getAllocationQuotes(held.map(row => row.assetMint), portfolio.portfolioType === 'stocks');
+    return NextResponse.json({
+      positions: held.map(({ assetMint, assetSymbol, quantityUnits }) => {
+        const quote = quotes.get(assetMint);
+        return {
+          assetMint, assetSymbol, quantityUnits,
+          allocationValueCents: quote
+            ? grossValueCentsFromPriceUnits(BigInt(quantityUnits), quote.priceUsdUnits).toString()
+            : null,
+          quoteTimestamp: quote?.quoteTimestamp ?? null,
+          delayed: quote?.stale ?? false,
+        };
+      }),
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   const positions = [];
   let incomplete = false;
   for (const row of rows) {

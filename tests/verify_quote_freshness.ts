@@ -52,7 +52,7 @@ axios.get = (async (url: string) => {
   }
   throw new Error('Unexpected request');
 }) as typeof axios.get;
-const { getPortfolioQuote, getPortfolioImportQuotes } = await import('../lib/portfolioQuotes');
+const { getAllocationQuotes, getPortfolioQuote, getPortfolioImportQuotes } = await import('../lib/portfolioQuotes');
 const { clearCoinGeckoCache } = await import('../lib/coingecko');
 try {
   const first = await getPortfolioQuote(mint);
@@ -118,6 +118,19 @@ try {
   const mixed = await getPortfolioImportQuotes(mints.slice(0, 2));
   assert.equal(mixed.get(mints[0])?.stale, true);
   assert.equal(mixed.get(mints[1])?.stale, false, 'each address keeps its own provider timestamp');
+  simpleBatchSizes.length = 0;
+  timestampOverrides.set(mints[0], now / 1000 - 1440);
+  timestampOverrides.set(mints[1], now / 1000 - 3600);
+  timestampOverrides.set(mints[2], now / 1000 + 1);
+  const allocation = await getAllocationQuotes(mints, true);
+  assert.deepEqual(simpleBatchSizes, [30, 20]);
+  assert.equal(allocation.size, 48);
+  assert.equal(allocation.get(mints[0])?.stale, true);
+  assert.equal(allocation.has(mints[1]), false);
+  assert.equal(allocation.has(mints[2]), false);
+  assert.equal((await getAllocationQuotes(mints.slice(0, 4), false)).size, 1);
+  onchainTimestamp = now / 1000 - 30;
+  assert.equal((await getAllocationQuotes([mints[0]], true)).get(mints[0])?.quoteTimestamp, now - 30000);
   console.log('Portfolio quote freshness uses per-asset provider timestamps, with dated on-chain fallback and 50-position batching');
 } finally {
   axios.get = originalGet;

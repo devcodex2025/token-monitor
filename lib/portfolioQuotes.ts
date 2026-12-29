@@ -113,6 +113,25 @@ function buildPortfolioQuote(
   };
 }
 
+// These estimates are only for splitting a user-entered budget, never for execution.
+export async function getAllocationQuotes(addresses: string[], stocks: boolean) {
+  const mints = [...new Set(addresses.filter(address => canonicalMintAddress(address)))];
+  const batches = [];
+  for (let i = 0; i < mints.length; i += 30) {
+    // Still seek a newer on-chain trade whenever the simple price is over a minute old.
+    batches.push(loadDatedPrices(mints.slice(i, i + 30), true, maxExecutionAge));
+  }
+  const quotes = new Map<string, PortfolioQuote>();
+  const maxAge = stocks ? 60 * maxExecutionAge : maxExecutionAge;
+  for (const batch of await Promise.all(batches)) {
+    for (const [mint, price] of batch) {
+      const quote = buildPortfolioQuote(mint, price, undefined, null, maxExecutionAge);
+      if (quote && Date.now() - quote.quoteTimestamp < maxAge) quotes.set(mint, quote);
+    }
+  }
+  return quotes;
+}
+
 export async function getPortfolioImportQuotes(mints: string[]): Promise<Map<string, PortfolioQuote>> {
   const batches: Promise<Array<PortfolioQuote | null>>[] = [];
   for (let start = 0; start < mints.length; start += 30) {

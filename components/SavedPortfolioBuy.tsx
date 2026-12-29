@@ -13,27 +13,28 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import HeroIcon from './HeroIcon';
 
 type Saved = { id: string; portfolioType: 'crypto' | 'stocks' };
-type Position = { assetMint: string; assetSymbol: string; quantityUnits: string; marketValueCents: string | null; stale: boolean };
+type Position = { assetMint: string; assetSymbol: string; quantityUnits: string; allocationValueCents: string | null; delayed: boolean; quoteTimestamp: number | null };
 
 function allocation(positions: Position[]) {
   const held = positions.filter(p => BigInt(p.quantityUnits) > 0n);
   if (!held.length) throw new Error('Add holdings to your demo portfolio first.');
   if (held.length > 50) throw new Error('Checkout supports up to 50 holdings. No holdings were excluded.');
   if (held.some(p => p.assetMint === USDC_MINT.toBase58())) throw new Error('USDC is the payment token. Remove it from the buy list first.');
-  if (held.some(p => p.stale || !p.marketValueCents || BigInt(p.marketValueCents) <= 0n))
-    throw new Error('Every holding needs a current market value. Refresh prices and try again.');
-  const total = held.reduce((sum,p) => sum + BigInt(p.marketValueCents!), 0n);
+  const missing = held.filter(p => !p.quoteTimestamp || !p.allocationValueCents || BigInt(p.allocationValueCents) <= 0n);
+  if (missing.length)
+    throw new Error('No recent positive valuation for ' + missing.map(p => p.assetSymbol || p.assetMint).join(', ') + '. No holdings were excluded.');
+  const total = held.reduce((sum,p) => sum + BigInt(p.allocationValueCents!), 0n);
   let cumulative = 0n;
   let allocated = 0n;
   const rows = held.map(p => {
-    cumulative += BigInt(p.marketValueCents!);
+    cumulative += BigInt(p.allocationValueCents!);
     const target = cumulative * FULL_WEIGHT / total;
     const weight = quantityUnitsToString(target - allocated);
     allocated = target;
     return { mint: p.assetMint, weight };
   });
   try {
-    return { rows: portfolioRows(rows), symbols: held.map(p => p.assetSymbol) };
+    return { oldest: Math.min(...held.map(p => p.quoteTimestamp!)), delayed: held.some(p => p.delayed), rows: portfolioRows(rows), symbols: held.map(p => p.assetSymbol) };
   } catch {
     throw new Error('Unable to verify all token addresses and weights.');
   }
@@ -49,14 +50,15 @@ export function SavedPortfolioBuy({portfolio}: {portfolio: Saved}) {
 
 function SavedReview({portfolio}: {portfolio: Saved}) {
   const [data,setData] = useState<ReturnType<typeof allocation>>();
+  const [refresh,setRefresh] = useState(0);
   const [error,setError] = useState('');
   useEffect(() => {
 
     const controller = new AbortController();
     async function load() {
-      let message = 'Could not load holdings. Close and retry.';
+      let message = 'Could not load holdings. Try refreshing prices.';
       try {
-        const response = await fetch('/api/demo-portfolios/'+encodeURIComponent(portfolio.id)+'/positions',
+        const response = await fetch('/api/demo-portfolios/'+encodeURIComponent(portfolio.id)+'/positions?purpose=allocation',
           {cache:'no-store', signal:controller.signal});
         if (!response.ok) throw new Error();
         const {positions} = await response.json();
@@ -70,10 +72,10 @@ function SavedReview({portfolio}: {portfolio: Saved}) {
     }
     void load();
     return () => controller.abort();
-  },[portfolio.id]);
+  },[portfolio.id,refresh]);
   return <div className="saved-review">
-      {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading holdings…</p> : <>
-        <small>Budget follows current market weights. Virtual cash is excluded. Network fees may apply even if the transaction fails.</small>
+      {error ? <p role="alert">{error} <button className="tour-clear" onClick={()=>{setError(''); setRefresh(n=>n+1)}}>Refresh prices</button></p> : !data ? <p role="status">Loading holdings…</p> : <>
+        <small>Budget follows estimated market weights. Oldest price as of {new Date(data.oldest).toLocaleString()}. {data.delayed && 'Stock prices may be delayed up to one hour. '}Swaps use new quotes. Virtual cash is excluded. Network fees may apply even if the transaction fails.</small>
         <PortfolioCheckout rows={data.rows} symbols={data.symbols} account/>
       </>}
   </div>;

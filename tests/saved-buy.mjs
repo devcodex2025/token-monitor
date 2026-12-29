@@ -14,6 +14,10 @@ try {
     const path=new URL(route.request().url()).pathname;
     if(path==='/api/analytics/discovery' && page.url().includes('/portfolios/crypto')) return route.fulfill({json:{data:[]}});
     if(!path.startsWith('/api/demo-portfolios') && path!='/api/auth/session') return route.fulfill({status:503,json:{}});
+    if(path.endsWith('/positions') && new URL(route.request().url()).searchParams.get('purpose')==='allocation'){
+      return route.fulfill({json:{positions:positions.map(p=>({...p,allocationValueCents:p.stale?null:p.marketValueCents,
+        quoteTimestamp:p.stale?null:Date.now()-(p.delayed?1440000:10000)}))}});
+    }
     const json=path==='/api/auth/session'?{user:{id:'test',name:'Tester'},expires:'2099-01-01'}:
       path==='/api/demo-portfolios'?{portfolios:saved}:path.endsWith('/positions')?{positions}:{};
     return route.fulfill({json});
@@ -51,14 +55,21 @@ try {
   await page.getByText(/Purchases paused/).waitFor();
   await page.getByLabel('Total budget · USDC').fill('1000');
   assert.match(await page.locator('.saved-review').innerText(),/5 USDC/);
-  for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/current market value/],[Array(51).fill(holdings[0]),/up to 50/]]) {
+  for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/valuation for JUP/],[Array(51).fill(holdings[0]),/up to 50/]]) {
     positions=rows; await page.reload();
     await page.locator('.saved-review').getByText(notice).waitFor();
     assert.equal(await page.locator('.saved-review input').count(),0);
   }
   positions=Array.from({length:8},(_,i)=>({...holdings[0],id:i,assetSymbol:'TEST'+i,
     assetMint:String(new PublicKey(new Uint8Array(32).fill(i+1)))}));
+  positions[0].delayed=true;
+  positions[6].stale=true;
   await page.goto('/account/buy?portfolio=stocks');
+  await page.locator('.saved-review').getByText(/valuation for TEST6/).waitFor();
+  assert.equal(await page.locator('.saved-review input').count(),0);
+  positions[6].stale=false;
+  await page.getByRole('button',{name:'Refresh prices'}).click();
+  await page.getByText(/Stock prices may be delayed/).waitFor();
   await page.getByLabel('Total budget · USDC').fill('800');
   assert.equal(await page.locator('.saved-review .tour-row').count(),8);
   assert.match(await page.locator('.batch-notice').innerText(),/1–1 of 8 · 100 USDC/);
