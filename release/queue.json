@@ -2875,7 +2875,7 @@
       "priority": 2,
       "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
       "plan": "release/AI_PORTFOLIO_COMMERCE_PROMO_PLAN.md",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution": "Planning only. No cloud workers, installations, paid keys, fee-account creation, signing, swaps or video generation started. Promote focused tasks with reproduction and executable checks before running.",
       "stack": "TypeScript MVP; optional later Rust ADR, no SDK-wide migration",
       "dependencies": [],
@@ -2904,9 +2904,9 @@
           "title": "Package a portfolio-building AI Skill with typed import output",
           "source": "User request 2026-12-27: AI Skill + two portfolio types + Jupiter buy with our fee; TypeScript MVP, devnet if supported, optional later Rust,15-second actual-UI promo",
           "files": [
-            "skills/token-monitor-portfolio/SKILL.md",
-            "skills/token-monitor-portfolio/examples",
-            "lib/portfolioImportFormat.ts"
+            ".agents/skills/token-monitor-portfolio/SKILL.md",
+            ".agents/skills/token-monitor-portfolio/scripts/validate.ts",
+            "tests/verify_portfolio_skill.ts"
           ],
           "dependencies": [],
           "acceptance": [
@@ -2918,8 +2918,10 @@
             "tests/verify_portfolio_import.ts"
           ],
           "role": "implementation",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            "ai-portfolio-skill-current.json; 6CLItests0,existingimport0,quick_validate0,typegen/tsc0,explicit hidden-script tsc0,independent supplied-identity forward-test0; no hosted import/trade or provider availability claim."
+          ]
         },
         {
           "id": "AI-PORTFOLIO-IMPORT-001",
@@ -2929,7 +2931,8 @@
           "files": [
             "components/PortfolioJsonImport.tsx",
             "tests/verify_portfolio_import_http.mjs",
-            "tests/verify_portfolio_import_browser.mjs"
+            "tests/verify_portfolio_import_browser.mjs",
+            "tests/verify_skill_import_integration.ts"
           ],
           "dependencies": [
             "AI-PORTFOLIO-SKILL-001"
@@ -2944,8 +2947,10 @@
             "tests/verify_portfolio_import_http.mjs"
           ],
           "role": "implementation",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            "skill-import-integration-current.json; local in-process actualCLI/NextRequest/session/PG integration5tests0,typegen/tsc/diff0,independentreview; nohosted/provider/browserclaim"
+          ]
         },
         {
           "id": "JUPITER-FEASIBILITY-001",
@@ -2965,8 +2970,11 @@
           ],
           "existing_tests": [],
           "role": "triage",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "VERIFIED",
+          "evidence": [
+            "jupiter-feasibility-current.json; officialcurrentdocs and2keylessno-takerGET200; selected/buildTypeScriptv0; devnetunverified,real execution/fee policy notverified.",
+            "Independent read-only docs/receipt review passed; diff0; researchonly,no live trading/devnet claim."
+          ]
         },
         {
           "id": "JUPITER-QUOTE-FEES-001",
@@ -2989,8 +2997,93 @@
           ],
           "existing_tests": [],
           "role": "implementation",
-          "status": "PLANNED",
-          "evidence": []
+          "status": "IN_PROGRESS",
+          "evidence": [
+            "User approved uniform50bps and suppliedrecipient. JUPITER-FEE-POLICY-001 purehelper VERIFIED after5tests/TypeScript/review; full quote/transaction/account/RPC/fee receipts remainopen.",
+            "JUPITER-BUILD-PREPARATION-001: combined11tests,typegen,tsc,diff exit0,independent review; no fetch/endpoint/execution.",
+            "JUPITER-BUILD-QUOTE-TRANSPORT-001:19combinedtests/typegen/tsc/diff0,independentreview;no actualprovider/signing/fee receipt claim.",
+            "Unsigned2ATAsetup8tests/typegen/tsc/diff0;readRPCestimate1513950lamports,independentreview;noaccountcreated.",
+            "Unsignedsetup1RPCsimulateHTTP200/errnull,28330units,independentreview;no actualaccountscreated."
+          ],
+          "implementation_children": [
+            {
+              "id": "JUPITER-FEE-POLICY-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-fee-policy-current.json",
+              "scope": "Pure policy helper only; no endpoint or network enforcement yet"
+            },
+            {
+              "id": "JUPITER-BUILD-PREPARATION-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-build-preparation-current.json",
+              "scope": "Strict request preparation only; quote response/RPC/transaction verification pending"
+            },
+            {
+              "id": "JUPITER-BUILD-QUOTE-TRANSPORT-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-build-quote-current.json",
+              "scope": "Offline boundedGET/response-summary only;instructions/feeapplication/RPC/endpoint integration pending"
+            },
+            {
+              "id": "JUPITER-FEE-ACCOUNT-DISCOVERY-001",
+              "status": "BLOCKED",
+              "receipt": "jupiter-fee-account-discovery-current.json",
+              "scope": "ActualUSDC/WSOLmint-specificownerreadsHTTP200/accountCount0;no creation/signing"
+            },
+            {
+              "id": "JUPITER-FEE-ACCOUNT-SETUP-PLAN-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-fee-setup-current.json",
+              "scope": "Unsignedsetup helper and readonlycostestimate;actualcreation/simulation/signing pending"
+            },
+            {
+              "id": "JUPITER-FEE-SETUP-SIMULATION-001",
+              "status": "VERIFIED",
+              "receipt": "jupiter-fee-setup-simulation-current.json",
+              "scope": "Actualunsignedread-onlyRPCsimulation errnull;notcreation/signing/submission"
+            },
+            {
+              "id": "JUPITER-FEE-SETUP-OPERATOR-UI-001",
+              "priority": 0,
+              "status": "VERIFIED",
+              "source": "Concrete wallet confirmation path for prepared/simulatedfeeaccounts;JUPITER-QUOTE-FEES-001",
+              "files": [
+                "app/account/fee-setup/page.tsx",
+                "app/commerce.css",
+                "components/FeeAccountSetup.tsx",
+                "lib/feeAccountSetupFlow.ts",
+                "lib/jupiterFeeAccountSetup.ts",
+                "lib/jupiterFeePolicy.ts",
+                "lib/solanaBuffer.ts",
+                "release/JUPITER_FEE_ACCOUNT_SETUP.md",
+                "release/VERIFICATION.md",
+                "release/queue.json",
+                "tests/fixtures/feeSetupWallet.ts",
+                "tests/verify_fee_account_setup_browser.mjs",
+                "tests/verify_fee_account_setup_flow.ts"
+              ],
+              "dependencies": [
+                "JUPITER-FEE-ACCOUNT-SETUP-PLAN-001",
+                "JUPITER-FEE-SETUP-SIMULATION-001"
+              ],
+              "acceptance": [
+                "Operator-only walletauthority and authenticatedsession UI,existingwalletadapter;read-onlyprepare displaysmainnet/accounts/currentcosts beforeexplicituserconfirmation",
+                "Freshmainnetgenesis/blockhash/rent/fee/simulation;walletswitch/expiry/duplicateprompt blocked; exactunsignedmessage remains unchanged aftersign",
+                "Singleconfirmedrawsend with noautoretries;persist signature and distinguishconfirmationunknown;no serverprivatekeys orhiddenfundsactions",
+                "Mocks only forsign/send;unit/TypeScript and390/1365both-theme browsercomponentfixtures,independent review,localcommit;no actualwalletaction duringverification"
+              ],
+              "receipt": "jupiter-fee-setup-ui-current.json",
+              "scope": "Operator wallet-confirmed setup UI; mocks for sign/send; no actual account creation or swap release claim",
+              "tested": "Протестовано",
+              "completed": "Виконано",
+              "evidence": [
+                "19unit,36browser,production build including TypeScript,diff checks exit0; final independent review PASS; commit hash recorded in external receipt."
+              ]
+            }
+          ],
+          "external_dependencies": [
+            "SuitableinitialUSDC/WSOLfeeaccountsnotfound;explicitwallet-approvedprovisioningrequired. Offlinevalidationworkstillactionable."
+          ]
         },
         {
           "id": "JUPITER-WALLET-BUY-001",

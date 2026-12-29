@@ -18,13 +18,21 @@ export async function GET(
   if (!portfolio) {
     return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
   }
-  const page = Math.max(1, Number(request.nextUrl.searchParams.get('page') || 1));
-  const limit = Math.min(
-    200,
-    Math.max(1, Number(request.nextUrl.searchParams.get('limit') || 50))
-  );
+  const page = Number(request.nextUrl.searchParams.get('page') || 1);
+  const requestedLimit = Number(request.nextUrl.searchParams.get('limit') || 50);
+  if (!Number.isSafeInteger(page) || page < 1 ||
+      !Number.isSafeInteger(requestedLimit) || requestedLimit < 1) {
+    return NextResponse.json({ error: 'Page and limit must be positive safe integers.' }, { status: 400 });
+  }
+  const limit = Math.min(200, requestedLimit);
   const side = request.nextUrl.searchParams.get('side');
+  if (side && side !== 'all' && side !== 'buy' && side !== 'sell') {
+    return NextResponse.json({ error: 'Side must be buy, sell, or all.' }, { status: 400 });
+  }
   const offset = (page - 1) * limit;
+  if (!Number.isSafeInteger(offset)) {
+    return NextResponse.json({ error: 'Requested page is too large.' }, { status: 400 });
+  }
   let sql = `
     SELECT id, portfolio_id AS "portfolioId", session_id AS "sessionId",
       asset_mint AS "assetMint", asset_name AS "assetName",
@@ -48,7 +56,8 @@ export async function GET(
     sql += ' AND side = ?';
     args.push(side);
   }
-  sql += ' ORDER BY executed_at DESC LIMIT ? OFFSET ?';
+  const countArgs = [...args];
+  sql += ' ORDER BY executed_at DESC, trade_sequence DESC LIMIT ? OFFSET ?';
   args.push(limit, offset);
   const rows = await getRawDatabase().prepare(sql).all(...args) as Array<Record<string, unknown>>;
   const trades = rows.map((row) => {
@@ -58,8 +67,8 @@ export async function GET(
   const countRow = await getRawDatabase().prepare(`
     SELECT COUNT(*) AS count
     FROM token_monitor.demo_portfolio_trades
-    WHERE portfolio_id = ?
-  `).get(portfolio.id) as { count: number };
+    WHERE portfolio_id = ? ${side === 'buy' || side === 'sell' ? 'AND side = ?' : ''}
+  `).get(...countArgs) as { count: number };
   return NextResponse.json({
     trades,
     pagination: {
