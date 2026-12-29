@@ -155,7 +155,7 @@ export default function TokenDetailPage({
                 Token Intelligence
               </p>
               <h1 className="mt-1 text-2xl font-bold text-white">
-                {token && <AssetLogo src={token.imageUrl} symbol={token.symbol} size={38}/>} {token ? `${token.symbol} · ${token.name}` : 'Solana Token'}
+                {token && <AssetLogo mint={token.mint} src={token.imageUrl} symbol={token.symbol} size={38}/>} {token ? `${token.symbol} · ${token.name}` : 'Solana Token'}
               </h1>
               <p className="mt-1 max-w-2xl break-all font-mono text-xs text-terminal-muted">
                 {mint}

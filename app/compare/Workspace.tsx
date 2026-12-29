@@ -191,7 +191,7 @@ export default function ComparePage() {
                               href={`/tokens/${result.mint}`}
                               className="font-semibold text-terminal-success hover:underline"
                             >
-                              <AssetLogo src={result.data.token.imageUrl} symbol={result.data.token.symbol} size={24}/> {result.data.token.symbol || result.data.token.name || 'Token'}
+                              <AssetLogo mint={result.mint} src={result.data.token.imageUrl} symbol={result.data.token.symbol} size={24}/> {result.data.token.symbol || result.data.token.name || 'Token'}
                             </a>
                             <div className="mt-1 max-w-48 truncate font-mono text-[10px] font-normal text-terminal-muted">
                               {result.mint}

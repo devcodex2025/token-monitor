@@ -35,5 +35,5 @@ export default function PortfolioAssetLogo({ type, mint, symbol, src, images, si
   type: PortfolioType; mint?: string; symbol: string; src?: string | null; images: Record<string, string>; size?: number;
 }) {
   const image = src || (mint === SOL_MINT && type === 'crypto' ? '/logos/solana-logomark.png' : mint ? images[mint] : null);
-  return <AssetLogo src={image} symbol={symbol} size={size} fallback={type === 'stocks' ? `/api/stocks/logo/${encodeURIComponent(symbol)}` : undefined} />;
+  return <AssetLogo type={type} mint={mint} src={image} symbol={symbol} size={size} fallback={type === 'stocks' ? `/api/stocks/logo/${encodeURIComponent(symbol)}` : undefined} />;
 }

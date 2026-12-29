@@ -1,5 +1,6 @@
 'use client';
 
+import MintBadge from './MintBadge';
 import RadarSnapshot from './RadarSnapshot';
 import { useCallback, useEffect, useState } from 'react';
 import { OrbLoader, PreloaderPanel } from '@/components/Preloader';
@@ -386,7 +387,7 @@ export default function EarlyRadar({ connectedAddress, onSelectToken, onAuditTok
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-white text-base truncate">
-                          {item.tokenSymbol}
+                          {item.tokenSymbol} <MintBadge mint={item.tokenAddress} />
                         </span>
                         <span className="text-xs text-terminal-muted truncate max-w-[160px]">
                           {item.tokenName}

@@ -1,5 +1,6 @@
 'use client';
 
+import MintBadge, { VerifiedBadge } from './MintBadge';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import SampleMints, { sampleMints } from './SampleMints';
@@ -10,6 +11,8 @@ import type { AccumulationSignalItem } from '@/types/coingecko';
 import type { TokenizedStock } from '@/types/tokenizedStocks';
 
 type Destination = {
+  tokenMint?: string;
+  verifiedStock?: boolean;
   label: string;
   detail: string;
   href: string;
@@ -109,19 +112,19 @@ export default function WorkspaceSearch() {
     .filter((row) => row.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5)
-    .map(({ item }): Destination => ({ label: item.tokenName, detail: item.tokenSymbol, href: `/tokens/${item.tokenAddress}`, kind: 'Token', icon: 'activity' })) : [];
+    .map(({ item }): Destination => ({ tokenMint: item.tokenAddress, label: item.tokenName, detail: item.tokenSymbol, href: `/tokens/${item.tokenAddress}`, kind: 'Token', icon: 'activity' })) : [];
   const stocks = (stockMatch?.data ?? []).map((item): Destination => ({
-    label: item.companyName, detail: item.tokenTicker, href: `/stocks/${item.mintAddress}`, kind: item.category, icon: 'BuildingLibrary',
+    verifiedStock: item.verificationStatus === 'verified', label: item.companyName, detail: item.tokenTicker, href: `/stocks/${item.mintAddress}`, kind: item.category, icon: 'BuildingLibrary',
   }));
   const direct: Destination[] = address ? [
     { label: 'Open token by mint', detail: shortenAddress(value, 7), href: `/tokens/${value}`, kind: 'Token', icon: 'activity' },
     { label: 'Inspect wallet address', detail: shortenAddress(value, 7), href: `/monitor?wallet=${encodeURIComponent(value)}#wallet-radar`, kind: 'Wallet', icon: 'wallet' },
   ] : [];
-  const results = [...new Map([
+  const results: Destination[] = [...new Map([
     ...direct,
     ...sampleMints.filter(({ symbol, mint }) => value && (mint === value || symbol.toLowerCase() === needle.replace(/^\$/, '')))
       .map(({ symbol, mint }): Destination => ({
-        label: symbol + ' trades', detail: shortenAddress(mint, 7), href: '/monitor?sample=' + symbol,
+        tokenMint: mint, label: symbol + ' trades', detail: shortenAddress(mint, 7), href: '/monitor?sample=' + symbol,
         kind: 'Recent trades', icon: 'activity',
       })),
     ...pages, ...stocks, ...poolMatches,
@@ -204,7 +207,7 @@ export default function WorkspaceSearch() {
             {results.map((item, index) => (
               <div key={item.href} id={`${listId}-${index}`} role="option" aria-selected={index === active} className="tm-search-result" onClick={() => navigate(item)}>
                 <HeroIcon name={item.icon} />
-                <span className="tm-search-result-copy"><strong>{item.label}</strong><small>{item.detail}</small></span>
+                <span className="tm-search-result-copy"><strong>{item.label} {item.verifiedStock && <VerifiedBadge type="stocks" />}{item.tokenMint && <MintBadge mint={item.tokenMint} />}</strong><small>{item.detail}</small></span>
                 {value ? <span className="tm-search-kind">{item.kind}</span> : <span aria-hidden="true" className="tm-search-arrow">↗</span>}
               </div>
             ))}

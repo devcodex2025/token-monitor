@@ -131,7 +131,7 @@ export default function MarketEventsPage() {
                               href={`/tokens/${event.tokenAddress}`}
                               className="font-semibold text-terminal-success hover:underline"
                             >
-                              <AssetLogo src={event.tokenImage} symbol={event.tokenSymbol}/> {event.tokenSymbol}
+                              <AssetLogo mint={event.tokenAddress} src={event.tokenImage} symbol={event.tokenSymbol}/> {event.tokenSymbol}
                             </Link>
                           </td>
                           <td className="max-w-xl p-3 text-terminal-muted">

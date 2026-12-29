@@ -1,4 +1,5 @@
 'use client';
+import MintBadge from './MintBadge';
 import DashboardShell from './DashboardShell';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -33,6 +34,7 @@ import {
 
 
 interface TokenInfo {
+  mint: string;
   name: string;
   symbol: string;
   image: string;
@@ -309,7 +311,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
           const info = await infoResponse.json();
           if (run !== monitorRun.current) return;
           if (info?.rateLimit) setRateLimit(info.rateLimit);
-          setTokenInfo(info);
+          setTokenInfo({ ...info, mint: config.tokenAddress });
         } else {
           const info = await infoResponse.json().catch(() => null);
           if (run !== monitorRun.current) return;
@@ -1110,7 +1112,7 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                   <div>
                     <h3 className="font-bold text-white text-lg">{tokenInfo.name}</h3>
                     <div className="flex items-center gap-2">
-                      <span className="text-terminal-success font-mono font-bold">{tokenInfo.symbol}</span>
+                      <span className="text-terminal-success font-mono font-bold">{tokenInfo.symbol} <MintBadge mint={tokenInfo.mint} /></span>
                       <span className="text-xs text-terminal-muted px-1.5 py-0.5 rounded bg-terminal-bg border border-terminal-border">
                         {tokenInfo.decimals === null ? 'Decimals unavailable' : `${tokenInfo.decimals} dec`}
                       </span>

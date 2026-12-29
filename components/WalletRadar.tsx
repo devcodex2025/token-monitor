@@ -1,5 +1,6 @@
 'use client';
 
+import MintBadge from './MintBadge';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   SlippageRiskLevel,
@@ -1347,7 +1348,7 @@ export default function WalletRadar({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-white text-base">
-                          {token.symbol}
+                          {token.symbol} <MintBadge mint={token.mint} />
                         </span>
                         <span className="text-xs text-terminal-muted truncate max-w-[180px]">
                           {token.name}

@@ -55,7 +55,7 @@ export default async function ShareTokenPage({
           Token Monitor · Public Research Snapshot
         </p>
         <h1 className="mt-2 text-2xl font-bold text-white">
-          {token && <AssetLogo src={token.imageUrl} symbol={token.symbol} size={24}/>} {token ? `${token.symbol} · ${token.name}` : 'Solana Token Research'}
+          {token && <AssetLogo mint={token.mint} src={token.imageUrl} symbol={token.symbol} size={24}/>} {token ? `${token.symbol} · ${token.name}` : 'Solana Token Research'}
         </h1>
         <p className="mt-2 break-all font-mono text-xs text-[#8e9db1]">{mint}</p>
 

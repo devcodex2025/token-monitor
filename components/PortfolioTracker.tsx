@@ -1,5 +1,6 @@
 'use client';
 
+import MintBadge from './MintBadge';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import Link from 'next/link';
@@ -199,7 +200,7 @@ export default function PortfolioTracker() {
                         return (
                           <tr key={position.mint ?? 'native'}>
                             <th scope="row" className="px-4 py-3 font-semibold text-terminal-text">
-                              {position.mint ? <Link className="hover:underline" title={position.mint} href={`/tokens/${position.mint}`}>{label}</Link> : label}
+                              {position.mint ? <Link className="hover:underline" title={position.mint} href={`/tokens/${position.mint}`}>{label} <MintBadge mint={position.mint} /></Link> : label}
                               <span className="block text-xs font-normal text-terminal-muted">{position.mint ? shortenAddress(position.mint, 5) : 'Native SOL'}</span>
                             </th>
                             <td className="px-3 py-3 text-right tabular-nums">{quantity.format(position.amount)}</td>

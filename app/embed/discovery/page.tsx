@@ -104,7 +104,7 @@ export default function DiscoveryWidgetPage() {
                       className="min-w-0"
                     >
                       <span className="flex items-center gap-2 truncate text-sm font-semibold text-white">
-                        <AssetLogo src={candidate.tokenImage} symbol={candidate.tokenSymbol}/> {candidate.tokenSymbol}
+                        <AssetLogo mint={candidate.tokenAddress} src={candidate.tokenImage} symbol={candidate.tokenSymbol}/> {candidate.tokenSymbol}
                       </span>
                       <span className="mt-0.5 block truncate font-mono text-[10px] text-[#8290a4]">
                         {candidate.tokenAddress}

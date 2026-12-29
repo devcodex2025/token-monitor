@@ -195,7 +195,7 @@ export default function DiscoveryPage() {
                         href={`/tokens/${item.tokenAddress}`}
                         className="font-semibold text-white hover:text-terminal-success"
                       >
-                        <AssetLogo src={item.tokenImage} symbol={item.tokenSymbol}/> {item.tokenSymbol}
+                        <AssetLogo mint={item.tokenAddress} src={item.tokenImage} symbol={item.tokenSymbol}/> {item.tokenSymbol}
                       </Link>
                       <div className="mt-1 max-w-[180px] truncate font-mono text-[11px] text-terminal-muted">
                         {item.tokenAddress}
