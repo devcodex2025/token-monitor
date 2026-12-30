@@ -112,3 +112,9 @@ Before rollout, reread production deployment and billing configuration. Apply re
 - **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. У 16 точках перевірено видимість обох карток і положення відносно краю гаманця, перевірено черговість підйому та повтор циклу. `node --input-type=module` із Playwright та Sharp — exit 0, GIF 322 × 196, 72 кадри. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
 - **Виконано (VERIFIED).** Обидві картки залишаються у гаманці та по черзі трохи піднімаються й опускаються без зміни нахилу й прозорості. Цикл триває 3,6 с.
   - Локальний коміт `6860f820f6d33c7223c930af62d536c2ad255124`.
+
+### Синхронізація стрілки Dashboard зі стовпчиками
+
+- **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено напрямок руху стрілки та послідовність стовпчиків у восьми точках двох циклів. `node --input-type=module` з Playwright та Sharp — перша перевірка GIF, exit 1 через об’єднання однакових кадрів. Експорт зі збереженням кожного кадру та явною тривалістю — exit 0, 80 кадрів, разом 4000 мс. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
+- **Виконано (VERIFIED).** Стрілка плавно піднімається й опускається в одному чотирисекундному циклі зі стовпчиками. Основа залишається нерухомою.
+  - Локальний коміт `389d9f9c2f29b912dc04cc1d115bf11fbb076592`.
