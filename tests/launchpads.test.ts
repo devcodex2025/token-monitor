@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchGroups, observedPools } from '../lib/launchpads';
+import { dexLogo, launchGroups, observedPools } from '../lib/launchpads';
 import type { CgPoolResource, CgTokenResource } from '../types/coingecko';
 
 const mint = 'So11111111111111111111111111111111111111112';
@@ -16,6 +16,26 @@ function pool(address: string, dex: string, h24: string | null = null): CgPoolRe
 const token = (value: number | null): CgTokenResource => ({
   id: mint, type: 'token', attributes: { address: mint,
     launchpad_details: { completed: false, graduation_percentage: value } },
+});
+
+test('pool images follow mint addresses independently of graduation eligibility', () => {
+  const sample = pool('a', 'pumpswap');
+  const address = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  sample.relationships!.quote_token = sample.relationships!.base_token;
+  sample.relationships!.base_token = { data: { id: 'solana_' + address, type: 'token' } };
+  const included = token(75);
+  included.attributes.address = address;
+  included.attributes.image_url = 'https://example.org/coin.png';
+  const [row] = launchGroups(observedPools([sample]), [], [included])[0].rows;
+  assert.equal(row.baseImage, included.attributes.image_url);
+  assert.equal(row.quoteImage, '/logos/solana-logomark.png');
+  assert.equal(row.graduation, null);
+  included.attributes.image_url = 'http://example.org/coin.png';
+  assert.equal(launchGroups(observedPools([sample]), [], [included])[0].rows[0].baseImage, undefined);
+  assert.equal(dexLogo('pumpswap'), '/logos/pumpfun-logo.svg');
+  assert.equal(dexLogo('meteora-dbc'), '/logos/meteora-logo.svg');
+  assert.equal(dexLogo('raydium-clmm'), '/logos/raydium-logo.png');
+  assert.equal(dexLogo('unknown'), undefined);
 });
 
 test('known curve venues use exact IDs and exclude AMMs and pool names', () => {

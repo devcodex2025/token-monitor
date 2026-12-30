@@ -1,6 +1,8 @@
 import { AnalyticsView, DataIssue, Metrics, utc } from '@/components/AnalyticsView';
-import { fetchSolanaNewPools, fetchSolanaTokensMulti, fetchSolanaTrendingPools, resolveCoinGeckoConfig } from '@/lib/coingecko';
-import { launchGroups, observedPools, venues } from '@/lib/launchpads';
+import { buildIncludedMaps, fetchSolanaNewPools, fetchSolanaTokensMulti, fetchSolanaTrendingPools, resolveCoinGeckoConfig } from '@/lib/coingecko';
+import { dexLogo, launchGroups, observedPools, venues } from '@/lib/launchpads';
+import AssetLogo from '@/components/AssetLogo';
+import { DexLogo } from '@/components/DexLogo';
 import { formatUsd } from '@/lib/tokenDisplay';
 import RubberSegment from '@/components/react-bits/RubberSegment';
 import { Suspense } from 'react';
@@ -28,7 +30,8 @@ async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
   const classified = pools.filter(p => venues.has(p.dex));
   const mints = Array.from(new Set(classified.flatMap(p => p.mint ? [p.mint] : [])));
   const data = mints.length ? await fetchSolanaTokensMulti(mints).catch(() => null) : null;
-  const groups = launchGroups(pools, data?.tokens ?? []);
+  const { tokensById } = buildIncludedMaps(batches.flatMap(b => b.result?.included ?? []));
+  const groups = launchGroups(pools, data?.tokens ?? [], Array.from(tokensById.values()));
   const reported = new Set(groups.flatMap(g => g.rows.flatMap(row =>
     row.mint && (row.completed !== null || row.graduation !== null) ? [row.mint] : [])));
   return (
@@ -46,6 +49,9 @@ async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
           {groups.map(group => (
             <details open={group.venue !== 'Unclassified' || !classified.length} key={group.venue} className="terminal-panel">
               <summary className="cursor-pointer p-4 font-semibold">
+                {group.venue !== 'Unclassified' && <span className="mr-2 inline-flex align-middle" aria-hidden="true">
+                  <DexLogo dexName={group.venue} dexLogo={dexLogo(group.rows[0].dex)} size={24} />
+                </span>}
                 {group.venue} · {group.rows.length} pools
                 <span className="ml-3 inline-block text-xs font-normal text-terminal-secondary">
                   {formatUsd(group.volume)} volume in 24h · {group.measured}/{group.rows.length} reporting
@@ -60,8 +66,21 @@ async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
                   <tbody>{group.rows.map(row => (
                     <tr key={row.address} className="border-t border-terminal-border hover:bg-terminal-hover">
                       <td className="max-w-[16rem] break-all p-3 text-left">
-                        <a className="font-medium text-terminal-link" href={'https://www.geckoterminal.com/solana/pools/' + encodeURIComponent(row.address)}>{row.name} ↗</a>
-                        <div className="mt-1 font-mono text-xs text-terminal-muted">{row.dex || 'No DEX ID'}</div>
+                        <div className="flex items-center gap-3">
+                          <span className="relative inline-flex shrink-0" aria-hidden="true">
+                            <AssetLogo src={row.baseImage} symbol={row.name.split('/')[0].trim()} size={36} />
+                            {row.quoteImage && <span className="absolute -bottom-1 -right-1 inline-flex rounded-full bg-terminal-panel p-0.5">
+                              <AssetLogo src={row.quoteImage} symbol={row.name.split('/')[1]?.trim() || '?'} size={16} />
+                            </span>}
+                          </span>
+                          <div>
+                            <a className="font-medium text-terminal-link" href={'https://www.geckoterminal.com/solana/pools/' + encodeURIComponent(row.address)}>{row.name} ↗</a>
+                            <div className="mt-1 flex items-center gap-1.5 text-xs text-terminal-muted">
+                              <span aria-hidden="true"><DexLogo dexName={row.dex} dexLogo={dexLogo(row.dex)} size={15} /></span>
+                              {row.dex || 'No DEX ID'}
+                            </div>
+                          </div>
+                        </div>
                       </td>
                       <td className="whitespace-nowrap p-3 text-xs text-terminal-secondary">{row.created === null ? 'N/A' : utc(row.created)}</td>
                       <td className="p-3 font-mono">{formatUsd(row.volume)}</td>
