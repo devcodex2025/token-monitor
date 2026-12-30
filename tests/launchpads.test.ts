@@ -1,9 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Graduation } from '../app/analytics/launchpads/Graduation';
 import { dexLogo, launchGroups, observedPools } from '../lib/launchpads';
 import type { CgPoolResource, CgTokenResource } from '../types/coingecko';
 
 const mint = 'So11111111111111111111111111111111111111112';
+
+test('graduation distinguishes measured, completed, pending and unknown curves', () => {
+  const render = (completed: boolean | null, graduation: number | null) =>
+    renderToStaticMarkup(createElement(Graduation, { name: 'AAA / SOL', completed, graduation }));
+  for (const percent of [0, 0.05, 46.78, 100]) {
+    const html = render(false, percent);
+    assert.ok(html.includes('aria-valuenow="' + percent + '"'));
+    assert.ok(html.includes('width:' + percent + '%'));
+    assert.ok(html.includes(percent.toFixed(2) + '%'));
+    assert.doesNotMatch(html, /Graduated/);
+  }
+  assert.match(render(true, 34), /aria-valuenow="100" aria-valuetext="Graduated"/);
+  assert.match(render(false, null), /role="progressbar".*In progress/);
+  assert.doesNotMatch(render(false, null), /aria-valuenow/);
+  assert.doesNotMatch(render(null, null), /progressbar/);
+  assert.match(render(null, null), /N\/A/);
+});
 function pool(address: string, dex: string, h24: string | null = null): CgPoolResource {
   return {
     id: address, type: 'pool', attributes: { address, name: 'pump-fun', volume_usd: { h24 } },

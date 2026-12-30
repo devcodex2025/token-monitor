@@ -6,6 +6,8 @@ import { DexLogo } from '@/components/DexLogo';
 import { formatUsd } from '@/lib/tokenDisplay';
 import RubberSegment from '@/components/react-bits/RubberSegment';
 import { Suspense } from 'react';
+import { Graduation } from './Graduation';
+import './graduation.css';
 
 export const metadata = { title: 'Solana launchpads | Token Monitor', robots: { index: false, follow: true } };
 
@@ -85,13 +87,7 @@ async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
                       <td className="whitespace-nowrap p-3 text-xs text-terminal-secondary">{row.created === null ? 'N/A' : utc(row.created)}</td>
                       <td className="p-3 font-mono">{formatUsd(row.volume)}</td>
                       <td className="p-3 font-mono">{formatUsd(row.reserve)}</td>
-                      <td className="p-3">
-                        {row.completed ? 'Graduated' : row.graduation !== null ?
-                          <div className="ml-auto w-28">
-                            {row.graduation.toFixed(2)}%
-                            <div className="mt-1 h-1 rounded bg-terminal-line"><div className="h-full rounded bg-terminal-accent" style={{ width: row.graduation + '%' }} /></div>
-                          </div> : row.completed === false ? 'In progress' : 'N/A'}
-                      </td>
+                      <td className="w-44 p-3"><Graduation {...row} /></td>
                       <td className="p-3">{row.mint ? <a className="text-terminal-link" href={'/analytics/lifecycle?mint=' + row.mint}>Lifecycle</a> : 'N/A'}</td>
                     </tr>
                   ))}</tbody>
