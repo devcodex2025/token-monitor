@@ -125,6 +125,11 @@ export default function Home() {
               <path d="M76 34l.8 3.2L80 38l-3.2.8L76 42l-.8-3.2L72 38l3.2-.8Z"/>
             </svg>}
             {icon === 'Briefcase' && <><span/><span/></>}
+            {icon === 'bell' && <svg className="ws-echo" viewBox="0 0 100 100" focusable="false"
+              fill="none" stroke="#ff9ecf" strokeWidth="1.65" strokeLinecap="round">
+              <path d="M29 26Q22 30 21.7 38M78 41Q82 48 77 55"/>
+              <path d="M29 26Q22 30 21.7 38M78 41Q82 48 77 55"/>
+            </svg>}
           </i>
           <strong><HeroIcon name={icon}/>{name}</strong>
           <b>{typeof value === 'number' ? <CountUp to={value}/> : value}</b>

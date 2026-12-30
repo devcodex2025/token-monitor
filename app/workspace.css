@@ -65,7 +65,7 @@
   @keyframes tm-reveal {from {opacity:.6;transform:translateY(6px)}}
 }
 
-.ws-orbit {display:none}
+.ws-orbit, .ws-echo {display:none}
 /* Each 512px cell of workspace.webp has a moving detail above a fixed base.
    Keep the original sprite intact for reduced motion and the tile hover zoom. */
 @media (prefers-reduced-motion: no-preference) {
@@ -136,11 +136,13 @@
     transform-origin:53% 33%;
     animation:ws-float 3.6s ease-in-out infinite alternate;
   }
-  .ws-orbit {
+  .ws-orbit, .ws-echo {
     display:block;
     position:absolute;
     inset:0;
     width:100%;
+  }
+  .ws-orbit {
     fill:#fff6ce;
     filter:drop-shadow(0 0 2px #ffad3b);
   }
@@ -191,8 +193,23 @@
     25% {transform:translateY(var(--lift)) rotate(var(--tilt))}
   }
   [data-sprite=bell]::after {
+    /* Cut away the printed sound waves without moving the reflection. */
+    clip-path:polygon(0 0, 100% 0, 100% 39%, 72% 39%, 72% 57%, 100% 57%,
+      100% 70%, 0 70%, 0 41%, 29% 41%, 34% 30%, 34% 22%, 0 22%);
     transform-origin:56% 20%;
     animation:ws-ring 6s ease-in-out infinite;
+  }
+  .ws-echo {z-index:1;filter:drop-shadow(0 0 2px #ff187d)}
+  .ws-echo path {
+    transform-origin:50% 40%;
+    animation:ws-echo 2.4s linear infinite;
+  }
+  .ws-echo path:last-child {animation-delay:-1.2s}
+  @keyframes ws-echo {
+    0% {transform:scale(.86);opacity:0}
+    25% {opacity:1}
+    55% {opacity:.9}
+    100% {transform:scale(1.24);opacity:0}
   }
   @keyframes ws-ring {
     5%, 31% {transform:rotate(0)}

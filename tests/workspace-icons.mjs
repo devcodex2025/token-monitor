@@ -45,6 +45,24 @@ try {
       }, time);
       await seek(0);
       const first = await icon.screenshot();
+      if (name === 'bell') {
+        const echo = icon.locator('.ws-echo');
+        assert.ok(await echo.isVisible());
+        const sample = async time => {
+          await seek(time);
+          return echo.locator('path').evaluateAll(paths => paths.map(path => {
+            const style = getComputedStyle(path);
+            return { size: new DOMMatrix(style.transform).m11, opacity: Number(style.opacity) };
+          }));
+        };
+        // The waves continue even while the bell is resting.
+        const start = await sample(2400);
+        const moving = await sample(3000);
+        assert.equal(moving.length, 2);
+        assert.ok(moving.every((wave, i) => wave.size > start[i].size));
+        assert.ok(moving[0].opacity > start[0].opacity && moving[1].opacity < start[1].opacity);
+        assert.deepEqual(await sample(4800), start, 'Bell waves repeat');
+      }
       if (name === 'star') {
         const orbit = icon.locator('.ws-orbit');
         assert.ok(await orbit.isVisible());
@@ -114,6 +132,7 @@ try {
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.ok(await icons.locator('.ws-orbit').isHidden());
+    assert.ok(await icons.locator('.ws-echo').isHidden());
     for (const icon of await icons.all()) {
       assert.equal(await icon.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
       assert.equal(await icon.evaluate(node => getComputedStyle(node).backgroundSize), '300% 200%');
