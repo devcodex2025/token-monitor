@@ -2,10 +2,21 @@ import { AnalyticsView, DataIssue, Metrics, utc } from '@/components/AnalyticsVi
 import { fetchSolanaNewPools, fetchSolanaTokensMulti, fetchSolanaTrendingPools, resolveCoinGeckoConfig } from '@/lib/coingecko';
 import { launchGroups, observedPools, venues } from '@/lib/launchpads';
 import { formatUsd } from '@/lib/tokenDisplay';
+import RubberSegment from '@/components/react-bits/RubberSegment';
+import { Suspense } from 'react';
 
 export const metadata = { title: 'Solana launchpads | Token Monitor', robots: { index: false, follow: true } };
 
 const sources = { new: fetchSolanaNewPools, trending: fetchSolanaTrendingPools };
+
+const samples = [
+  ['both', 'Combined', 'M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4'],
+  ['new', 'New', 'M10 4l2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4Zm9-3v6m-3-3h6'],
+  ['trending', 'Trending', 'M3 17l7-7 4 4 7-8m-7 0h7v7'],
+].map(([key, name, path]) => ({
+  id: 'sample-' + key, href: '?sample=' + key,
+  label: <><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={path} /></svg>{name}</>,
+}));
 
 async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
   const requested = mode === 'both' ? (['new', 'trending'] as const) : [mode];
@@ -86,15 +97,12 @@ export default async function Page({ searchParams: query }: { searchParams: Prom
   const mode = searchParams.sample === 'new' || searchParams.sample === 'trending' ? searchParams.sample : 'both';
   return (
     <AnalyticsView title="Launchpads" description="Compare Solana launch curves by trading volume, liquidity and graduation progress. Expand a venue to inspect its pools."
-      controls={<nav aria-label="Pool sample" className="flex flex-wrap gap-2 text-sm">
-        {['both', 'new', 'trending'].map(key => (
-          <a key={key} href={'?sample=' + key} aria-current={mode === key ? 'page' : undefined}
-            className="rounded-lg border border-terminal-border px-4 py-2 capitalize hover:bg-terminal-hover aria-[current=page]:border-terminal-outline aria-[current=page]:bg-terminal-selected aria-[current=page]:text-terminal-link">
-            {key === 'both' ? 'Combined' : key}
-          </a>
-        ))}
-      </nav>}>
-      <Sample mode={mode} />
+      controls={<RubberSegment label="Pool sample" items={samples} value={'sample-' + mode} panelId="pools" />}>
+      <div id="pools" role="tabpanel" aria-labelledby={'sample-' + mode} tabIndex={0} className="space-y-5">
+        <Suspense key={mode} fallback={<p role="status" className="terminal-panel p-5 text-sm">Loading pools…</p>}>
+          <Sample mode={mode} />
+        </Suspense>
+      </div>
     </AnalyticsView>
   );
 }
