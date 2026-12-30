@@ -25,18 +25,25 @@ try {
     for (const icon of await icons.all()) {
       const name = await icon.getAttribute('data-sprite');
       await icon.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      const frame = async time => {
-        await icon.evaluate((node, time) => {
-          for (const animation of node.getAnimations({ subtree: true })) {
-            animation.pause();
-            animation.currentTime = time;
-          }
-        }, time);
-        return icon.screenshot();
-      };
-      // The bell and wallet peak earlier than the rising chart.
-      const first = await frame(0);
-      const next = await frame(['bell', 'Briefcase'].includes(name) ? 900 : 1750);
+      const seek = time => icon.evaluate((node, time) => {
+        for (const animation of node.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = time;
+        }
+      }, time);
+      await seek(0);
+      const first = await icon.screenshot();
+      if (name === 'Briefcase') {
+        const counts = [];
+        for (const time of [0, 900, 2000, 3500, 4600, 5700]) {
+          await seek(time);
+          counts.push(await icon.evaluate(node =>
+            [...node.children].filter(card => getComputedStyle(card).opacity === '1').length));
+        }
+        assert.deepEqual(counts, [0, 1, 2, 1, 0, 1], 'Wallet fills, empties and repeats');
+      }
+      await seek(['bell', 'Briefcase'].includes(name) ? 900 : 1750);
+      const next = await icon.screenshot();
       assert.ok(!first.equals(next), `${name} should move at ${width}px`);
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });

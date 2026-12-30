@@ -87,7 +87,6 @@
     --split:0 51%, 34% 49%, 43% 44%, 56% 40%, 59% 34%, 66% 30%, 100% 30%;
   }
   [data-sprite=star] {--split:0 53.5%, 100% 53.5%}
-  [data-sprite=Briefcase] {--split:0 30%, 31% 30%, 33% 37.5%, 72% 35%, 72% 30%, 100% 30%}
   [data-sprite=bell] {--split:0 70%, 100% 70%}
   [data-sprite]::before {clip-path:polygon(var(--split), 100% 100%, 0 100%)}
   [data-sprite]::after {clip-path:polygon(var(--split), 100% 0, 0 0);mix-blend-mode:screen}
@@ -106,13 +105,35 @@
   @keyframes ws-float {
     to {transform:translateY(-6%) rotate(6deg)}
   }
-  [data-sprite=Briefcase]::after {
-    transform-origin:50% 36%;
-    animation:ws-cards 5s ease-in-out -1s infinite;
+  /* The cards slide between the back of the pocket and the original front rim. */
+  .ws-tile [data-sprite=Briefcase]::before {
+    inset:31.5% 27% 53% 29%;
+    transform:rotate(-2deg);
+    border-radius:16%;
+    background:linear-gradient(#80ffff, #046a98 13%, #001a32 30%, #044353);
   }
-  @keyframes ws-cards {
-    20%, 58% {transform:none}
-    36%, 42% {transform:skewX(-9deg) scaleY(1.21)}
+  .ws-tile [data-sprite=Briefcase]::after {
+    clip-path:polygon(0 0, 30% 0, 30% 32%, 33.5% 37%, 72% 35%, 72% 0, 100% 0, 100% 100%, 0 100%);
+    mix-blend-mode:normal;
+  }
+  .ws-tile [data-sprite=Briefcase] > span {
+    --tilt:-23deg;
+    inset:19% 34% 57% 32%;
+    border-radius:10% / 15%;
+    background:linear-gradient(155deg, #0af6da, #00777a 43%, #004259);
+    box-shadow:inset 1px 1px 1px #ecffff, inset -1px -1px 2px #00eaff, 0 0 5px #00ffea55;
+    animation:ws-insert 4.8s ease-in-out infinite both;
+  }
+  .ws-tile [data-sprite=Briefcase] > span + span {
+    --tilt:-12deg;
+    inset:26% 29% 50% 36%;
+    background:linear-gradient(155deg, #00a89d, #00efdf 49%, #00bfbf 50%, #006c87);
+    animation-delay:.95s;
+  }
+  @keyframes ws-insert {
+    0%, 70%, 100% {transform:translateY(-88%) rotate(0);opacity:0}
+    7%, 63% {opacity:1}
+    18%, 52% {transform:translateY(0) rotate(var(--tilt));opacity:1}
   }
   [data-sprite=bell]::after {
     transform-origin:56% 20%;

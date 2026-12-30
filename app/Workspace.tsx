@@ -114,6 +114,7 @@ export default function Home() {
         {cards.map(([icon,name,href,value,label,action],i) => <SpotlightCard href={href} key={name} className="ws-tile">
           <i aria-hidden data-sprite={icon} style={{backgroundPosition:(i%3*50)+'% '+(i<3?0:100)+'%'}}>
             {icon === 'activity' && <><span/><span/><span/><span/><span/></>}
+            {icon === 'Briefcase' && <><span/><span/></>}
           </i>
           <strong><HeroIcon name={icon}/>{name}</strong>
           <b>{typeof value === 'number' ? <CountUp to={value}/> : value}</b>
