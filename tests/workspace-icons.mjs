@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import sharp from 'sharp';
+
+// The gap above the lowered middle bar should contain only the tile background.
+async function checkChartGap(frame) {
+  const image = sharp(frame);
+  const { width, height } = await image.metadata();
+  const gap = await image.extract({
+    left: Math.round(width * .47), top: Math.round(height * .46),
+    width: Math.round(width * .07), height: Math.round(height * .1),
+  }).greyscale().raw().toBuffer();
+  assert.ok(Math.max(...gap) - Math.min(...gap) < 20, 'Unexpected stripe under the Dashboard arrow');
+}
 
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
@@ -34,6 +46,9 @@ try {
       await seek(0);
       const first = await icon.screenshot();
       if (name === 'PresentationChartLine') {
+        await checkChartGap(first);
+        await seek(420);
+        await checkChartGap(await icon.screenshot());
         const waves = [];
         const arrowY = [];
         for (const time of [0, 550, 1050, 1750, 2500, 3000, 3500, 4550]) {

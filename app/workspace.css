@@ -97,6 +97,8 @@
     clip-path:polygon(0 67%, 42% 67%, 42% 65%, 60% 65%, 60% 63%, 100% 63%, 100% 100%, 0 100%);
   }
   [data-sprite=PresentationChartLine]::after {
+    /* The tile already uses screen. A second blend leaks the moving clip edge. */
+    mix-blend-mode:normal;
     animation:ws-chart-arrow var(--chart-cycle) ease-in-out infinite;
   }
   @keyframes ws-chart-arrow {
