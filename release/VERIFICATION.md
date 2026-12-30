@@ -100,3 +100,9 @@ Before rollout, reread production deployment and billing configuration. Apply re
 - **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено кількість видимих карток 0 → 1 → 2 → 1 → 0 → 1. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
 - **Виконано (VERIFIED).** У гаманець по черзі опускаються дві картки, потім вони по одній виходять. Корпус гаманця залишається нерухомим.
   - Локальний коміт `b534141894684d3cf40b99c8cdf7b5b7be269d64`.
+
+### Послідовна анімація Dashboard
+
+- **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено нерухомість стрілки та черговість трьох стовпчиків у восьми кадрах. `node --input-type=module` із Playwright і Sharp — exit 0, GIF 976 × 396, 480 кадрів. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
+- **Виконано (VERIFIED).** Стовпчики ростуть і зменшуються зліва направо з інтервалом 0,5 с. Стрілка й основа графіка залишаються на місці.
+  - Локальний коміт `cd998e895136368843ae98595129e1e0f321f31f`.
