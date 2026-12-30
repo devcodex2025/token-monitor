@@ -5,8 +5,9 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { Connection } from '@solana/web3.js';
 import bs58 from 'bs58';
-import { allocatePortfolio, checkPortfolioAvailability, confirmPortfolioPurchase, portfolioBatch, preparePortfolio } from '@/lib/portfolioSwap';
+import { allocatePortfolio, checkPortfolioAvailability, confirmPortfolioPurchase, portfolioBatch, PortfolioReviewError, preparePortfolio } from '@/lib/portfolioSwap';
 import type { WeightedImportRow } from '@/lib/portfolioImportFormat';
+import { JupiterBuildQuoteError } from '@/lib/jupiterBuildQuote';
 
 type Order = Awaited<ReturnType<typeof preparePortfolio>>;
 const unavailableMessages = {
@@ -93,8 +94,19 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
       setOrder(quote);
       setStatus('');
     } catch(error) {
-      setStatus(error instanceof Error && /^(Use |The USDC|This checkout|Portfolio |Insufficient |Enter |USDC |Swap |Quote |Network |A verified)/.test(error.message)
-        ? error.message : 'No verified route for this transaction. Try a smaller group. No order sent.');
+      if (error instanceof PortfolioReviewError) {
+        const index=rows.findIndex(row=>row.mint===error.mint);
+        const asset=symbols?.[index] || (error.mint && `${error.mint.slice(0,4)}…${error.mint.slice(-4)}`);
+        setStatus(asset ? `${asset} · ${error.message}` : error.message);
+      } else if (error instanceof JupiterBuildQuoteError) {
+        const seconds = Math.max(1,Math.ceil(((error.retryAt ?? Date.now())-Date.now())/1000));
+        setStatus(error.kind==='rate_limited' ? `Jupiter quote limit reached. Try again in ${seconds} sec. No order was sent.`
+          : error.kind==='expired' ? 'Quote expired. Review fresh prices before signing.'
+          : error.kind==='invalid_response' ? 'Checkout could not verify the Jupiter quote. Try again later. No order was sent.'
+          : 'Jupiter quotes are temporarily unavailable. Try again later. No order was sent.');
+      } else {
+        setStatus('Checkout could not verify the transaction. Retry the review. No order was sent.');
+      }
     } finally {setBusy(false)}
   }
 

@@ -10,7 +10,7 @@ import {
 import { FULL_WEIGHT, inspectWeightedImport, parseImportBudget } from './portfolioImportFormat';
 import { parseQuantityUnits } from './portfolioAccounting';
 import { prepareJupiterBuildRequest } from './jupiterBuildRequest';
-import { fetchJupiterBuildCandidate } from './jupiterBuildQuote';
+import { fetchJupiterBuildCandidate, JupiterBuildQuoteError } from './jupiterBuildQuote';
 import { APPROVED_SWAP_FEE_BPS, calculateSwapFeeUnits, SWAP_FEE_AUTHORITY, SWAP_FEE_USDC_MINT } from './jupiterFeePolicy';
 import { ensureSolanaBuffer } from './solanaBuffer';
 
@@ -25,8 +25,12 @@ const eventAuthority = PublicKey.findProgramAddressSync([Buffer.from('__event_au
 type Candidate = Awaited<ReturnType<typeof fetchJupiterBuildCandidate>>;
 type Leg = { mint: PublicKey; amount: bigint; fee: bigint };
 
+export class PortfolioReviewError extends Error {
+  constructor(message: string, readonly mint?: string) { super(message); }
+}
+
 function requireCheck(pass: unknown, message = 'Cannot verify every swap. No order was sent.'): asserts pass {
-  if (!pass) throw new Error(message);
+  if (!pass) throw new PortfolioReviewError(message);
 }
 
 export function portfolioRows(value: unknown) {
@@ -166,27 +170,42 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   requireCheck(before[0]>=plan.total, 'Insufficient USDC in the connected wallet.');
   const mints = plan.legs.map((leg,i)=>unpackMint(leg.mint,infos[accounts.length+i],programs[i]));
   const started = Date.now();
-  const candidates: Candidate[] = [];
-  for (const leg of plan.legs) {
+  const swaps: {candidate: Candidate; instruction: TransactionInstruction}[] = [];
+  let nextQuoteAt = started;
+  for (const [i,leg] of plan.legs.entries()) {
     const prepared = prepareJupiterBuildRequest({
       inputMint:USDC_MINT.toBase58(), outputMint:leg.mint.toBase58(), taker:payer.toBase58(),
       amount:String(leg.amount), slippageBps:slippage,
     },{mint:USDC_MINT.toBase58(),address:feeAddress.toBase58()},{
       address:feeAddress.toBase58(), info:infos[1], observedAt:started, cluster:'mainnet-beta', contextSlot:initial.context.slot,
     },started,feeAccountCreation);
-    if (candidates.length) await new Promise(resolve=>setTimeout(resolve,1050));
-    candidates.push(await fetchJupiterBuildCandidate(prepared,{
-      fetcher:(url,options)=>fetch(String(url)+'&maxAccounts=24',options),
-    }));
+    for (const maxAccounts of [24,32]) {
+      const delay = nextQuoteAt - Date.now();
+      if (delay > 0) await new Promise(resolve=>setTimeout(resolve,delay));
+      nextQuoteAt = Date.now() + 1050;
+      try {
+        const candidate = await fetchJupiterBuildCandidate(prepared,{
+          fetcher:(url,options)=>fetch(String(url)+'&maxAccounts='+maxAccounts,options),
+        });
+        swaps.push({candidate,instruction:reviewSwap(candidate,payer,leg,programs[i])});
+        break;
+      } catch (error) {
+        if (error instanceof PortfolioReviewError || (error instanceof JupiterBuildQuoteError && error.kind==='no_route')) {
+          if (maxAccounts===24) continue;
+          throw new PortfolioReviewError('Jupiter has no route we can verify for this amount. Try a different budget or review the asset later. No order was sent.',leg.mint.toBase58());
+        }
+        throw error;
+      }
+    }
   }
   const instructions = [ComputeBudgetProgram.setComputeUnitLimit({units:1400000}),
     ComputeBudgetProgram.setComputeUnitPrice({microLamports:1000})];
   if (feeAccountCreation) instructions.push(feeAccountCreation);
   for (const [i,leg] of plan.legs.entries()) {
     if (!infos[i+2]) instructions.push(createAssociatedTokenAccountIdempotentInstruction(payer,outputs[i],payer,leg.mint,programs[i]));
-    instructions.push(reviewSwap(candidates[i],payer,leg,programs[i]));
+    instructions.push(swaps[i].instruction);
   }
-  const tableKeys = [...new Set(candidates.flatMap(c=>Object.keys(c.instructions.addressesByLookupTableAddress)))].map(s=>new PublicKey(s));
+  const tableKeys = [...new Set(swaps.flatMap(({candidate})=>Object.keys(candidate.instructions.addressesByLookupTableAddress)))].map(s=>new PublicKey(s));
   const tableData = tableKeys.length ? await connection.getMultipleAccountsInfo(tableKeys,'confirmed') : [];
   const tables = tableKeys.map((key,i)=>{
     const info = tableData[i];
@@ -199,8 +218,16 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
   const message = new TransactionMessage({payerKey:payer,recentBlockhash:lifetime.blockhash,instructions}).compileToV0Message(tables);
   const transaction = new VersionedTransaction(message);
   const keys = message.getAccountKeys({addressLookupTableAccounts:tables});
-  requireCheck(keys.length<=64 && message.header.numRequiredSignatures===1 && transaction.serialize().length<=1232,
-    'Portfolio exceeds one transaction. Choose a smaller group.');
+  const tooLarge = 'Portfolio exceeds one transaction. Choose a smaller group. No order was sent.';
+  requireCheck(keys.length<=64,tooLarge);
+  requireCheck(message.header.numRequiredSignatures===1);
+  let transactionSize: number;
+  try { transactionSize = transaction.serialize().length; }
+  catch (error) {
+    if (error instanceof RangeError) throw new PortfolioReviewError(tooLarge);
+    throw error;
+  }
+  requireCheck(transactionSize<=1232,tooLarge);
   // Reject routes exposing unrelated user token accounts, even if passed as remaining accounts.
   const writable = Array.from({length:keys.length},(_,i)=>i).filter(i=>message.isAccountWritable(i))
     .map(i=>keys.get(i)!).filter(k=>!k.equals(payer) && !accounts.some(a=>a.equals(k)));
@@ -243,10 +270,11 @@ export async function preparePortfolio(connection: Connection, payer: PublicKey,
     return balanceOf(i,{...a,owner:new PublicKey(a.owner),data:Buffer.from(a.data[0],'base64')}) - before[i];
   });
   requireCheck(deltas[0]===-plan.total && deltas[1]===plan.fee &&
-    candidates.every((c,i)=>deltas[i+2]>=BigInt(c.quote.minimumOutAmount)), 'Swap amounts or commission did not match the preview.');
+    swaps.every(({candidate},i)=>deltas[i+2]>=BigInt(candidate.quote.minimumOutAmount)), 'Swap amounts or commission did not match the preview.');
   const expires = started + 15000;
   requireCheck(Date.now()<expires,'Quote expired. Refresh to review new prices.');
   return {transaction, lifetime, expires, wallet:payer.toBase58(), total:plan.total, fee:plan.fee,
     newAccounts:createdAccounts.length,solCost,feeAccountRent:createdAccounts.find(account=>account.i===1)?.lamports ?? 0,
-    rows:candidates.map((c,i)=>({mint:c.quote.outputMint,minimum:c.quote.minimumOutAmount,decimals:mints[i].decimals,scaled:!!getScaledUiAmountConfig(mints[i])}))};
+    rows:swaps.map(({candidate},i)=>({mint:candidate.quote.outputMint,minimum:candidate.quote.minimumOutAmount,
+      decimals:mints[i].decimals,scaled:!!getScaledUiAmountConfig(mints[i])}))};
 }

@@ -5,7 +5,7 @@ import { inspectJupiterInstructionEnvelope } from './jupiterBuildInstructions';
 const maxBodyBytes = 256 * 1024;
 const maxUnits = 18_446_744_073_709_551_615n;
 type Preparation = ReturnType<typeof prepareJupiterBuildRequest>;
-type FailureKind = 'unavailable' | 'rate_limited' | 'invalid_response' | 'expired';
+type FailureKind = 'unavailable' | 'rate_limited' | 'invalid_response' | 'expired' | 'no_route';
 
 export class JupiterBuildQuoteError extends Error {
   constructor(readonly kind: FailureKind, readonly retryAt?: number) {
@@ -81,6 +81,15 @@ async function fetchBuildResponse(
     if (!response.ok) {
       const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
       const now = clock();
+      if (response.status === 400 && response.headers.get('content-type')?.split(';')[0].trim() === 'application/json') {
+        const error = await readJson(response, signal) as { error?: unknown; errorCode?: unknown } | null;
+        fresh(request, clock());
+        if (error?.error === 'Not tradable' || error?.errorCode === 'TOKEN_NOT_TRADABLE' ||
+            error?.errorCode === 'NO_ROUTES_FOUND' || error?.errorCode === 'COULD_NOT_FIND_ANY_ROUTE') {
+          throw new JupiterBuildQuoteError('no_route');
+        }
+        throw new JupiterBuildQuoteError('unavailable');
+      }
       void response.body?.cancel().catch(() => {});
       fresh(request, now);
       if (response.status === 429) {

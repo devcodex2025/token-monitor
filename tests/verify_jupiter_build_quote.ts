@@ -77,6 +77,15 @@ test('429 preserves bounded reset hint and never retries or reads raw error body
       (error: unknown) => error instanceof JupiterBuildQuoteError && error.kind === 'unavailable' && !error.message.includes('PRIVATE'));
   }
 });
+
+test('recognized Jupiter routing errors are distinct from other HTTP 400 responses', async () => {
+  for (const [body,kind] of [[{error:'Not tradable'},'no_route'], [{errorCode:'NO_ROUTES_FOUND'},'no_route'],
+    [{error:'PRIVATE_PROVIDER_DETAIL'},'unavailable']] as const) {
+    await assert.rejects(() => fetchJupiterBuildQuote(prepared(), { now: () => now,
+      fetcher: async () => Response.json(body,{status:400}) }),
+    (error: unknown) => error instanceof JupiterBuildQuoteError && error.kind===kind && !error.message.includes('PRIVATE'));
+  }
+});
 test('malformed JSON,wrong media type,and actual streamed oversize fail closed', async () => {
   for (const response of [new Response('{', { headers: { 'content-type': 'application/json' } }),
     new Response(JSON.stringify(quote()), { headers: { 'content-type': 'text/html' } }),

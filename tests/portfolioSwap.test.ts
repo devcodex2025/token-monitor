@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Connection, Keypair, PublicKey, TransactionMessage } from '@solana/web3.js';
 import { AccountLayout, AccountState, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { portfolioBatch, allocatePortfolio, checkPortfolioAvailability, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
+import { portfolioBatch, allocatePortfolio, checkPortfolioAvailability, feeAddress, PortfolioReviewError, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
+import { JupiterBuildQuoteError } from '../lib/jupiterBuildQuote';
 import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
 
 const payer=Keypair.generate().publicKey;
@@ -74,10 +75,20 @@ test('simulation gates unsigned checkout and rejects fee, destination and output
   const original=global.fetch;
   try {
     for(const failure of ['','2022','wrongProgram','missing','missingFeeCredit','missingFeeRent','missingFeeSolDebit',
-      'missingFeeSimulation','fee','destination','credit','underfill','simulation','writable','system']){
+      'missingFeeSimulation','fee','destination','credit','underfill','simulation','writable','system',
+      'widerRoute','noCompactRoute','noRoute','rateLimit']){
+      const accountLimits: string[] = [];
       global.fetch=async url=>{
-        assert.equal(new URL(String(url)).searchParams.get('platformFeeBps'),'50');
-        assert.equal(new URL(String(url)).searchParams.get('feeAccount'),String(feeAddress));
+        const params=new URL(String(url)).searchParams;
+        assert.equal(params.get('platformFeeBps'),'50');
+        assert.equal(params.get('feeAccount'),String(feeAddress));
+        assert.equal(params.get('amount'),'100000000');
+        const limit=params.get('maxAccounts')!;
+        accountLimits.push(limit);
+        if (failure==='rateLimit') return new Response(null,{status:429});
+        if (failure==='noRoute' || (failure==='noCompactRoute' && limit==='24')) {
+          return Response.json({error:'Not tradable'},{status:400});
+        }
         const program=new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
         const data=Buffer.from('bb64facc31c4af1400e1f5050000000000c2eb0b0000000032003200000001000000e410270001','hex');
         if(failure==='fee') data[26]=0;
@@ -85,7 +96,8 @@ test('simulation gates unsigned checkout and rejects fee, destination and output
         const keys=[payer,getAssociatedTokenAddressSync(USDC_MINT,payer),
           failure==='destination'?feeAddress:getAssociatedTokenAddressSync(asset,payer,false,outputProgram),
           USDC_MINT,asset,TOKEN_PROGRAM_ID,outputProgram,program,
-          PublicKey.findProgramAddressSync([Buffer.from('__event_authority')],program)[0],program,feeAddress,failure==='system'?PublicKey.default:payer];
+          PublicKey.findProgramAddressSync([Buffer.from('__event_authority')],program)[0],program,feeAddress,
+          failure==='system' || (failure==='widerRoute' && limit==='24') ? PublicKey.default : payer];
         return Response.json({inputMint:String(USDC_MINT),outputMint:String(asset),inAmount:'100000000',
           outAmount:'200000000',otherAmountThreshold:'199000000',swapMode:'ExactIn',transactionVersion:0,
           slippageBps:50,priceImpactPct:'0.001',routePlan:[{swapInfo:{}}],computeBudgetInstructions:[],
@@ -94,9 +106,16 @@ test('simulation gates unsigned checkout and rejects fee, destination and output
             accounts:keys.map((key,i)=>({pubkey:String(key),isSigner:i===0,isWritable:[1,2,10].includes(i) || (i===11 && failure==='writable')}))}});
       };
       const request=preparePortfolio(rpc(failure),payer,[{mint:mints[0],weight:'100'}],'100');
-      if(failure && failure!=='2022' && failure!=='missing') await assert.rejects(request);
+      if (failure==='rateLimit') {
+        await assert.rejects(request,(error:unknown)=>error instanceof JupiterBuildQuoteError && error.kind==='rate_limited');
+        assert.deepEqual(accountLimits,['24']);
+      } else if (failure==='noRoute') {
+        await assert.rejects(request,(error:unknown)=>error instanceof PortfolioReviewError && error.mint===mints[0]);
+        assert.deepEqual(accountLimits,['24','32']);
+      } else if(failure && !['2022','missing','widerRoute','noCompactRoute'].includes(failure)) await assert.rejects(request);
       else {
         const order=await request;
+        assert.deepEqual(accountLimits,['widerRoute','noCompactRoute'].includes(failure)?['24','32']:['24']);
         assert.equal(order.fee,500000n);
         const {instructions}=TransactionMessage.decompile(order.transaction.message);
         const feeCreation=createAssociatedTokenAccountIdempotentInstruction(payer,feeAddress,feeOwner,USDC_MINT);
