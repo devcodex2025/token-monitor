@@ -106,3 +106,9 @@ Before rollout, reread production deployment and billing configuration. Apply re
 - **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено нерухомість стрілки та черговість трьох стовпчиків у восьми кадрах. `node --input-type=module` із Playwright і Sharp — exit 0, GIF 976 × 396, 480 кадрів. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
 - **Виконано (VERIFIED).** Стовпчики ростуть і зменшуються зліва направо з інтервалом 0,5 с. Стрілка й основа графіка залишаються на місці.
   - Локальний коміт `cd998e895136368843ae98595129e1e0f321f31f`.
+
+### Картки залишаються видимими у гаманці
+
+- **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. У 16 точках перевірено видимість обох карток і положення відносно краю гаманця, перевірено черговість підйому та повтор циклу. `node --input-type=module` із Playwright та Sharp — exit 0, GIF 322 × 196, 72 кадри. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
+- **Виконано (VERIFIED).** Обидві картки залишаються у гаманці та по черзі трохи піднімаються й опускаються без зміни нахилу й прозорості. Цикл триває 3,6 с.
+  - Локальний коміт `6860f820f6d33c7223c930af62d536c2ad255124`.
