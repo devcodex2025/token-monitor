@@ -94,3 +94,9 @@ Before rollout, reread production deployment and billing configuration. Apply re
 - **Протестовано.** `$env:TM_URL='http://127.0.0.1:3199'; node tests/workspace-icons.mjs` — exit 0. Chrome порівняв кадри кожної з шести іконок за ширини 1280 px у помаранчевій темі та 390 px у стандартній. У режимі `prefers-reduced-motion: reduce` усі шість залишаються статичними. `npm run typecheck -- --incremental false` та `git diff --cached --check` — exit 0.
   - `node --input-type=module` із Playwright для перевірки макета за ширини 320, 851, 1024 і 1151 px — exit 0. Окремий запуск із Sharp для GIF на тестових даних зі скриншота — 160 кадрів, exit 0. Через брак місця на C браузер і кеш збірки працювали на E. Перша копія на E повернула HTTP 500 через шляхи залежностей між дисками. Після перенесення тестового проєкту на D та підключення залежностей для кешу — HTTP 200. Хеші обох файлів застосунку звірені з робочою копією через `Get-FileHash`, exit 0.
 - **Виконано (VERIFIED).** Стрілка графіка піднімається, сигнал пульсує, промінь радара обертається, зірка ширяє, картки з гаманця висуваються, дзвіночок похитується. Використано наявне зображення без додаткових запитів. Локальний коміт `40a5ba0bc4e14866ba574b1ed40d2a665145f2a7`.
+
+### Цикл карток у Portfolios
+
+- **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено кількість видимих карток 0 → 1 → 2 → 1 → 0 → 1. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
+- **Виконано (VERIFIED).** У гаманець по черзі опускаються дві картки, потім вони по одній виходять. Корпус гаманця залишається нерухомим.
+  - Локальний коміт `b534141894684d3cf40b99c8cdf7b5b7be269d64`.
