@@ -130,3 +130,9 @@ Before rollout, reread production deployment and billing configuration. Apply re
 - **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено синхронність крапок і ліній, почергове світіння та повтор циклу через 7,2 с. `node --input-type=module` з Playwright і Sharp — exit 0, переглянуто по вісім кадрів у двох темах. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
 - **Виконано (VERIFIED).** Дві крапки зі світловими слідами рухаються по орбіті за зіркою. Два відблиски плавно змінюють яскравість по черзі.
   - Локальний коміт `88ed4f14efd2a89ed62e3bc63dda2aa1bc0ec506`.
+
+### Хвилі біля дзвоника Alerts
+
+- **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено збільшення обох пар дужок, зміну яскравості та повтор через 2,4 с. `node --input-type=module` з Playwright та Sharp — exit 0, перевірено по вісім кадрів в обох темах та GIF з обома картками на 144 кадри (7200 мс). Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
+- **Виконано (VERIFIED).** Дужки попарно розходяться від дзвоника й плавно згасають. Анімація триває і між похитуваннями дзвоника.
+  - Локальний коміт `36928176fb904c61a9232ce541635ecf339635e8`.
