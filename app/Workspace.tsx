@@ -112,7 +112,9 @@ export default function Home() {
       <div className="ws-head"><h2>Workspace</h2><span>{quotes && 'Prices as of ' + time(Math.min(...quotes.map(q => Date.parse(q.updated))))}</span></div>
       <section className="ws-grid" aria-label="Platform features">
         {cards.map(([icon,name,href,value,label,action],i) => <SpotlightCard href={href} key={name} className="ws-tile">
-          <i aria-hidden style={{backgroundPosition:(i%3*50)+'% '+(i<3?0:100)+'%'}} />
+          <i aria-hidden data-sprite={icon} style={{backgroundPosition:(i%3*50)+'% '+(i<3?0:100)+'%'}}>
+            {icon === 'activity' && <><span/><span/><span/><span/><span/></>}
+          </i>
           <strong><HeroIcon name={icon}/>{name}</strong>
           <b>{typeof value === 'number' ? <CountUp to={value}/> : value}</b>
           <span>

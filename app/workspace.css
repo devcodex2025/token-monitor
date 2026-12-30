@@ -65,6 +65,106 @@
   @keyframes tm-reveal {from {opacity:.6;transform:translateY(6px)}}
 }
 
+/* Each 512px cell of workspace.webp has a moving detail above a fixed base.
+   Keep the original sprite intact for reduced motion and the tile hover zoom. */
+@media (prefers-reduced-motion: no-preference) {
+  .ws-tile [data-sprite]:not([data-sprite=radar]) {
+    background-size:0 0;
+  }
+  .ws-tile [data-sprite]::before,
+  .ws-tile [data-sprite]:not([data-sprite=activity])::after {content:""}
+  .ws-tile [data-sprite]::before,
+  .ws-tile [data-sprite]::after,
+  .ws-tile [data-sprite] > span {
+    position:absolute;
+    inset:0;
+    background:inherit;
+    background-size:300% 200%;
+  }
+
+  /* Trace the gap between the two parts, in cell-relative coordinates. */
+  [data-sprite=PresentationChartLine] {
+    --split:0 51%, 34% 49%, 43% 44%, 56% 40%, 59% 34%, 66% 30%, 100% 30%;
+  }
+  [data-sprite=star] {--split:0 53.5%, 100% 53.5%}
+  [data-sprite=Briefcase] {--split:0 30%, 31% 30%, 33% 37.5%, 72% 35%, 72% 30%, 100% 30%}
+  [data-sprite=bell] {--split:0 70%, 100% 70%}
+  [data-sprite]::before {clip-path:polygon(var(--split), 100% 100%, 0 100%)}
+  [data-sprite]::after {clip-path:polygon(var(--split), 100% 0, 0 0);mix-blend-mode:screen}
+
+  [data-sprite=PresentationChartLine]::after {
+    animation:ws-rise 4.5s ease-in-out infinite;
+  }
+  @keyframes ws-rise {
+    20%, 65% {transform:translate(0)}
+    39% {transform:translate(4%,-5%)}
+  }
+  [data-sprite=star]::after {
+    transform-origin:53% 33%;
+    animation:ws-float 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes ws-float {
+    to {transform:translateY(-6%) rotate(6deg)}
+  }
+  [data-sprite=Briefcase]::after {
+    transform-origin:50% 36%;
+    animation:ws-cards 5s ease-in-out -1s infinite;
+  }
+  @keyframes ws-cards {
+    20%, 58% {transform:none}
+    36%, 42% {transform:skewX(-9deg) scaleY(1.21)}
+  }
+  [data-sprite=bell]::after {
+    transform-origin:56% 20%;
+    animation:ws-ring 6s ease-in-out infinite;
+  }
+  @keyframes ws-ring {
+    5%, 31% {transform:rotate(0)}
+    10% {transform:rotate(10deg)}
+    15% {transform:rotate(-12deg)}
+    20% {transform:rotate(6deg)}
+    25% {transform:rotate(-4deg)}
+  }
+
+  /* Leave the two emitters stationary and pulse the middle five bars. */
+  [data-sprite=activity]::before {
+    clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 35%,
+      41% 35%, 41% 62%, 59.75% 62%, 59.75% 35%, 0 35%);
+  }
+  [data-sprite=activity] > span {
+    --left:calc(41% + var(--bar) * 3.75%);
+    clip-path:inset(35% calc(96.25% - var(--left)) 38% var(--left));
+    transform-origin:50% 49%;
+    animation:ws-signal 1.6s ease-in-out calc(var(--bar) * -.27s) infinite;
+  }
+  [data-sprite=activity] > span:nth-child(1) {--bar:0}
+  [data-sprite=activity] > span:nth-child(2) {--bar:1}
+  [data-sprite=activity] > span:nth-child(3) {--bar:2}
+  [data-sprite=activity] > span:nth-child(4) {--bar:3}
+  [data-sprite=activity] > span:nth-child(5) {--bar:4}
+  @keyframes ws-signal {
+    0%, 100% {transform:scaleY(.55)}
+    32% {transform:scaleY(1.12)}
+    60% {transform:scaleY(.38)}
+    80% {transform:scaleY(.86)}
+  }
+
+  /* Mirror the unlit quadrant over the printed beam, then sweep over the dial. */
+  .ws-tile [data-sprite=radar]::before {
+    transform-origin:52% 47.3%;
+    transform:rotate(180deg) scale(.98,1.09);
+    clip-path:polygon(52.5% 47%, 26% 51%, 26% 72%, 52.5% 72%);
+    mask-image:radial-gradient(circle closest-side at 52% 47.3%, black 51%, transparent 53%);
+  }
+  .ws-tile [data-sprite=radar]::after {
+    inset:22.5% 23.5% 28% 27%;
+    border-radius:50%;
+    background:conic-gradient(from -60deg, transparent, #be34ff80 30deg, #ec99ff 58deg, white 60deg, transparent 61deg);
+    animation:ws-sweep 4s linear infinite;
+  }
+  @keyframes ws-sweep {to {transform:rotate(1turn)}}
+}
+
 .ws-intro {
   position: relative; isolation: isolate;
   background: radial-gradient(ellipse at 80% 45%, rgb(var(--tm-accent)/.13), transparent 55%), rgb(var(--tm-panel));
