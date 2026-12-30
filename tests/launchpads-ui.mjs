@@ -34,8 +34,33 @@ try {
   await tabs.getByRole('tab', { name: 'New' }).press('Home');
   await checkSample('both');
   assert.ok(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth));
+  const venue = panel.locator('details').first();
+  const summary = venue.locator('summary');
+  const table = venue.locator('table');
+  await table.waitFor();
+  assert.ok(await table.locator('tbody tr').count() > 0);
+  assert.ok(await table.locator('a[href*="geckoterminal.com/solana/pools/"]').count() > 0);
+  assert.ok(await table.locator('a[href^="/analytics/lifecycle?mint="]').count() > 0);
+  for (const width of [320, 390, 768, 1140, 1366]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, width % 3 ? 'default' : 'orange');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow at ' + width);
+    assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth), 'table overflow at ' + width);
+    const row = table.locator('tbody tr').first();
+    const pair = await row.locator('td a').first().boundingBox();
+    const link = await row.locator('td:last-child a').boundingBox();
+    assert.ok(pair && link && pair.x + pair.width <= link.x, 'pair overlaps history at ' + width);
+  }
+  await summary.click();
+  await table.waitFor({ state: 'hidden' });
+  await summary.click();
+  await table.waitFor();
+  const meter = table.getByRole('progressbar').first();
+  if (await meter.count()) {
+    assert.equal(await meter.evaluate(el => getComputedStyle(el.firstElementChild ?? el).animationName), 'none');
+  }
   assert.deepEqual(errors, []);
-  console.log('Launchpads sample tabs, keyboard, history and mobile width passed');
+  console.log('Launchpads tabs, keyboard, history, venue, pool links and responsive layout passed');
 } finally {
   await browser.close();
 }
