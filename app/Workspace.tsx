@@ -115,6 +115,15 @@ export default function Home() {
           <i aria-hidden data-sprite={icon} style={{backgroundPosition:(i%3*50)+'% '+(i<3?0:100)+'%'}}>
             {icon === 'PresentationChartLine' && <><span/><span/><span/></>}
             {icon === 'activity' && <><span/><span/><span/><span/><span/></>}
+            {icon === 'star' && <svg className="ws-orbit" viewBox="0 0 100 100" focusable="false">
+              <g transform="rotate(-22 53 32)" fill="none" strokeLinecap="round">
+                <ellipse cx="53" cy="32" rx="31" ry="11" stroke="#ffb349" strokeWidth=".5" opacity=".4"/>
+                <ellipse cx="53" cy="32" rx="31" ry="11" pathLength="100" stroke="#ffce70" strokeWidth=".9" strokeDasharray="12 38"/>
+                <ellipse cx="53" cy="32" rx="31" ry="11" pathLength="100" stroke="#fff9dc" strokeWidth="2.6" strokeDasharray=".1 49.9"/>
+              </g>
+              <path d="M37 14l.8 3.2L41 18l-3.2.8L37 22l-.8-3.2L33 18l3.2-.8Z"/>
+              <path d="M76 34l.8 3.2L80 38l-3.2.8L76 42l-.8-3.2L72 38l3.2-.8Z"/>
+            </svg>}
             {icon === 'Briefcase' && <><span/><span/></>}
           </i>
           <strong><HeroIcon name={icon}/>{name}</strong>

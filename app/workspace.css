@@ -65,6 +65,7 @@
   @keyframes tm-reveal {from {opacity:.6;transform:translateY(6px)}}
 }
 
+.ws-orbit {display:none}
 /* Each 512px cell of workspace.webp has a moving detail above a fixed base.
    Keep the original sprite intact for reduced motion and the tile hover zoom. */
 @media (prefers-reduced-motion: no-preference) {
@@ -127,9 +128,33 @@
     0%, 63%, 100% {transform:scaleY(.32)}
     15%, 48% {transform:scaleY(1)}
   }
+  /* Keep only the star above the new orbit, hiding the printed trail and dots. */
   [data-sprite=star]::after {
+    clip-path:polygon(52% 10%, 56% 10%, 62% 23%, 75% 25%, 75% 29%, 67% 38%,
+      68% 52%, 55% 48%, 41% 53.5%, 39% 51%, 41% 39%, 31% 30%, 32% 27%, 46% 24%);
+    mix-blend-mode:normal;
     transform-origin:53% 33%;
     animation:ws-float 3.6s ease-in-out infinite alternate;
+  }
+  .ws-orbit {
+    display:block;
+    position:absolute;
+    inset:0;
+    width:100%;
+    fill:#fff6ce;
+    filter:drop-shadow(0 0 2px #ffad3b);
+  }
+  .ws-orbit [stroke-dasharray] {animation:ws-orbit 3.6s linear infinite}
+  @keyframes ws-orbit {to {stroke-dashoffset:50}}
+  .ws-orbit path {
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:ws-twinkle 2.4s ease-in-out infinite;
+  }
+  .ws-orbit path:last-child {animation-delay:-1.2s}
+  @keyframes ws-twinkle {
+    0%, 100% {opacity:.35;transform:scale(.5)}
+    50% {opacity:1;transform:scale(1.15)}
   }
   @keyframes ws-float {
     to {transform:translateY(-6%) rotate(6deg)}

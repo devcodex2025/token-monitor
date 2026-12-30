@@ -45,6 +45,25 @@ try {
       }, time);
       await seek(0);
       const first = await icon.screenshot();
+      if (name === 'star') {
+        const orbit = icon.locator('.ws-orbit');
+        assert.ok(await orbit.isVisible());
+        const sample = async time => {
+          await seek(time);
+          return orbit.evaluate(svg => ({
+            offsets: [...svg.querySelectorAll('[stroke-dasharray]')].map(el =>
+              parseFloat(getComputedStyle(el).strokeDashoffset)),
+            sparks: [...svg.querySelectorAll('path')].map(el => Number(getComputedStyle(el).opacity)),
+          }));
+        };
+        const start = await sample(0);
+        const moving = await sample(1200);
+        assert.equal(moving.offsets.length, 2);
+        assert.ok(moving.offsets.every((value, i) => value > start.offsets[i]));
+        assert.equal(moving.offsets[0], moving.offsets[1], 'Dots stay aligned with their trails');
+        assert.ok(moving.sparks[0] > start.sparks[0] && moving.sparks[1] < start.sparks[1]);
+        assert.deepEqual(await sample(7200), start, 'Orbit and twinkles loop together');
+      }
       if (name === 'PresentationChartLine') {
         await checkChartGap(first);
         await seek(420);
@@ -94,6 +113,7 @@ try {
       assert.ok(!first.equals(next), `${name} should move at ${width}px`);
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.ok(await icons.locator('.ws-orbit').isHidden());
     for (const icon of await icons.all()) {
       assert.equal(await icon.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
       assert.equal(await icon.evaluate(node => getComputedStyle(node).backgroundSize), '300% 200%');
