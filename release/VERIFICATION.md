@@ -118,3 +118,9 @@ Before rollout, reread production deployment and billing configuration. Apply re
 - **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. Перевірено напрямок руху стрілки та послідовність стовпчиків у восьми точках двох циклів. `node --input-type=module` з Playwright та Sharp — перша перевірка GIF, exit 1 через об’єднання однакових кадрів. Експорт зі збереженням кожного кадру та явною тривалістю — exit 0, 80 кадрів, разом 4000 мс. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
 - **Виконано (VERIFIED).** Стрілка плавно піднімається й опускається в одному чотирисекундному циклі зі стовпчиками. Основа залишається нерухомою.
   - Локальний коміт `389d9f9c2f29b912dc04cc1d115bf11fbb076592`.
+
+### Усунення мерехтіння в Dashboard
+
+- **Протестовано.** `$env:TM_URL='http://localhost:3187'; node tests/workspace-icons.mjs` — exit 0. До виправлення та сама команда повернула exit 1 з `Unexpected stripe under the Dashboard arrow`. Після виправлення `node --input-type=module` з Playwright та Sharp перевірив цикл тривалістю 4000 мс, exit 0. У 29 кадрах з опущеним середнім стовпчиком максимальна різниця яскравості в проміжку дорівнює 2 за порогу 20. Chrome, 1280 px у помаранчевій темі та 390 px у стандартній, зі звичайним і зменшеним рухом. `npm run typecheck -- --incremental false` і `git diff --check -- app/Workspace.tsx app/workspace.css tests/workspace-icons.mjs` — exit 0.
+- **Виконано (VERIFIED).** Вимкнено повторне накладання screen на стрілці. Рух стрілки та стовпчиків збережено.
+  - Локальний коміт `cbb14cb21d97e3404c422c0df0b0490e81d1d844`.
