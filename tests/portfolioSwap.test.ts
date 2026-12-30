@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Connection, Keypair, PublicKey } from '@solana/web3.js';
-import { AccountLayout, AccountState, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { Connection, Keypair, PublicKey, TransactionMessage } from '@solana/web3.js';
+import { AccountLayout, AccountState, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { portfolioBatch, allocatePortfolio, checkPortfolioAvailability, feeAddress, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
 import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
 
@@ -53,17 +53,19 @@ MintLayout.encode({mintAuthorityOption:0,mintAuthority:PublicKey.default,supply:
 function rpc(failure:string) {
   const outputProgram = failure==='2022' || failure==='wrongProgram' ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
   const mintInfo = {...info(mint),owner:outputProgram};
+  const missingFee = ['missing','missingFeeCredit','missingFeeRent','missingFeeSolDebit','missingFeeSimulation'].includes(failure);
   return {
     getMultipleAccountsInfo:async()=>[mintInfo],
     getGenesisHash:async()=> '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
     getMultipleAccountsInfoAndContext:async()=>({context:{slot:99},value:[
-      token(USDC_MINT,payer,100000000n),failure==='missing'?null:token(USDC_MINT,feeOwner,0n),null,mintInfo]}),
+      token(USDC_MINT,payer,100000000n),missingFee?null:token(USDC_MINT,feeOwner,0n),null,mintInfo]}),
     getLatestBlockhash:async()=>({blockhash:PublicKey.default.toBase58(),lastValidBlockHeight:100}),
     getBalance:async()=>100000000, getMinimumBalanceForRentExemption:async()=>2039280,
     getFeeForMessage:async()=>({value:6400}),
-    simulateTransaction:async()=>({value:{err:failure==='simulation'?{}:null, accounts:[
-      {lamports:100000000-2039280-6400},
-      ...[token(USDC_MINT,payer,0n),token(USDC_MINT,feeOwner,failure==='credit'?0n:500000n),
+    simulateTransaction:async()=>({value:{err:['simulation','missingFeeSimulation'].includes(failure)?{}:null, accounts:[
+      {lamports:100000000-2039280-6400-(missingFee && failure!=='missingFeeSolDebit'?2039280:0)},
+      ...[token(USDC_MINT,payer,0n),{...token(USDC_MINT,feeOwner,['credit','missingFeeCredit'].includes(failure)?0n:500000n),
+        lamports:failure==='missingFeeRent'?2039281:2039280},
         token(asset,payer,failure==='underfill'?1n:200000000n)].map((a,i)=>({...a,owner:String(i===2 ? outputProgram : a.owner),data:[a.data.toString('base64'),'base64']}))
     ]}}),
   } as unknown as Connection;
@@ -71,9 +73,11 @@ function rpc(failure:string) {
 test('simulation gates unsigned checkout and rejects fee, destination and output tampering',async()=>{
   const original=global.fetch;
   try {
-    for(const failure of ['','2022','wrongProgram','missing','fee','destination','credit','underfill','simulation','writable','system']){
+    for(const failure of ['','2022','wrongProgram','missing','missingFeeCredit','missingFeeRent','missingFeeSolDebit',
+      'missingFeeSimulation','fee','destination','credit','underfill','simulation','writable','system']){
       global.fetch=async url=>{
         assert.equal(new URL(String(url)).searchParams.get('platformFeeBps'),'50');
+        assert.equal(new URL(String(url)).searchParams.get('feeAccount'),String(feeAddress));
         const program=new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
         const data=Buffer.from('bb64facc31c4af1400e1f5050000000000c2eb0b0000000032003200000001000000e410270001','hex');
         if(failure==='fee') data[26]=0;
@@ -90,11 +94,19 @@ test('simulation gates unsigned checkout and rejects fee, destination and output
             accounts:keys.map((key,i)=>({pubkey:String(key),isSigner:i===0,isWritable:[1,2,10].includes(i) || (i===11 && failure==='writable')}))}});
       };
       const request=preparePortfolio(rpc(failure),payer,[{mint:mints[0],weight:'100'}],'100');
-      if(failure && failure!=='2022') await assert.rejects(request);
+      if(failure && failure!=='2022' && failure!=='missing') await assert.rejects(request);
       else {
         const order=await request;
         assert.equal(order.fee,500000n);
-        assert.equal(order.transaction.message.compiledInstructions.length,4);
+        const {instructions}=TransactionMessage.decompile(order.transaction.message);
+        const feeCreation=createAssociatedTokenAccountIdempotentInstruction(payer,feeAddress,feeOwner,USDC_MINT);
+        const createsFee=failure==='missing';
+        assert.equal(instructions.length,createsFee?5:4);
+        assert.equal(order.newAccounts,createsFee?2:1);
+        assert.equal(order.feeAccountRent,createsFee?2039280:0);
+        assert.equal(order.solCost,6400+(createsFee?2:1)*2039280);
+        if (createsFee) assert.deepEqual(instructions[2],feeCreation);
+        else assert(instructions.every(ix=>!ix.programId.equals(feeCreation.programId) || !ix.keys[1]?.pubkey.equals(feeAddress)));
         assert(order.transaction.signatures[0].every(b=>!b));
       }
     }

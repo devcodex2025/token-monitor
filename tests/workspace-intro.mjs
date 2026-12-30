@@ -60,7 +60,8 @@ try {
   assert.equal(await intro.locator('.tour-list a').count(),3);
   assert.equal(await intro.getByText('—',{exact:true}).count(),2);
   await controls.nth(3).click();
-  await intro.getByText(/Purchases paused/).waitFor();
+  await intro.getByText(/first purchase can create the platform USDC fee account/).waitFor();
+  await intro.getByRole('button',{name:'Connect wallet'}).waitFor();
   await intro.getByPlaceholder('0.00').fill('1000');
   assert.match(await intro.innerText(),/5 USDC/);
   assert.equal(await intro.locator('.tour-list code').count(),3);

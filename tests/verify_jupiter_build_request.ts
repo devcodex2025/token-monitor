@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PublicKey, type AccountInfo } from '@solana/web3.js';
-import { AccountLayout, ACCOUNT_SIZE, AccountState, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { PublicKey, TransactionInstruction, type AccountInfo } from '@solana/web3.js';
+import { AccountLayout, ACCOUNT_SIZE, AccountState, createAssociatedTokenAccountIdempotentInstruction,
+  getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { prepareJupiterBuildRequest } from '../lib/jupiterBuildRequest';
 import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
 
@@ -63,6 +64,28 @@ test('missing,stale,future,wrong-network or malformed RPC snapshots block prepar
     assert.throws(() => prepareJupiterBuildRequest(input, configured, { ...snapshot(), ...override }, now));
   }
   assert.throws(() => prepareJupiterBuildRequest(input, configured, snapshot(), Infinity));
+});
+
+test('missing fee ATA is accepted only with the exact idempotent USDC creation instruction', () => {
+  const authority = new PublicKey(SWAP_FEE_AUTHORITY);
+  const mint = new PublicKey(usdc);
+  const taker = new PublicKey(sol);
+  const ata = getAssociatedTokenAddressSync(mint,authority);
+  const feeConfig = {mint:usdc,address:ata.toBase58()};
+  const missing = {...snapshot(),address:feeConfig.address,info:null};
+  const order = {...input,taker:taker.toBase58()};
+  const creation = createAssociatedTokenAccountIdempotentInstruction(taker,ata,authority,mint);
+  const prepared = prepareJupiterBuildRequest(order,feeConfig,missing,now,creation);
+  assert.equal(new URL(prepared.url).searchParams.get('feeAccount'),feeConfig.address);
+  assert.throws(()=>prepareJupiterBuildRequest(order,feeConfig,missing,now));
+  assert.throws(()=>prepareJupiterBuildRequest(order,feeConfig,{...missing,contextSlot:0},now,creation));
+  assert.throws(()=>prepareJupiterBuildRequest(order,feeConfig,{...missing,info:snapshot().info},now,creation));
+  assert.throws(()=>prepareJupiterBuildRequest(order,configured,missing,now,creation));
+  for (const instruction of [
+    new TransactionInstruction({...creation,data:Buffer.from([0])}),
+    new TransactionInstruction({...creation,keys:creation.keys.map((key,index)=>index===2 ? {...key,pubkey:taker} : key)}),
+    createAssociatedTokenAccountIdempotentInstruction(authority,ata,authority,mint),
+  ]) assert.throws(()=>prepareJupiterBuildRequest(order,feeConfig,missing,now,instruction));
 });
 test('output-mint fee preparation does not claim an amount or receipt before quote validation', () => {
   const prepared = prepareJupiterBuildRequest({ ...input, inputMint: sol, outputMint: usdc }, configured, snapshot(), now);

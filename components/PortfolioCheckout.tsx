@@ -12,7 +12,6 @@ type Order = Awaited<ReturnType<typeof preparePortfolio>>;
 const unavailableMessages = {
   'wrong-network': 'Purchases paused. Checkout requires Solana mainnet.',
   'rpc-unavailable': 'Purchases paused. The Solana RPC is unavailable. Retry the check.',
-  'fee-account-missing': 'Purchases paused. The platform USDC fee account has not been created on Solana mainnet.',
   'fee-account-invalid': 'Purchases paused. The platform USDC fee account failed verification.',
 };
 const units = (n: bigint, decimals=6) => {
@@ -43,7 +42,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
   const [receipt,setReceipt]=useState('');
   const [availability,setAvailability]=useState<Awaited<ReturnType<typeof checkPortfolioAvailability>>>();
   const [availabilityAttempt,setAvailabilityAttempt]=useState(0);
-  const available=availability==='ready';
+  const available=availability==='ready' || availability==='fee-account-missing';
   const key='tm:portfolio-order:'+wallet;
   const active = useRef(true);
   const listRef=useRef<HTMLDivElement>(null);
@@ -126,7 +125,10 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
         const signature=await connection.sendRawTransaction(signed.serialize(),{skipPreflight:false,maxRetries:2,preflightCommitment:'confirmed'});
         if(signature!==id) throw new Error();
         const confirmation=await confirmPortfolioPurchase(connection,signature,order.lifetime.lastValidBlockHeight);
-        if(!confirmation.err) setConfirmed(true);
+        if(!confirmation.err) {
+          setConfirmed(true);
+          setAvailability('ready');
+        }
         setStatus(confirmation.err ? 'Transaction failed. Network fees may apply.' :
           end===rows.length ? 'Portfolio purchase confirmed.' : 'Group confirmed. Review the next group separately.');
       });
@@ -163,7 +165,12 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
         {(account || split) && plan && <small>{units(plan.legs[i].amount)} USDC</small>}
         {order && i>=start && i<end && <small>Minimum received · {order.rows[i-start].scaled ? order.rows[i-start].minimum+' base units (scaled token)' : units(BigInt(order.rows[i-start].minimum),order.rows[i-start].decimals)}</small>}
       </div>)}</div>
-    {order && <p>Pay {units(order.total)} USDC plus {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts. Wallet <code>{order.wallet}</code></p>}
+    {availability==='fee-account-missing' && !order && !receipt && <p>
+      The first purchase can create the platform USDC fee account. Review the one-time SOL cost before signing.
+    </p>}
+    {order && <p>Pay {units(order.total)} USDC plus up to {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts.
+      {order.feeAccountRent>0 && <> This includes {units(BigInt(order.feeAccountRent),9)} SOL to create the platform USDC fee account.</>}
+      {' '}Wallet <code>{order.wallet}</code></p>}
     {wrongWallet ? <p>Reconnect the original buyer wallet to continue.</p> : receipt ? <>
       <a className="tour-action" target="_blank" rel="noopener noreferrer" href={'https://solscan.io/tx/'+encodeURIComponent(receipt)}>Check transaction ↗</a>
       <button className="tour-clear" disabled={busy} onClick={()=>{
@@ -173,7 +180,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
         else if(confirmed || !buyer) {setBudget('');setStart(0);setBuyer('');}
         setConfirmed(false);
       }}>{confirmed && end<rows.length ? 'Continue to next group' : 'I checked the result · Clear receipt'}</button>
-    </> : confirmed ? <p>Check your wallet history before starting a new purchase.</p> : availability!=='ready' ? <>
+    </> : confirmed ? <p>Check your wallet history before starting a new purchase.</p> : !available ? <>
       <p role="status">{availability ? unavailableMessages[availability] : 'Checking mainnet availability…'}</p>
       {availability && <button className="tour-action" onClick={()=>{
         setAvailability(undefined);

@@ -43,7 +43,7 @@ try {
   await page.getByText(/Purchases paused.*RPC is unavailable/).waitFor();
   rpcUnavailable=false;
   await page.getByRole('button',{name:'Retry mainnet check'}).click();
-  await page.getByText(/Purchases paused.*fee account has not been created/).waitFor();
+  await page.getByText(/first purchase can create the platform USDC fee account/).waitFor();
   assert.match(page.url(),/account\/buy\?portfolio=crypto$/);
   await page.getByRole('button',{name:'Connect wallet'}).click();
   await page.locator('.wallet-adapter-modal').waitFor();
@@ -59,10 +59,10 @@ try {
   await page.goto('/portfolios');
   await buy.press('Space',{delay:2200});
   await page.waitForURL('**/account/buy?portfolio=stocks');
-  await page.getByText(/Purchases paused/).waitFor();
+  await page.getByText(/first purchase can create the platform USDC fee account/).waitFor();
   await page.goto('/portfolios/crypto');
   await buy.click({delay:2200});
-  await page.getByText(/Purchases paused/).waitFor();
+  await page.getByText(/first purchase can create the platform USDC fee account/).waitFor();
   await page.getByLabel('Total budget · USDC').fill('1000');
   assert.match(await page.locator('.saved-review').innerText(),/5 USDC/);
   for (const [rows,notice] of [[[],/Add holdings/],[[{...holdings[0],stale:true}],/valuation for JUP/],[Array(51).fill(holdings[0]),/up to 50/]]) {
@@ -90,7 +90,7 @@ try {
   assert.match(await page.locator('.batch-notice').innerText(),/1–3 of 8 · 300 USDC/);
   assert.equal(await page.getByText('This transaction',{exact:true}).count(),3);
   assert.equal(await page.getByText('Later',{exact:true}).count(),5);
-  await page.getByText(/Purchases paused/).waitFor();
+  await page.getByText(/first purchase can create the platform USDC fee account/).waitFor();
   saved=[portfolios[0]];
   await page.goto('/account/buy?portfolio=crypto');
   await page.locator('.account-order').getByText('Create a portfolio first.').waitFor();

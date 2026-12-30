@@ -1,5 +1,6 @@
-import { PublicKey, type AccountInfo } from '@solana/web3.js';
-import { calculateSwapFeeUnits, resolveSwapFeePolicy } from './jupiterFeePolicy';
+import { PublicKey, type AccountInfo, type TransactionInstruction } from '@solana/web3.js';
+import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { APPROVED_SWAP_FEE_BPS, calculateSwapFeeUnits, resolveSwapFeePolicy, SWAP_FEE_AUTHORITY, SWAP_FEE_USDC_MINT } from './jupiterFeePolicy';
 
 export const MAX_SWAP_SLIPPAGE_BPS = 500;
 export const MAX_FEE_ACCOUNT_AGE_MS = 15000;
@@ -26,6 +27,24 @@ export interface FeeAccountSnapshot {
   info: AccountInfo<Buffer> | null;
 }
 
+function verifyFeeAccountCreation(inputMint: string, taker: string,
+  configured: { mint: string; address: string } | undefined, snapshot: FeeAccountSnapshot,
+  instruction: TransactionInstruction) {
+  const authority = new PublicKey(SWAP_FEE_AUTHORITY);
+  const ata = getAssociatedTokenAddressSync(SWAP_FEE_USDC_MINT, authority);
+  const mint = SWAP_FEE_USDC_MINT.toBase58();
+  const feeAccount = ata.toBase58();
+  const expected = createAssociatedTokenAccountIdempotentInstruction(new PublicKey(taker), ata, authority, SWAP_FEE_USDC_MINT);
+  if (snapshot.info !== null || inputMint !== mint || configured?.mint !== mint ||
+      configured.address !== feeAccount || snapshot.address !== feeAccount ||
+      !instruction.programId.equals(expected.programId) || !instruction.data.equals(expected.data) ||
+      instruction.keys.length !== expected.keys.length || !expected.keys.every((key, index) => {
+        const actual = instruction.keys[index];
+        return actual.pubkey.equals(key.pubkey) && actual.isSigner === key.isSigner && actual.isWritable === key.isWritable;
+      })) throw new JupiterBuildRequestError('The USDC fee account creation does not match the checkout policy.');
+  return { platformFeeBps: APPROVED_SWAP_FEE_BPS, feeAccount, feeMint: mint };
+}
+
 /**
  * Server-side preparation only. Config and snapshot must come from trusted
  * operator/RPC code, not a request body. No quote, fetch, signing or execution.
@@ -36,6 +55,7 @@ export function prepareJupiterBuildRequest(
   configured: { mint: string; address: string } | undefined,
   snapshot: FeeAccountSnapshot | undefined,
   now = Date.now(),
+  feeAccountCreation?: TransactionInstruction,
 ) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       Object.keys(input).length !== fields.length || Object.keys(input).some(field => !fields.includes(field))) {
@@ -59,7 +79,9 @@ export function prepareJupiterBuildRequest(
       !Number.isSafeInteger(snapshot.contextSlot) || snapshot.contextSlot <= 0) {
     throw new JupiterBuildRequestError('A fresh mainnet fee-account read is required.');
   }
-  const policy = resolveSwapFeePolicy({ inputMint, outputMint }, configured, snapshot);
+  const policy = feeAccountCreation
+    ? verifyFeeAccountCreation(inputMint, taker, configured, snapshot, feeAccountCreation)
+    : resolveSwapFeePolicy({ inputMint, outputMint }, configured, snapshot);
   if (policy.feeMint === inputMint) calculateSwapFeeUnits(BigInt(value.amount));
   // Output-denominated dust and actual fee application require the response and
   // instruction review. Do not derive an output fee from the input amount.
