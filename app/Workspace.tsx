@@ -113,6 +113,7 @@ export default function Home() {
       <section className="ws-grid" aria-label="Platform features">
         {cards.map(([icon,name,href,value,label,action],i) => <SpotlightCard href={href} key={name} className="ws-tile">
           <i aria-hidden data-sprite={icon} style={{backgroundPosition:(i%3*50)+'% '+(i<3?0:100)+'%'}}>
+            {icon === 'PresentationChartLine' && <><span/><span/><span/></>}
             {icon === 'activity' && <><span/><span/><span/><span/><span/></>}
             {icon === 'Briefcase' && <><span/><span/></>}
           </i>

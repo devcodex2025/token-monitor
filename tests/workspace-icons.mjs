@@ -33,6 +33,20 @@ try {
       }, time);
       await seek(0);
       const first = await icon.screenshot();
+      if (name === 'PresentationChartLine') {
+        const waves = [];
+        for (const time of [0, 550, 1050, 1750, 2500, 3000, 3500, 4550]) {
+          await seek(time);
+          const { arrow, bars } = await icon.evaluate(node => ({
+            arrow: getComputedStyle(node, '::after').transform,
+            bars: [...node.children].map(bar =>
+              new DOMMatrix(getComputedStyle(bar).transform).m22 > .9 ? 1 : 0).join(''),
+          }));
+          assert.equal(arrow, 'none', 'Dashboard arrow stays still');
+          waves.push(bars);
+        }
+        assert.deepEqual(waves, ['000', '100', '110', '111', '011', '001', '000', '100']);
+      }
       if (name === 'Briefcase') {
         const counts = [];
         for (const time of [0, 900, 2000, 3500, 4600, 5700]) {
