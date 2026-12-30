@@ -35,17 +35,23 @@ try {
       const first = await icon.screenshot();
       if (name === 'PresentationChartLine') {
         const waves = [];
+        const arrowY = [];
         for (const time of [0, 550, 1050, 1750, 2500, 3000, 3500, 4550]) {
           await seek(time);
           const { arrow, bars } = await icon.evaluate(node => ({
-            arrow: getComputedStyle(node, '::after').transform,
+            arrow: new DOMMatrix(getComputedStyle(node, '::after').transform).m42,
             bars: [...node.children].map(bar =>
               new DOMMatrix(getComputedStyle(bar).transform).m22 > .9 ? 1 : 0).join(''),
           }));
-          assert.equal(arrow, 'none', 'Dashboard arrow stays still');
+          arrowY.push(arrow);
           waves.push(bars);
         }
         assert.deepEqual(waves, ['000', '100', '110', '111', '011', '001', '000', '100']);
+        for (let i = 1; i <= 3; i++) {
+          assert.ok(arrowY[i] < arrowY[i - 1], 'Arrow rises with the bars');
+          assert.ok(arrowY[i + 3] > arrowY[i + 2], 'Arrow falls with the bars');
+        }
+        assert.equal(arrowY[7], arrowY[1], 'Arrow repeats in sync with the next wave');
       }
       if (name === 'Briefcase') {
         const lifts = [];

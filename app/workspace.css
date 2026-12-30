@@ -84,6 +84,7 @@
 
   /* Trace the gap between the two parts, in cell-relative coordinates. */
   [data-sprite=PresentationChartLine] {
+    --chart-cycle:4s;
     --split:0 51%, 34% 49%, 43% 44%, 56% 40%, 59% 34%, 66% 30%, 100% 30%;
   }
   [data-sprite=star] {--split:0 53.5%, 100% 53.5%}
@@ -91,13 +92,20 @@
   [data-sprite]::before {clip-path:polygon(var(--split), 100% 100%, 0 100%)}
   [data-sprite]::after {clip-path:polygon(var(--split), 100% 0, 0 0);mix-blend-mode:screen}
 
-  /* Keep the arrow and the stepped base fixed. Each bar pivots at its own foot. */
+  /* The arrow follows the full wave of bars while the stepped base stays fixed. */
   [data-sprite=PresentationChartLine]::before {
     clip-path:polygon(0 67%, 42% 67%, 42% 65%, 60% 65%, 60% 63%, 100% 63%, 100% 100%, 0 100%);
   }
+  [data-sprite=PresentationChartLine]::after {
+    animation:ws-chart-arrow var(--chart-cycle) ease-in-out infinite;
+  }
+  @keyframes ws-chart-arrow {
+    0%, 94%, 100% {transform:translateY(2%)}
+    44% {transform:translateY(-5%)}
+  }
   [data-sprite=PresentationChartLine] > span {
     transform-origin:50% var(--foot);
-    animation:ws-bar 4s ease-in-out infinite both;
+    animation:ws-bar var(--chart-cycle) ease-in-out infinite both;
   }
   [data-sprite=PresentationChartLine] > span:first-child {
     --foot:67%;
