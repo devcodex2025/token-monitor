@@ -17,3 +17,11 @@
 - **Протестовано.** `git diff --cached --check`, `npm run typecheck -- --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 для кожної команди. `node --import tsx --test tests/launchpads.test.ts` — 6/6, exit 0. Перевірено 0, 0.05, 46.78, 100 %, завершену криву, невідомий відсоток і відсутні дані. `node --input-type=module` з Playwright — exit 0, переглянуто шкали у Chrome на 1290 px.
 - **Виконано (VERIFIED).** Сегментована шкала з точним заповненням, текстовим статусом, підтримкою екранних читачів і зменшеного руху.
   - Локальний коміт `aa0da7f47a3ac83cf3b9a14fabd4f361eb496c76`
+
+## Адаптивне зведення та таблиці
+
+- BLOCKED під час першої збірки. `npm run build` та `npm run typecheck -- --incremental false` — exit 1, ENOSPC на диску D під час запису файлів. `git add` також не зміг записати індекс. Очищено відновлювані пакети webpack у .next/cache/webpack для повторної перевірки.
+
+- **Протестовано.** `git diff --cached --check`, `npm run typecheck -- --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 для кожної команди. `node --import tsx --test tests/launchpads.test.ts` — 6/6, exit 0. `npm run build` з тимчасовим `config.cache = false` для webpack — exit 0, 51/51 статичних сторінок. `git diff --exit-code -- next.config.mjs` — exit 0 після відновлення конфігурації. `node --input-type=module` із локальним Next.js у production-режимі, імпортом `tests/launchpads-ui.mjs` і Playwright — exit 0, по 81 завантаженому зображенню в рядках на 1366 та 390 px.
+- **Виконано (VERIFIED).** Оновлено зведення, заголовки майданчиків, таблиці та мобільну розмітку. Перевірено обидві теми й відсутність горизонтального прокручування на 320, 390, 768, 1140 і 1366 px.
+  - Локальний коміт `30b662782ef84e83fcf68de6c60b6723195084e7`
