@@ -48,13 +48,25 @@ try {
         assert.deepEqual(waves, ['000', '100', '110', '111', '011', '001', '000', '100']);
       }
       if (name === 'Briefcase') {
-        const counts = [];
-        for (const time of [0, 900, 2000, 3500, 4600, 5700]) {
+        const lifts = [];
+        for (let time = 0; time <= 4500; time += 300) {
           await seek(time);
-          counts.push(await icon.evaluate(node =>
-            [...node.children].filter(card => getComputedStyle(card).opacity === '1').length));
+          const cards = await icon.evaluate(node => {
+            const wallet = node.getBoundingClientRect();
+            const rim = wallet.top + wallet.height * .36;
+            return [...node.children].map(card => {
+              const style = getComputedStyle(card);
+              const rect = card.getBoundingClientRect();
+              return {
+                visible: style.opacity === '1' && rect.top > wallet.top && rect.top < rim && rect.bottom > rim,
+                raised: new DOMMatrix(style.transform).m42 < -1,
+              };
+            });
+          });
+          assert.ok(cards.every(card => card.visible), 'Both cards stay visible and inside the wallet');
+          if (time % 900 === 0) lifts.push(cards.map(card => Number(card.raised)).join(''));
         }
-        assert.deepEqual(counts, [0, 1, 2, 1, 0, 1], 'Wallet fills, empties and repeats');
+        assert.deepEqual(lifts, ['00', '10', '00', '01', '00', '10']);
       }
       await seek(['bell', 'Briefcase'].includes(name) ? 900 : 1750);
       const next = await icon.screenshot();
