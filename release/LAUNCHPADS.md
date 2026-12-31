@@ -71,3 +71,9 @@
 - **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (10/10), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. Перевірено обидва маршрути, перехід із меню, фільтрацію Raydium, відсутність чужих груп, адаптивність від 320 до 1366 px.
 - **Виконано (VERIFIED).** Розділення Launchpads та Liquidity Pools.
   - Локальний коміт c134d872aacd4fcb3d891ddfe76935bbe3aba0f6
+
+### Вибірка до 500 пулів запуску
+
+- **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (10/10), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. На локальному сервері Chrome отримав 500 записів Combined. Перевірено окремі ключі кешу для сторінок, дедуплікацію, ліміт у 200 для торгових пулів та обробку часткового збою.
+- **Виконано (VERIFIED).** Вибірка до 500 пулів запуску.
+  - Локальний коміт c324c9a0b11e3a96a276eeba98f748d018772e3a
