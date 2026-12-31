@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Connection, Keypair, PublicKey, TransactionMessage } from '@solana/web3.js';
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, TransactionMessage } from '@solana/web3.js';
 import { AccountLayout, AccountState, MintLayout, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { portfolioBatch, allocatePortfolio, checkPortfolioAvailability, feeAddress, PortfolioReviewError, preparePortfolio, USDC_MINT } from '../lib/portfolioSwap';
+import { portfolioBatch, allocatePortfolio, checkPortfolioAvailability, checkSwapAvailability, feeAddress, PortfolioReviewError, prepareAssetSwap, preparePortfolio, USDC_MINT, wsolFeeAddress, WSOL_MINT } from '../lib/portfolioSwap';
 import { JupiterBuildQuoteError } from '../lib/jupiterBuildQuote';
 import { SWAP_FEE_AUTHORITY } from '../lib/jupiterFeePolicy';
 
@@ -144,4 +144,116 @@ test('grouped checkout preserves all amounts, fees and remainders without rescal
   }
   for(const [start,size] of [[0,6],[1,0],[-1,3],[50,1],[1.5,2]]) assert.throws(()=>portfolioBatch(plan,start,size));
   await assert.rejects(preparePortfolio(rpc(''),payer,assets,'151.77'),/separate transactions/);
+});
+
+test('single-asset swap supports USDC and SOL with tight CU limit, exact WSOL fee, and cleanup', async () => {
+  const original = global.fetch;
+  const payerWsol = getAssociatedTokenAddressSync(WSOL_MINT, payer);
+  const program = new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
+  const eventAuth = PublicKey.findProgramAddressSync([Buffer.from('__event_authority')], program)[0];
+  const mintInfo = { ...info(mint), owner: TOKEN_PROGRAM_ID };
+  const makeSwapResponse = (inputMint: PublicKey, inAmount: bigint, feeAcc: PublicKey, includeCleanup: boolean) => {
+    const data = Buffer.alloc(39);
+    Buffer.from('bb64facc31c4af14', 'hex').copy(data, 0);
+    data.writeBigUInt64LE(inAmount, 8);
+    data.writeBigUInt64LE(200_000_000n, 16);
+    data.writeUInt16LE(50, 24);
+    data.writeUInt16LE(50, 26);
+    data.writeUInt16LE(0, 28);
+    data.writeUInt32LE(1, 30);
+    const source = getAssociatedTokenAddressSync(inputMint, payer);
+    const dest = getAssociatedTokenAddressSync(asset, payer);
+    const keys = [payer, source, dest, inputMint, asset, TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, program, eventAuth, program, feeAcc];
+    return Response.json({
+      inputMint: inputMint.toBase58(),
+      outputMint: asset.toBase58(),
+      inAmount: String(inAmount),
+      outAmount: '200000000',
+      otherAmountThreshold: '199000000',
+      swapMode: 'ExactIn',
+      transactionVersion: 0,
+      slippageBps: 50,
+      priceImpactPct: '0.001',
+      routePlan: [{ swapInfo: {} }],
+      computeBudgetInstructions: [],
+      setupInstructions: [],
+      cleanupInstruction: includeCleanup ? {
+        programId: TOKEN_PROGRAM_ID.toBase58(),
+        data: Buffer.from([9]).toString('base64'),
+        accounts: [
+          { pubkey: payerWsol.toBase58(), isSigner: false, isWritable: true },
+          { pubkey: payer.toBase58(), isSigner: false, isWritable: true },
+          { pubkey: payer.toBase58(), isSigner: true, isWritable: false },
+        ],
+      } : null,
+      otherInstructions: [],
+      blockhashWithMetadata: { blockhash: Array(32).fill(0), lastValidBlockHeight: 100 },
+      swapInstruction: {
+        programId: program.toBase58(),
+        data: data.toString('base64'),
+        accounts: keys.map((key, i) => ({ pubkey: key.toBase58(), isSigner: i === 0, isWritable: [1, 2, 10].includes(i) })),
+      },
+    });
+  };
+  try {
+    assert.equal(await checkSwapAvailability({
+      getGenesisHash: async () => '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+      getAccountInfo: async (address) => { assert(address.equals(wsolFeeAddress)); return null; },
+    }, 'SOL'), 'fee-account-missing');
+
+    // SOL swap with missing WSOL fee ATA and missing payer WSOL ATA (created + closed atomically).
+    let simCount = 0;
+    let lastCuUnits = 0;
+    const solAmount = 100_000_000n;
+    const solFee = 500_000n;
+    const rent = 754_475;
+    global.fetch = async (url, init) => {
+      assert.equal((init?.headers as Record<string, string>)['x-client-platform'], 'devtools.skills.integrating-jupiter');
+      const params = new URL(String(url)).searchParams;
+      assert.equal(params.get('feeAccount'), wsolFeeAddress.toBase58());
+      return makeSwapResponse(WSOL_MINT, solAmount, wsolFeeAddress, true);
+    };
+    const solRpc = {
+      getAccountInfo: async () => mintInfo,
+      getGenesisHash: async () => '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+      getMultipleAccountsInfoAndContext: async () => ({ context: { slot: 10 }, value: [null, null, null, mintInfo] }),
+      getLatestBlockhash: async () => ({ blockhash: PublicKey.default.toBase58(), lastValidBlockHeight: 100 }),
+      getBalance: async () => 500_000_000,
+      getMinimumBalanceForRentExemption: async () => rent,
+      getFeeForMessage: async () => ({ value: simCount === 0 ? 6400 : 5150 }),
+      simulateTransaction: async (tx: { message: Parameters<typeof TransactionMessage.decompile>[0] }) => {
+        const decompiled = TransactionMessage.decompile(tx.message);
+        lastCuUnits = decompiled.instructions[0].data.readUInt32LE(1);
+        const networkFee = simCount === 0 ? 6400 : 5150;
+        simCount++;
+        return {
+          value: {
+            err: null,
+            unitsConsumed: 120_000,
+            accounts: [
+              { lamports: 500_000_000 - Number(solAmount) - networkFee - rent * 2 },
+              null,
+              { ...token(WSOL_MINT, feeOwner, solFee), lamports: rent + Number(solFee), owner: TOKEN_PROGRAM_ID.toBase58(), data: [token(WSOL_MINT, feeOwner, solFee).data.toString('base64'), 'base64'] },
+              { ...token(asset, payer, 200_000_000n), lamports: rent, owner: TOKEN_PROGRAM_ID.toBase58(), data: [token(asset, payer, 200_000_000n).data.toString('base64'), 'base64'] },
+            ],
+          },
+        };
+      },
+    } as unknown as Connection;
+    const solOrder = await prepareAssetSwap(solRpc, payer, { inputAsset: 'SOL', outputMint: asset.toBase58(), amount: solAmount });
+    assert.equal(simCount, 2);
+    assert.equal(lastCuUnits, 150_000);
+    assert.equal(solOrder.fee, solFee);
+    assert.equal(solOrder.temporaryWsolAccount, true);
+    assert.equal(solOrder.feeAccountRent, rent);
+    assert.equal(solOrder.newAccounts, 2);
+    assert.equal(solOrder.solCost, 5150 + rent * 2);
+    assert.equal(ComputeBudgetProgram.programId.toBase58(), TransactionMessage.decompile(solOrder.transaction.message).instructions[0].programId.toBase58());
+
+    // Same-asset swaps fail cleanly before hitting network.
+    await assert.rejects(prepareAssetSwap(solRpc, payer, { inputAsset: 'USDC', outputMint: USDC_MINT.toBase58(), amount: 1_000_000n }), /Switch payment asset/);
+    await assert.rejects(prepareAssetSwap(solRpc, payer, { inputAsset: 'SOL', outputMint: WSOL_MINT.toBase58(), amount: 100_000_000n }), /Switch payment asset/);
+  } finally {
+    global.fetch = original;
+  }
 });

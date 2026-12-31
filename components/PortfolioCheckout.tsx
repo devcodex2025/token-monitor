@@ -178,7 +178,7 @@ export default function PortfolioCheckout({rows,symbols,account}:{account?:boole
         {order && i>=start && i<end && <small>Minimum received · {order.rows[i-start].scaled ? order.rows[i-start].minimum+' base units (scaled token)' : units(BigInt(order.rows[i-start].minimum),order.rows[i-start].decimals)}</small>}
       </div>)}</div>
     {availability==='fee-account-missing' && !order && !receipt && <p>
-      The first purchase can create the platform USDC fee account. Review the one-time SOL cost before signing.
+      The platform USDC fee account is not initialized yet. The first purchase can create it (one-time SOL rent shown before signing), which may trigger an extra wallet warning until initialized.
     </p>}
     {order && <p>Pay {units(order.total)} USDC plus up to {units(BigInt(order.solCost),9)} SOL for network fees and {order.newAccounts} new token accounts.
       {order.feeAccountRent>0 && <> This includes {units(BigInt(order.feeAccountRent),9)} SOL to create the platform USDC fee account.</>}

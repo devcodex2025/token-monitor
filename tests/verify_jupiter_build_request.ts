@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PublicKey, TransactionInstruction, type AccountInfo } from '@solana/web3.js';
+import { Keypair, PublicKey, TransactionInstruction, type AccountInfo } from '@solana/web3.js';
 import { AccountLayout, ACCOUNT_SIZE, AccountState, createAssociatedTokenAccountIdempotentInstruction,
   getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { prepareJupiterBuildRequest } from '../lib/jupiterBuildRequest';
@@ -93,4 +93,20 @@ test('output-mint fee preparation does not claim an amount or receipt before quo
   assert.equal(prepared.requiresTransactionReview, true);
   assert.equal('feeAmount' in prepared, false);
   assert.equal('transaction' in prepared, false);
+});
+
+test('missing WSOL fee ATA is accepted only with the exact idempotent WSOL creation instruction', () => {
+  const authority = new PublicKey(SWAP_FEE_AUTHORITY);
+  const wsolMint = new PublicKey(sol);
+  const taker = Keypair.generate().publicKey;
+  const wsolAta = getAssociatedTokenAddressSync(wsolMint, authority);
+  const feeConfig = { mint: sol, address: wsolAta.toBase58() };
+  const missing = { ...snapshot(), address: feeConfig.address, info: null };
+  const order = { inputMint: sol, outputMint: usdc, taker: taker.toBase58(), amount: '100000000', slippageBps: 50 };
+  const creation = createAssociatedTokenAccountIdempotentInstruction(taker, wsolAta, authority, wsolMint);
+  const prepared = prepareJupiterBuildRequest(order, feeConfig, missing, now, creation);
+  assert.equal(new URL(prepared.url).searchParams.get('feeAccount'), feeConfig.address);
+  assert.equal(prepared.feeMint, sol);
+  assert.throws(() => prepareJupiterBuildRequest(order, { mint: usdc, address: feeConfig.address }, missing, now, creation));
+  assert.throws(() => prepareJupiterBuildRequest({ ...order, inputMint: usdc, outputMint: sol }, feeConfig, missing, now, creation));
 });

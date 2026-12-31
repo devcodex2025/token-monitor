@@ -7,6 +7,7 @@ import { ensureSolanaBuffer } from './solanaBuffer';
 export const APPROVED_SWAP_FEE_BPS = 50;
 export const SWAP_FEE_AUTHORITY = 'kUMEKAPv1rd2TtnxsJrTvtZ6LDdjK7bmKFF8HzwYi95';
 export const SWAP_FEE_USDC_MINT = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+export const SWAP_FEE_WSOL_MINT = new PublicKey('So11111111111111111111111111111111111111112');
 const maxTokenUnits = 18_446_744_073_709_551_615n;
 
 export class SwapFeePolicyError extends Error {}

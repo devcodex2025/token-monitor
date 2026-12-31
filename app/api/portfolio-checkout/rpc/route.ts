@@ -1,5 +1,6 @@
-import { PublicKey, VersionedTransaction } from '@solana/web3.js';
-import { feeAddress, portfolioSwapProgram } from '@/lib/portfolioSwap';
+import { PublicKey, SystemProgram, VersionedTransaction } from '@solana/web3.js';
+import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { feeAddress, portfolioSwapProgram, wsolFeeAddress, WSOL_MINT } from '@/lib/portfolioSwap';
 import { readBoundedJson, readRequestJson, RequestJsonError } from '@/lib/requestJson';
 
 export const runtime = 'nodejs';
@@ -29,6 +30,12 @@ function encodedMessage(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 1644 && base64.test(value);
 }
 
+const allowedFeeAccounts = new Set([feeAddress.toBase58(), wsolFeeAddress.toBase58()]);
+const computeBudgetId = 'ComputeBudget111111111111111111111111111111';
+const ataProgramId = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+const systemProgramId = SystemProgram.programId.toBase58();
+const tokenProgramId = TOKEN_PROGRAM_ID.toBase58();
+
 function checkoutTransaction(value: unknown, signed: boolean): value is string {
   if (!encodedMessage(value)) return false;
   try {
@@ -38,10 +45,42 @@ function checkoutTransaction(value: unknown, signed: boolean): value is string {
     const { message } = tx;
     if (tx.version !== 0 || tx.signatures.length !== 1 ||
         tx.signatures[0].some(Boolean) !== signed) return false;
-    const programs = message.compiledInstructions.map(ix => message.staticAccountKeys[ix.programIdIndex]?.toBase58());
-    return programs.includes(portfolioSwapProgram.toBase58()) && programs.every(program =>
-      program === portfolioSwapProgram.toBase58() || program === 'ComputeBudget111111111111111111111111111111' ||
-      program === 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
+    const payer = message.staticAccountKeys[0];
+    if (!payer) return false;
+    const payerWsolAta = getAssociatedTokenAddressSync(WSOL_MINT, payer);
+    const staticKey = (index: number | undefined) =>
+      index !== undefined && index >= 0 && index < message.staticAccountKeys.length
+        ? message.staticAccountKeys[index]
+        : undefined;
+    let hasSwap = false;
+    for (const ix of message.compiledInstructions) {
+      const program = staticKey(ix.programIdIndex)?.toBase58();
+      if (!program) return false;
+      if (program === portfolioSwapProgram.toBase58()) {
+        hasSwap = true;
+      } else if (program === computeBudgetId || program === ataProgramId) {
+        continue;
+      } else if (program === systemProgramId) {
+        // Only allow SystemProgram.transfer from payer into payer's own WSOL ATA for SOL swaps.
+        const data = Buffer.from(ix.data);
+        if (data.length !== 12 || data.readUInt32LE(0) !== 2 || ix.accountKeyIndexes.length !== 2 ||
+            !staticKey(ix.accountKeyIndexes[0])?.equals(payer) ||
+            !staticKey(ix.accountKeyIndexes[1])?.equals(payerWsolAta)) return false;
+      } else if (program === tokenProgramId) {
+        // Only allow SyncNative or CloseAccount on payer's own WSOL ATA returning rent to payer.
+        const data = Buffer.from(ix.data);
+        const isSyncNative = data.length === 1 && data[0] === 0x11 && ix.accountKeyIndexes.length === 1 &&
+          staticKey(ix.accountKeyIndexes[0])?.equals(payerWsolAta);
+        const isCloseWsol = data.length === 1 && data[0] === 0x09 && ix.accountKeyIndexes.length === 3 &&
+          staticKey(ix.accountKeyIndexes[0])?.equals(payerWsolAta) &&
+          staticKey(ix.accountKeyIndexes[1])?.equals(payer) &&
+          staticKey(ix.accountKeyIndexes[2])?.equals(payer);
+        if (!isSyncNative && !isCloseWsol) return false;
+      } else {
+        return false;
+      }
+    }
+    return hasSwap;
   } catch { return false; }
 }
 
@@ -50,7 +89,7 @@ function checkoutParams(method: string, args: unknown[]) {
   if (noArguments.has(method)) return method === 'getGenesisHash' ? [] : [confirmed];
   switch (method) {
     case 'getAccountInfo':
-      return input === feeAddress.toBase58() ? [input, accountConfig] : null;
+      return typeof input === 'string' && allowedFeeAccounts.has(input) ? [input, accountConfig] : null;
     case 'getMultipleAccounts':
       return addresses(input, 64) ? [input, accountConfig] : null;
     case 'getBalance':
@@ -61,7 +100,8 @@ function checkoutParams(method: string, args: unknown[]) {
       return typeof input === 'number' && Number.isInteger(input) && input >= 165 && input <= 1024 ? [input, confirmed] : null;
     case 'simulateTransaction':
       if (!checkoutTransaction(input, false) || !isRecord(options) || !isRecord(options.accounts) ||
-          !addresses(options.accounts.addresses, 8) || !options.accounts.addresses.includes(feeAddress.toBase58()) ||
+          !addresses(options.accounts.addresses, 8) ||
+          !options.accounts.addresses.some(entry => allowedFeeAccounts.has(entry)) ||
           typeof options.minContextSlot !== 'number' || !Number.isSafeInteger(options.minContextSlot) || options.minContextSlot < 0) return null;
       return [input, { ...accountConfig, sigVerify: false, minContextSlot: options.minContextSlot,
         accounts: { addresses: options.accounts.addresses, encoding: 'base64' } }];

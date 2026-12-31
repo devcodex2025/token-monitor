@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Connection, Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { createCloseAccountInstruction, createSyncNativeInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { POST } from '../app/api/portfolio-checkout/rpc/route';
-import { checkPortfolioAvailability, confirmPortfolioPurchase, feeAddress, portfolioSwapProgram } from '../lib/portfolioSwap';
+import { checkPortfolioAvailability, confirmPortfolioPurchase, feeAddress, portfolioSwapProgram, wsolFeeAddress, WSOL_MINT } from '../lib/portfolioSwap';
 
 const endpoint = 'http://localhost/api/portfolio-checkout/rpc';
 const blockhash = PublicKey.default.toBase58();
@@ -92,4 +93,61 @@ test('confirmation stops at blockhash expiry and returns a confirmed execution f
   assert.deepEqual(await confirmPortfolioPurchase({
     getSignatureStatus:async()=>({context,value:status}), getBlockHeight:async()=>assert.fail('Already confirmed'),
   },'failed',100),status);
+});
+
+test('checkout RPC allows only canonical SOL wrap/unwrap instructions and WSOL fee account', async () => {
+  const oldKey = process.env.HELIUS_API_KEY;
+  const originalFetch = global.fetch;
+  process.env.HELIUS_API_KEY = 'fixture-rpc-key';
+  const payer = Keypair.generate();
+  const stranger = Keypair.generate().publicKey;
+  const wsolAta = getAssociatedTokenAddressSync(WSOL_MINT, payer.publicKey);
+  const swapIx = new TransactionInstruction({
+    programId: portfolioSwapProgram,
+    keys: [{ pubkey: wsolFeeAddress, isSigner: false, isWritable: true }],
+    data: Buffer.alloc(0),
+  });
+  const serialize = (instructions: TransactionInstruction[]) => Buffer.from(
+    new VersionedTransaction(new TransactionMessage({ payerKey: payer.publicKey, recentBlockhash: blockhash, instructions }).compileToV0Message()).serialize(),
+  ).toString('base64');
+  const request = (method: string, params: unknown[]) => POST(new Request(endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 'sol-test', method, params }),
+  }));
+  try {
+    global.fetch = async (_url, init) => {
+      const { method, id } = JSON.parse(String(init?.body));
+      return Response.json({
+        jsonrpc: '2.0', id,
+        result: method === 'getAccountInfo' ? { context, value: null } : { context, value: { err: null, logs: [] } },
+      });
+    };
+    assert.equal((await request('getAccountInfo', [wsolFeeAddress.toBase58()])).status, 200);
+    const validSolTx = serialize([
+      SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: wsolAta, lamports: 100_000_000 }),
+      createSyncNativeInstruction(wsolAta),
+      swapIx,
+      createCloseAccountInstruction(wsolAta, payer.publicKey, payer.publicKey),
+    ]);
+    assert.equal((await request('simulateTransaction', [validSolTx, {
+      minContextSlot: 123,
+      accounts: { addresses: [wsolFeeAddress.toBase58()], encoding: 'base64' },
+    }])).status, 200);
+
+    // Reject arbitrary transfer to a stranger, close to a stranger, or unrelated token approve instruction.
+    for (const bad of [
+      serialize([SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: stranger, lamports: 1000 }), swapIx]),
+      serialize([swapIx, createCloseAccountInstruction(wsolAta, stranger, payer.publicKey)]),
+      serialize([swapIx, new TransactionInstruction({ programId: TOKEN_PROGRAM_ID, keys: [{ pubkey: wsolAta, isSigner: false, isWritable: true }], data: Buffer.from([4, 1, 0, 0, 0, 0, 0, 0, 0]) })]),
+    ]) {
+      assert.equal((await request('simulateTransaction', [bad, {
+        minContextSlot: 123,
+        accounts: { addresses: [wsolFeeAddress.toBase58()], encoding: 'base64' },
+      }])).status, 400);
+    }
+  } finally {
+    global.fetch = originalFetch;
+    if (oldKey === undefined) delete process.env.HELIUS_API_KEY;
+    else process.env.HELIUS_API_KEY = oldKey;
+  }
 });

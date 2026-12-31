@@ -76,7 +76,11 @@ async function fetchBuildResponse(
   try {
     const response = await bounded(() => (options.fetcher ?? fetch)(request.url, {
       method: 'GET', cache: 'no-store', redirect: 'error', signal,
-      headers: options.apiKey ? { 'x-api-key': options.apiKey, Accept: 'application/json' } : { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'x-client-platform': 'devtools.skills.integrating-jupiter',
+        ...(options.apiKey ? { 'x-api-key': options.apiKey } : {}),
+      },
     }), signal);
     if (!response.ok) {
       const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
