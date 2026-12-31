@@ -45,7 +45,23 @@ try {
       await allocation.screenshot({ path: 'outputs/token-logos-allocation.png' });
       await volume.screenshot({ path: 'outputs/token-logos-volume.png' });
     }
+    await page.getByRole('button', { name: 'Search Token Monitor', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Search Token Monitor' });
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('dialog[open] .sample-mints img')];
+      return images.length === 3 && images.every(img => img.complete && img.naturalWidth > 0);
+    });
+    assert.deepEqual(await dialog.locator('.sample-option strong').allTextContents(), ['BONK ↗', 'WIF ↗', 'TMR ↗']);
+    for (const card of await dialog.locator('.sample-option').all()) {
+      assert(await card.evaluate(el => el.scrollWidth <= el.clientWidth), 'Sample card fits');
+      assert(await card.locator('img').isVisible(), 'Sample logo visible');
+    }
+    if (width === 390) await dialog.screenshot({ path: 'outputs/token-logos-search.png' });
+    await dialog.getByRole('button', { name: 'View recent WIF trades' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/monitor?sample=WIF');
     console.log(`PASS ${width}px: six loaded logos, remote-image fallback, chart keys, row fit, sample JSON`);
+    console.log(`PASS ${width}px: three visible search logos, sample card fit, keyboard navigation to WIF trades`);
     await page.close();
   }
 } finally {

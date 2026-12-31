@@ -214,8 +214,8 @@
 }
 .sample-mints button:is(:hover,:focus-visible):enabled {border-color: var(--ember); background: rgb(var(--tm-selected))}
 .sample-mints button:disabled {opacity: .55; cursor: not-allowed}
-.sample-mints strong {justify-content: space-between; font-weight: 600; font-size: 14px}
-.sample-mints strong span {color: var(--ember)}
+.sample-mints strong {font-weight: 600; font-size: 14px}
+.sample-mints .sample-arrow {margin-left:auto; color: var(--ember)}
 .sample-mints small {display: block; margin-top: 4px; color: var(--soft); font: 12px/1.4 ui-monospace,monospace}
 @container (width < 390px) {
   .sample-mints button {padding: 10px 8px; border-radius: 12px}
@@ -224,7 +224,7 @@
   .sample-mints p span:last-child {display: none}
 }
 @container (width < 244px) {
-  .sample-mints strong span, .sample-mints small {display: none}
+  .sample-mints .sample-arrow, .sample-mints small {display: none}
 }
 @media(max-width: 450px) {
   .tm-search-input-row {padding: 10px; gap: 8px}
