@@ -25,3 +25,16 @@
 - **Протестовано.** `git diff --cached --check`, `npm run typecheck -- --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 для кожної команди. `node --import tsx --test tests/launchpads.test.ts` — 6/6, exit 0. `npm run build` з тимчасовим `config.cache = false` для webpack — exit 0, 51/51 статичних сторінок. `git diff --exit-code -- next.config.mjs` — exit 0 після відновлення конфігурації. `node --input-type=module` із локальним Next.js у production-режимі, імпортом `tests/launchpads-ui.mjs` і Playwright — exit 0, по 81 завантаженому зображенню в рядках на 1366 та 390 px.
 - **Виконано (VERIFIED).** Оновлено зведення, заголовки майданчиків, таблиці та мобільну розмітку. Перевірено обидві теми й відсутність горизонтального прокручування на 320, 390, 768, 1140 і 1366 px.
   - Локальний коміт `30b662782ef84e83fcf68de6c60b6723195084e7`
+
+## Розширення Launchpads
+
+1. Розділити пули запуску й торгівлі, показати Raydium LaunchLab та популярні DEX.
+2. Розширити вибірку до 200 пулів з окремими запитами до майданчиків.
+3. Додати автоматичне оновлення раз на 60 секунд, час даних і ручне оновлення.
+4. Додати фільтри ліквідності, обсягу та віку пулу.
+
+### Класифікація майданчиків
+
+- **Протестовано.** `git diff --cached --check`, `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` і `node --import tsx --test tests/launchpads.test.ts` (7/7) — exit 0 для кожної команди. Chrome на ширинах 320–1366 px.
+- **Виконано (VERIFIED).** Пули згруповано окремо за кривими запуску та торговими DEX. Для торгових пулів замість недоступного прогресу показано відношення обсягу за добу до ліквідності.
+  - Локальний коміт `4d7eba22a460a61ebe0f209eef65acbfe0e74149`
