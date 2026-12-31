@@ -7,7 +7,18 @@ import { DEX_INFO } from '@/lib/constants';
 // https://docs.meteora.ag/get-started
 export const venues = new Map([
   ['pump-fun', 'Pump.fun'],
+  ['raydium-launchlab', 'Raydium LaunchLab'],
   ['meteora-dbc', 'Meteora DBC'],
+]);
+
+export const exchanges = new Map([
+  ['raydium', 'Raydium'],
+  ['raydium-clmm', 'Raydium CLMM'],
+  ['pumpswap', 'PumpSwap'],
+  ['orca', 'Orca'],
+  ['meteora', 'Meteora'],
+  ['meteora-damm-v2', 'Meteora DAMM V2'],
+  ['meteora-dlmm-pro', 'Meteora DLMM Pro'],
 ]);
 
 // Branding applies across AMMs and curves, while venue classification stays exact.
@@ -41,7 +52,7 @@ export function observedPools(pools: CgPoolResource[]) {
     const created = Date.parse(attrs.pool_created_at ?? '');
     return [{
       address: attrs.address, name: attrs.name || attrs.address,
-      dex, mint, quoteMint, venue: venues.get(dex) ?? 'Unclassified',
+      dex, mint, quoteMint, venue: venues.get(dex) ?? exchanges.get(dex) ?? 'Unclassified',
       created: Number.isFinite(created) ? created : null,
       volume: nonnegative(attrs.volume_usd?.h24),
       reserve: nonnegative(attrs.reserve_in_usd),
@@ -79,7 +90,8 @@ export function launchGroups(pools: Pool[], tokens: CgTokenResource[], included:
     });
     const measured = rows.flatMap(row => row.volume === null ? [] : [row.volume]);
     return {
-      venue, rows, measured: measured.length,
+      venue, rows, measured: measured.length, logo: dexLogo(rows[0].dex),
+      category: venues.has(rows[0].dex) ? 'Launchpads' : exchanges.has(rows[0].dex) ? 'DEXs' : 'Other pools',
       volume: measured.length ? measured.reduce((sum, n) => sum + n, 0) : null,
     };
   }).sort((a, b) => Number(a.venue === 'Unclassified') - Number(b.venue === 'Unclassified') ||

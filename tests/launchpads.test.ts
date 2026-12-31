@@ -61,10 +61,18 @@ test('pool images follow mint addresses independently of graduation eligibility'
 test('known curve venues use exact IDs and exclude AMMs and pool names', () => {
   const pools = observedPools([pool('1', 'pumpswap'), pool('2', 'pump-fun-v2'), pool('3', 'meteora-dbc'), pool('4', 'pump-fun')]);
   const groups = launchGroups(pools, [token(30)]);
-  assert.deepEqual(groups.map(g => g.venue), ['Meteora DBC', 'Pump.fun', 'Unclassified']);
-  assert.equal(groups[2].rows.length, 2);
-  assert.equal(groups[2].rows[0].graduation, null);
-  assert.equal(groups[1].rows[0].graduation, 30);
+  assert.deepEqual(groups.map(g => g.venue), ['PumpSwap', 'Meteora DBC', 'Pump.fun', 'Unclassified']);
+  assert.equal(groups[3].rows.length, 1);
+  assert.equal(groups[0].rows[0].graduation, null);
+  assert.equal(groups[2].rows[0].graduation, 30);
+});
+test('Raydium LaunchLab is distinct from trading pools even for the same mint', () => {
+  const ids = ['raydium-launchlab', 'raydium', 'raydium-clmm', 'pumpswap', 'orca', 'meteora', 'meteora-damm-v2', 'meteora-dlmm-pro'];
+  const groups = launchGroups(observedPools(ids.map(id => pool(id, id))), [token(25)]);
+  assert.equal(groups.length, ids.length);
+  assert.equal(groups[0].category, 'Launchpads');
+  assert.equal(groups[0].rows[0].graduation, 25);
+  assert.ok(groups.slice(1).every(g => g.category === 'DEXs' && g.rows[0].graduation === null));
 });
 test('deduplicates pool addresses, excludes missing volume and preserves zero', () => {
   const [group] = launchGroups(observedPools([pool('1', 'pump-fun', '0'), pool('1', 'pump-fun', '99'),

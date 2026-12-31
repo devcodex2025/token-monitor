@@ -85,7 +85,7 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
       <summary>
         <span className={styles.venueName}>
           {group.venue !== 'Unclassified' && <span aria-hidden="true">
-            <DexLogo dexName={group.venue} dexLogo={dexLogo(group.rows[0].dex)} size={26} />
+            <DexLogo dexName={group.venue} dexLogo={group.logo} size={26} />
           </span>}
           {group.venue}
           <small>{count} {count === 1 ? 'pool' : 'pools'}</small>
@@ -103,7 +103,7 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
             <th scope="col">Pool created</th>
             <th scope="col" aria-sort="descending">24h volume <span aria-hidden="true">↓</span></th>
             <th scope="col">Liquidity</th>
-            <th scope="col">Token graduation</th>
+            <th scope="col">{group.category === 'Launchpads' ? 'Token graduation' : '24h vol / liquidity'}</th>
             <th scope="col">History</th>
           </tr>
         </thead>
@@ -117,7 +117,9 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
             </td>
             <td data-label="24h volume">{money(row.volume)}</td>
             <td data-label="Liquidity">{money(row.reserve)}</td>
-            <td data-label="Token graduation"><Graduation {...row} /></td>
+            {group.category === 'Launchpads'
+              ? <td data-label="Token graduation"><Graduation {...row} /></td>
+              : <td data-label="24h vol / liquidity">{row.volume !== null && row.reserve ? (row.volume / row.reserve).toFixed(2) + '×' : 'N/A'}</td>}
             <td>{row.mint ? <a className={styles.lifecycle} href={'/analytics/lifecycle?mint=' + row.mint}>
               Lifecycle <span aria-hidden="true">→</span>
             </a> : 'N/A'}</td>
@@ -157,19 +159,25 @@ async function Sample({ mode }: { mode: 'new' | 'trending' | 'both' }) {
                 </svg>
               </dd>
             </div>
-            <Share label="Known launchpad" value={classified.length} total={pools.length} />
-            <Share label="Unclassified" value={pools.length - classified.length} total={pools.length} />
+            <Share label="Launchpad pools" value={classified.length} total={pools.length} />
+            <Share label="DEX pools" value={groups.filter(g => g.category === 'DEXs').reduce((n, g) => n + g.rows.length, 0)} total={pools.length} />
             <Share label="Mints with curve data" value={reported.size} total={mints.length} showTotal />
           </dl>
           {mints.length > 0 && !data && <DataIssue>Graduation data is unavailable. Pool metrics are still shown.</DataIssue>}
-          {groups.map(group => <Venue key={group.venue} group={group} expanded={group.venue !== 'Unclassified' || !classified.length} />)}
+          {['Launchpads', 'DEXs', 'Other pools'].map(category => {
+            const matching = groups.filter(group => group.category === category);
+            return matching.length > 0 && <section key={category} className={styles.category}>
+              <h2>{category} <small>{matching.length === 1 ? '1 group' : matching.length + ' groups'}</small></h2>
+              {matching.map((group, index) => <Venue key={group.venue} group={group} expanded={index === 0} />)}
+            </section>;
+          })}
         </>
       ) : batches.some(b => b.result) && <DataIssue>No pools in this sample. Try another pool list.</DataIssue>}
       <footer className="space-y-1 text-xs leading-5 text-terminal-muted">
         <p>CoinGecko / GeckoTerminal · {resolveCoinGeckoConfig().dataSource} · first page per list</p>
         {batches.map(b => b.result && <p key={b.key}>{b.key} pools fetched {utc(b.result.fetchedAt)}</p>)}
         {data?.fetchedAt && <p>Token details fetched {utc(data.fetchedAt)}</p>}
-        <p>Only pump-fun and meteora-dbc identify direct curve venues. An AMM such as PumpSwap does not establish where a token launched. Graduation refers to the base token. Pool creation dates do not establish token age or survival.</p>
+        <p>Graduation tracks the base token on Pump.fun, Raydium LaunchLab and Meteora DBC. A DEX identifies where a pair trades. Its pool creation date may differ from the token launch date.</p>
       </footer>
     </>
   );
@@ -185,7 +193,7 @@ export default async function Page({ searchParams: query }: { searchParams: Prom
           <header className="space-y-2">
             <p className="uppercase">Solana analytics</p>
             <h1>Launchpads</h1>
-            <p className="text-sm">Compare pool volume, liquidity and token graduation by launchpad.</p>
+            <p className="text-sm">Track token graduation and compare liquidity across Solana DEXs.</p>
           </header>
           <RubberSegment label="Pool sample" items={samples} value={'sample-' + mode} panelId="pools" />
         </div>
