@@ -8,4 +8,4 @@
   - `node tests/volume-ring.mjs` — exit 0; particle animation, reduced motion, no WebGL, click, touch, keyboard and total reset passed.
   - `git diff --check` — exit 0.
 - Initial browser test was BLOCKED (exit 1): incomplete mock discovery response caused rendering to fail before Volume split appeared. Fixed the test fixture to return discovery metadata; the complete rerun above passed.
-- Local implementation commit: pending recording after commit. No push requested.
+- Local implementation commit: `b548a46` (Add token logos to volume split and portfolio demo). No push requested.
