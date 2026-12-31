@@ -88,7 +88,8 @@ async function fetchBuildResponse(
       if (response.status === 400 && response.headers.get('content-type')?.split(';')[0].trim() === 'application/json') {
         const error = await readJson(response, signal) as { error?: unknown; errorCode?: unknown } | null;
         fresh(request, clock());
-        if (error?.error === 'Not tradable' || error?.errorCode === 'TOKEN_NOT_TRADABLE' ||
+        if (error?.error === 'Not tradable' || error?.error === 'No routes found' ||
+            error?.errorCode === 'TOKEN_NOT_TRADABLE' ||
             error?.errorCode === 'NO_ROUTES_FOUND' || error?.errorCode === 'COULD_NOT_FIND_ANY_ROUTE') {
           throw new JupiterBuildQuoteError('no_route');
         }

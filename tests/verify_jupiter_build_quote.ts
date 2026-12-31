@@ -80,6 +80,7 @@ test('429 preserves bounded reset hint and never retries or reads raw error body
 
 test('recognized Jupiter routing errors are distinct from other HTTP 400 responses', async () => {
   for (const [body,kind] of [[{error:'Not tradable'},'no_route'], [{errorCode:'NO_ROUTES_FOUND'},'no_route'],
+    [{error:'No routes found'},'no_route'],
     [{error:'PRIVATE_PROVIDER_DETAIL'},'unavailable']] as const) {
     await assert.rejects(() => fetchJupiterBuildQuote(prepared(), { now: () => now,
       fetcher: async () => Response.json(body,{status:400}) }),
