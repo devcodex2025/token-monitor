@@ -19,7 +19,7 @@ const samples = [
 }));
 
 async function Sample({ mode, kind }: { mode: SampleMode; kind: PoolKind }) {
-  const { groups, coverage, total, partialDetails, tokenTime } = await poolSample(mode, kind);
+  const { groups, limit, networkPages, coverage, total, partialDetails, tokenTime } = await poolSample(mode, kind);
   const checkedAt = Date.now();
   const missing = coverage.filter(s => s.loaded < s.requested);
   const times = coverage.flatMap(s => s.fetchedAt ? [s.fetchedAt] : []);
@@ -33,7 +33,7 @@ async function Sample({ mode, kind }: { mode: SampleMode; kind: PoolKind }) {
       {total > 0 ? <PoolList kind={kind} sample={groups} checkedAt={checkedAt} />
         : <DataIssue>No pools in this sample. Try another pool list.</DataIssue>}
       <footer className="space-y-1 text-xs leading-5 text-terminal-muted">
-        <p>CoinGecko / GeckoTerminal · {resolveCoinGeckoConfig().dataSource} · Up to 200 unique pools · {mode === 'both' ? 'New, trending and top pools by venue' : 'First 10 pages'}</p>
+        <p>CoinGecko / GeckoTerminal · {resolveCoinGeckoConfig().dataSource} · Up to {limit} unique pools · {mode === 'both' ? 'New, trending and top pools by venue' : networkPages + ' network pages before venue filtering'}</p>
         {coverage.map(s => (s.key === 'new' || s.key === 'trending') && s.fetchedAt && <p key={s.key}>{s.key} pools fetched {utc(s.fetchedAt)}</p>)}
         {dexTimes.length > 0 && <p>Top pools by venue fetched {utc(Math.min(...dexTimes))}</p>}
         {tokenTime && <p>Token details fetched {utc(tokenTime)}</p>}

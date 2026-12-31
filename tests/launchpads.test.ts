@@ -126,7 +126,7 @@ test('a missing or non-Solana mint does not inherit another token’s progress',
   assert.equal(row.graduation, null);
 });
 
-test('samples cap at 200, include dedicated DEX pools and keep successful pages on failure', async () => {
+test('samples cap at 500 launches or 200 trading pools, include dedicated venues and keep successful pages on failure', async () => {
   const original = axios.get;
   const calls: string[] = [];
   let concurrent = 0;
@@ -159,7 +159,11 @@ test('samples cap at 200, include dedicated DEX pools and keep successful pages 
     assert.ok(combined.groups.every(g => g.category === 'DEXs'));
     assert.ok(!calls.some(key => key.includes('/pump-fun/')));
     const launches = await poolSample('both', 'launchpads');
+    assert.equal(launches.total, 500);
+    assert.equal(new Set(launches.groups.flatMap(g => g.rows.map(r => r.address))).size, 500);
+    assert.ok(calls.some(key => key.endsWith('/dexes/pump-fun/pools/9')));
     assert.equal(launches.groups.length, 3);
+    assert.ok(launches.groups.every(g => g.rows.length >= 166));
     assert.ok(launches.groups.every(g => g.category === 'Launchpads'));
     assert.equal((await poolSample('new', 'launchpads')).total, 0);
     const trending = await poolSample('trending', 'liquidity');

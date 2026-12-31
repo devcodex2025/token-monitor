@@ -23,6 +23,9 @@ try {
   }
   await page.goto('/analytics/launchpads');
   await checkSample('both');
+  const launches = Number(await panel.locator('dl dd').first().innerText());
+  console.log('Combined launchpad pools:', launches);
+  assert.ok(launches > 0 && launches <= 500);
   assert.doesNotMatch(await panel.innerText(), /DEXs?|Unclassified|PumpSwap/);
   await tabs.getByRole('tab', { name: 'New' }).click();
   await checkSample('new');
