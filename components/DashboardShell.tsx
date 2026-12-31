@@ -29,6 +29,7 @@ const navSections = [
       ['Token Discovery', '/analytics/discovery'],
       ['Token Lifecycle', '/analytics/lifecycle'],
       ['Launchpads', '/analytics/launchpads'],
+      ['Liquidity Pools', '/analytics/liquidity-pools'],
       ['Narratives', '/analytics/narratives'],
       ['Market Events', '/analytics/events'],
     ],

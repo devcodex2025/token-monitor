@@ -23,6 +23,7 @@ try {
   }
   await page.goto('/analytics/launchpads');
   await checkSample('both');
+  assert.doesNotMatch(await panel.innerText(), /DEXs?|Unclassified|PumpSwap/);
   await tabs.getByRole('tab', { name: 'New' }).click();
   await checkSample('new');
   await tabs.getByRole('tab', { name: 'New' }).press('ArrowRight');
@@ -82,6 +83,14 @@ try {
   if (await meter.count()) {
     assert.equal(await meter.evaluate(el => getComputedStyle(el.firstElementChild ?? el).animationName), 'none');
   }
+  await page.getByRole('link', { name: 'Liquidity Pools', exact: true }).click();
+  await page.getByRole('heading', { name: 'Liquidity Pools', level: 1 }).waitFor();
+  await checkSample('both');
+  assert.equal(new URL(page.url()).pathname, '/analytics/liquidity-pools');
+  assert.doesNotMatch(await panel.innerText(), /LaunchLab|Pump\.fun|Meteora DBC|graduation|Unclassified/i);
+  await venueSelect.selectOption('Raydium');
+  assert.ok((await panel.innerText()).includes('24h vol / liquidity'));
+  assert.equal(await panel.locator('details').count(), 1);
   assert.deepEqual(errors, []);
   console.log('Launchpads tabs, keyboard, history, venue, pool links and responsive layout passed');
 } finally {

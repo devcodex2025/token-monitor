@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { RotateCcw, SearchX } from 'lucide-react';
-import { emptyFilters, filterLaunchGroups, type PoolGroup as Group } from '@/lib/launchpadFilters';
+import type { PoolKind } from '@/lib/launchpadSample';
+import { emptyFilters, filterLaunchGroups, volumeTotals, type PoolGroup as Group } from '@/lib/launchpadFilters';
 import AssetLogo from '@/components/AssetLogo';
 import { DexLogo } from '@/components/DexLogo';
 import { formatUsd } from '@/lib/tokenDisplay';
@@ -37,8 +38,6 @@ function Share({ label, value, total, showTotal }: { label: string; value: numbe
 function money(value: number | null) {
   return value !== null && value >= 1 && value < 1000 ? '$' + value.toFixed(2) : formatUsd(value);
 }
-
-const categories = ['Launchpads', 'DEXs', 'Other pools'];
 
 function Pair({ row, logo }: { row: Group['rows'][number]; logo?: string }) {
   const separator = row.name.indexOf(' / ');
@@ -87,7 +86,7 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
       <table className={styles.pools} aria-label={group.venue + ' pools'}>
         <thead>
           <tr>
-            <th scope="col">Pair / DEX</th>
+            <th scope="col">Pair / {group.category === 'Launchpads' ? 'Launchpad' : 'DEX'}</th>
             <th scope="col">Pool created</th>
             <th scope="col" aria-sort="descending">24h volume <span aria-hidden="true">↓</span></th>
             <th scope="col">Liquidity</th>
@@ -123,15 +122,17 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
   );
 }
 
-export function PoolList({ sample, checkedAt }: { sample: Group[]; checkedAt: number }) {
+export function PoolList({ sample, checkedAt, kind }: { sample: Group[]; checkedAt: number; kind: PoolKind }) {
+  const launches = kind === 'launchpads';
   const [filters, setFilters] = useState(emptyFilters);
   const active = Object.values(filters).some(Boolean);
   const groups = active ? filterLaunchGroups(sample, filters, checkedAt) : sample;
   const count = (list: Group[]) => list.reduce((sum, g) => sum + g.rows.length, 0);
   const total = count(groups);
-  const curves = groups.filter(g => g.category === 'Launchpads').flatMap(g => g.rows);
-  const mints = new Set(curves.flatMap(row => row.mint ? [row.mint] : []));
-  const reported = new Set(curves.flatMap(row =>
+  const rows = groups.flatMap(g => g.rows);
+  const liquidity = volumeTotals(rows.map(row => ({ volume: row.reserve }))).volume;
+  const mints = new Set(rows.flatMap(row => row.mint ? [row.mint] : []));
+  const reported = new Set(rows.flatMap(row =>
     row.mint && (row.completed !== null || row.graduation !== null) ? [row.mint] : []));
   const venues = new Set(sample.map(g => g.venue));
   const reset = () => setFilters(emptyFilters);
@@ -140,16 +141,9 @@ export function PoolList({ sample, checkedAt }: { sample: Group[]; checkedAt: nu
       <div className={styles.filters} role="group" aria-label="Pool filters">
         <label>Venue
           <select value={filters.venue} onChange={e => setFilters({ ...filters, venue: e.target.value })}>
-            <option value="">All venues</option>
-            {filters.venue && !categories.includes(filters.venue) && !venues.has(filters.venue) &&
-              <option value={filters.venue}>{filters.venue} (0)</option>}
-            {categories.map(category => {
-              const list = sample.filter(group => group.category === category);
-              return (list.length > 0 || filters.venue === category) && <optgroup key={category} label={category}>
-                {category !== 'Other pools' && <option value={category}>All {category}</option>}
-                {list.map(group => <option key={group.venue} value={group.venue}>{group.venue}</option>)}
-              </optgroup>;
-            })}
+            <option value="">{launches ? 'All launchpads' : 'All DEXs'}</option>
+            {filters.venue && !venues.has(filters.venue) && <option value={filters.venue}>{filters.venue} (0)</option>}
+            {sample.map(group => <option key={group.venue} value={group.venue}>{group.venue} ({group.rows.length})</option>)}
           </select>
         </label>
         {(['liquidity', 'volume'] as const).map(field => <label key={field}>
@@ -187,17 +181,15 @@ export function PoolList({ sample, checkedAt }: { sample: Group[]; checkedAt: nu
               </svg>
             </dd>
           </div>
-          <Share label="Launchpad pools" value={curves.length} total={total} />
-          <Share label="DEX pools" value={count(groups.filter(g => g.category === 'DEXs'))} total={total} />
-          <Share label="Mints with curve data" value={reported.size} total={mints.size} showTotal />
+          <div><dt>24h volume</dt><dd>{money(volumeTotals(rows).volume)}</dd></div>
+          <div><dt>Total liquidity</dt><dd>{money(liquidity)}</dd></div>
+          {launches ? <Share label="Mints with curve data" value={reported.size} total={mints.size} showTotal />
+            : <div><dt>DEXs</dt><dd>{groups.length}</dd></div>}
         </dl>
-        {categories.map(category => {
-          const matching = groups.filter(group => group.category === category);
-          return matching.length > 0 && <section key={category} className={styles.category}>
-            <h2>{category} <small>{matching.length === 1 ? '1 group' : matching.length + ' groups'}</small></h2>
-            {matching.map((group, index) => <Venue key={group.venue} group={group} expanded={index === 0} />)}
-          </section>;
-        })}
+        <section className={styles.category}>
+          <h2>{launches ? 'Launchpads' : 'DEXs'} <small>{groups.length} venues</small></h2>
+          {groups.map((group, index) => <Venue key={group.venue} group={group} expanded={index === 0} />)}
+        </section>
       </>}
     </>
   );

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import axios from 'axios';
 import { clearCoinGeckoCache, fetchSolanaNewPools } from '../lib/coingecko';
-import { launchpadSample } from '../lib/launchpadSample';
+import { poolSample } from '../lib/launchpadSample';
 import { emptyFilters, filterLaunchGroups } from '../lib/launchpadFilters';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -149,18 +149,24 @@ test('samples cap at 200, include dedicated DEX pools and keep successful pages 
   }) as typeof axios.get;
   try {
     clearCoinGeckoCache();
-    const combined = await launchpadSample('both');
+    const combined = await poolSample('both', 'liquidity');
     assert.equal(combined.total, 200);
     assert.ok(peak <= 4);
-    for (const venue of ['Raydium', 'Raydium CLMM', 'Raydium LaunchLab', 'PumpSwap', 'Meteora', 'Orca']) {
+    for (const venue of ['Raydium', 'Raydium CLMM', 'PumpSwap', 'Meteora', 'Orca']) {
       assert.ok(combined.groups.some(g => g.venue === venue));
     }
     assert.ok(calls.some(key => key.endsWith('/dexes/orca/pools/1')));
-    const trending = await launchpadSample('trending');
+    assert.ok(combined.groups.every(g => g.category === 'DEXs'));
+    assert.ok(!calls.some(key => key.includes('/pump-fun/')));
+    const launches = await poolSample('both', 'launchpads');
+    assert.equal(launches.groups.length, 3);
+    assert.ok(launches.groups.every(g => g.category === 'Launchpads'));
+    assert.equal((await poolSample('new', 'launchpads')).total, 0);
+    const trending = await poolSample('trending', 'liquidity');
     assert.equal(trending.total, 180);
     assert.equal(trending.coverage[0].loaded, 9);
     assert.ok(trending.groups.every(g => g.rows.every(r => r.address.includes('trending_pools'))));
-    assert.equal((await launchpadSample('new')).total, 200);
+    assert.equal((await poolSample('new', 'liquidity')).total, 200);
   } finally {
     axios.get = original;
     clearCoinGeckoCache();

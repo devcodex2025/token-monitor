@@ -63,6 +63,12 @@ const icons = {
       <circle {...solid} cx="15.5" cy="8.5" r="1.7" />
     </>
   ),
+  'Liquidity Pools': (
+    <>
+      <path {...tint} d="M6 12C6 9 10 4 12 2c2 2 6 7 6 10a6 6 0 0 1-12 0Z" />
+      <path d="M2 20q2.5-2 5 0t5 0 5 0 5 0M9 12q0 2 2 2.5" />
+    </>
+  ),
   Narratives: (
     <>
       <path {...tint} d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-5 3v-3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />

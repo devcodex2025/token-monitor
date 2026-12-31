@@ -1,70 +1,7 @@
-import DashboardShell from '@/components/DashboardShell';
-import { ShimmeringText } from '@/components/bklit/shimmering-text';
-import { DataIssue, utc } from '@/components/AnalyticsView';
-import { resolveCoinGeckoConfig } from '@/lib/coingecko';
-import { launchpadSample, type SampleMode } from '@/lib/launchpadSample';
-import { PoolList } from './PoolList';
-import { SampleRefresh } from './SampleRefresh';
-import RubberSegment from '@/components/react-bits/RubberSegment';
-import { Suspense } from 'react';
-import styles from './launchpads.module.css';
+import { PoolExplorer, type ExplorerProps } from './PoolExplorer';
 
 export const metadata = { title: 'Solana launchpads | Token Monitor', robots: { index: false, follow: true } };
 
-const samples = [
-  ['both', 'Combined', 'M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4'],
-  ['new', 'New', 'M10 4l2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4Zm9-3v6m-3-3h6'],
-  ['trending', 'Trending', 'M3 17l7-7 4 4 7-8m-7 0h7v7'],
-].map(([key, name, path]) => ({
-  id: 'sample-' + key, href: '?sample=' + key,
-  label: <><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={path} /></svg>{name}</>,
-}));
-
-async function Sample({ mode }: { mode: SampleMode }) {
-  const { groups, coverage, total, partialDetails, tokenTime } = await launchpadSample(mode);
-  const checkedAt = Date.now();
-  const missing = coverage.filter(s => s.loaded < s.requested);
-  const times = coverage.flatMap(s => s.fetchedAt ? [s.fetchedAt] : []);
-  if (tokenTime) times.push(tokenTime);
-  const dexTimes = coverage.flatMap(s => s.key !== 'new' && s.key !== 'trending' && s.fetchedAt ? [s.fetchedAt] : []);
-  return (
-    <>
-      <SampleRefresh fetchedAt={times.length ? Math.min(...times) : null} checkedAt={checkedAt} />
-      {missing.length > 0 && <DataIssue>Incomplete sample. Could not load {missing.map(s => s.key + ' pools (' + s.loaded + '/' + s.requested + ' pages loaded)').join(', ')}.</DataIssue>}
-      {partialDetails && <DataIssue>Some graduation data is unavailable. Pool metrics are still shown.</DataIssue>}
-      {total > 0 ? <PoolList sample={groups} checkedAt={checkedAt} />
-        : <DataIssue>No pools in this sample. Try another pool list.</DataIssue>}
-      <footer className="space-y-1 text-xs leading-5 text-terminal-muted">
-        <p>CoinGecko / GeckoTerminal · {resolveCoinGeckoConfig().dataSource} · Up to 200 unique pools · {mode === 'both' ? 'New, trending and top pools by venue' : 'First 10 pages'}</p>
-        {coverage.map(s => (s.key === 'new' || s.key === 'trending') && s.fetchedAt && <p key={s.key}>{s.key} pools fetched {utc(s.fetchedAt)}</p>)}
-        {dexTimes.length > 0 && <p>Top pools by venue fetched {utc(Math.min(...dexTimes))}</p>}
-        {tokenTime && <p>Token details fetched {utc(tokenTime)}</p>}
-        <p>Graduation tracks the base token on Pump.fun, Raydium LaunchLab and Meteora DBC. A DEX identifies where a pair trades. Its pool creation date may differ from the token launch date.</p>
-      </footer>
-    </>
-  );
-}
-
-export default async function Page({ searchParams: query }: { searchParams: Promise<{ sample?: string }> }) {
-  const searchParams = await query;
-  const mode = searchParams.sample === 'new' || searchParams.sample === 'trending' ? searchParams.sample : 'both';
-  return (
-    <DashboardShell title="Launchpads">
-      <main className={styles.page}>
-        <div className={styles.intro}>
-          <header className="space-y-2">
-            <p className="uppercase">Solana analytics</p>
-            <h1>Launchpads</h1>
-            <p className="text-sm">Track token graduation and compare liquidity across Solana DEXs.</p>
-          </header>
-          <RubberSegment label="Pool sample" items={samples} value={'sample-' + mode} panelId="pools" />
-        </div>
-        <div id="pools" role="tabpanel" aria-labelledby={'sample-' + mode} tabIndex={0} className="space-y-5">
-          <Suspense key={mode} fallback={<p role="status" className="terminal-panel p-5 text-sm"><ShimmeringText text="Loading pools…" /></p>}>
-            <Sample mode={mode} />
-          </Suspense>
-        </div>
-      </main>
-    </DashboardShell>
-  );
+export default function Page(props: ExplorerProps) {
+  return <PoolExplorer {...props} kind="launchpads" />;
 }
