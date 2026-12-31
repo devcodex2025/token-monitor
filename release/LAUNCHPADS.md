@@ -89,3 +89,8 @@
 - **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (12/12), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. Chrome перевірив відсутність повторів на сусідніх сторінках, першу та останню сторінки, зміну розміру, збереження позиції після Refresh, скидання після зміни фільтра чи сортування. `node --input-type=module` з Playwright — exit 0, перевірено знімки обох маршрутів, на Launchpads 500 пулів та на Liquidity Pools 168 із 7 DEX.
 - **Виконано (VERIFIED).** Пагінація Launchpads і Liquidity Pools.
   - Локальний коміт d5b4dd3bd9cad83ee9e80d003ec3c1d3d3f48f80
+
+### Перевірка ізольованої версії для origin/main
+
+- **Протестовано.** `git diff --check origin/main HEAD`, `git diff --exit-code 594522e HEAD -- $paths` для 17 файлів, `node --import tsx --test tests/launchpads.test.ts` (12/12), `node node_modules/typescript/bin/tsc --noEmit --incremental false` та `node -e` з перевіркою версії і дев’яти імпортів Lucide — exit 0 кожна.
+- **Виконано (VERIFIED).** До ізольованої версії ввійшли залежність Lucide `bdc2db5`, класифікація `688b882`, вибірка `056c728`, оновлення `4223aa2`, фільтри `a7cf16d`, поділ сторінок `e6e251c`, ліміт 500 `74882ce`, сортування `2ca673d` та пагінація `4641e72`.
