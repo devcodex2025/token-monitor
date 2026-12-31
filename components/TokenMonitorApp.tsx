@@ -1,4 +1,5 @@
 'use client';
+import FeaturePlanCards from './FeaturePlanCards';
 import MintBadge from './MintBadge';
 import DashboardShell from './DashboardShell';
 
@@ -1200,6 +1201,9 @@ export default function TokenMonitorApp({ initialTab = 'live' }: TokenMonitorApp
                   {accessError === 'MONITOR_QUOTA_UNAVAILABLE' ? <>Shared monitor quota is temporarily unavailable. Please try again later.</> : accessError === 'MONITOR_QUOTA_EXCEEDED_ACCOUNT' ? <>Your shared monitor quota is exhausted. Please try again after the quota resets.</> : accessError === 'MONITOR_QUOTA_EXCEEDED_SHARED' ? <>The shared monitor quota is exhausted. Please try again after the quota resets.</> : accessError === 'MONITOR_SIGN_IN_REQUIRED' ? <>Sign in to use the shared Helius key. <Link href="/account" className="underline">Sign in</Link>.</> : accessError === 'MONITOR_PAID_PLAN_REQUIRED' ? <>An active Standard or Premium plan is required to use the shared Helius key. <Link href="/pricing" className="underline">View plans</Link>.</> : <>Monitor access is temporarily unavailable. Please try again later.</>}
                   {' '}You can also use your own Helius API key on any plan.
                 </div>
+              )}
+              {(accessError === 'MONITOR_PAID_PLAN_REQUIRED' || accessError === 'MONITOR_SIGN_IN_REQUIRED') && (
+                <FeaturePlanCards feature="shared-monitor" currentPlan="free" />
               )}
               {error && (
                 <div className="flex items-start gap-2 text-terminal-danger text-sm bg-terminal-danger/5 border border-terminal-danger/20 rounded-md p-3">

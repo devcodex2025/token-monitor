@@ -1,6 +1,7 @@
 'use client';
 
 import { StockLogo } from '@/components/AssetLogo';
+import FeaturePlanCards from '@/components/FeaturePlanCards';
 import { CardGridSkeleton, MetricGridSkeleton, OrbLoader, PreloaderPanel } from '@/components/Preloader';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -150,6 +151,7 @@ export default function TokenizedStocksModule() {
           </div>
         )}
 
+        {!loading && <FeaturePlanCards feature="stocks" count={watching.size} />}
         {loading && !overview ? (
           <MetricGridSkeleton count={8} columns="sm:grid-cols-2 xl:grid-cols-4" />
         ) : (

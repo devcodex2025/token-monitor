@@ -203,7 +203,7 @@ export default function PlanCheckout() {
         {planIds.map((id) => {
           const plan = plans[id];
           return (
-            <article key={id} aria-label={plan.name} className={id === 'standard' ? 'tm-card tm-highlight' : 'tm-card'}>
+            <article key={id} id={`plan-${id}`} style={{ scrollMarginTop: '6rem' }} aria-label={plan.name} className={id === 'standard' ? 'tm-card tm-highlight' : 'tm-card'}>
               <h2>
                 {plan.name}{' '}
                 {id === 'standard' && <span className="tm-recommended">Recommended</span>}

@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import FeaturePlanCards from './FeaturePlanCards';
+import type { Plan } from '@/lib/plans';
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
@@ -38,8 +39,8 @@ function ExcludedRows({ issues }: { issues: ImportRowIssue[] }) {
   );
 }
 
-export default function PortfolioJsonImport({ type, portfolioId, sessionId, premium, onImported }:
-  { type: PortfolioType; portfolioId: string; sessionId: string; premium: boolean; onImported: () => void }) {
+export default function PortfolioJsonImport({ type, portfolioId, sessionId, premium, currentPlan, onImported }:
+  { type: PortfolioType; portfolioId: string; sessionId: string; premium: boolean; currentPlan?: Plan; onImported: () => void }) {
   const [files, setFiles] = useState<ImportFile[]>([]);
   const [budget, setBudget] = useState(DEFAULT_IMPORT_BUDGET_USD);
   const [preview, setPreview] = useState<AllocationPreview | null>(null);
@@ -215,9 +216,7 @@ export default function PortfolioJsonImport({ type, portfolioId, sessionId, prem
           </details>
         </div>
         {!premium ? (
-          <Link href="/pricing" className="inline-block rounded-lg bg-terminal-tint px-3 py-2 text-sm font-semibold text-terminal-link">
-            View Premium plan
-          </Link>
+          <FeaturePlanCards feature="json-import" currentPlan={currentPlan} />
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <ol aria-label="Import steps" className="grid grid-cols-3 gap-2 text-xs">

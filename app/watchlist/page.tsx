@@ -1,6 +1,7 @@
 'use client';
 
 import { plans } from '@/lib/plans';
+import FeaturePlanCards from '@/components/FeaturePlanCards';
 import { useEffect, useState } from 'react';
 import { STORAGE_KEY, readGuest, syncGuestFavorites } from '@/lib/guestFavorites';
 import DashboardShell from '@/components/DashboardShell';
@@ -160,6 +161,8 @@ export default function WatchlistPage() {
           </form>
 
           {error && <p role="alert" className="text-sm text-[#e47575]">{error}</p>}
+          {!loading && <FeaturePlanCards feature="tokens" count={items.length} />}
+          {!loading && <FeaturePlanCards feature="stocks" count={stockItems.length} />}
           {loading && <p role="status" className="text-sm text-terminal-secondary">Loading watchlist…</p>}
           <section className="overflow-x-auto rounded-lg border border-terminal-border bg-terminal-panel">
             <div className="border-b border-terminal-border px-4 py-3">

@@ -8,6 +8,8 @@ import SignInModal from '@/components/SignInModal';
 import { PreloaderPanel } from '@/components/Preloader';
 import { SavedPortfolioBuy } from './SavedPortfolioBuy';
 import PortfolioJsonImport from '@/components/PortfolioJsonImport';
+import FeaturePlanCards from '@/components/FeaturePlanCards';
+import { type Plan } from '@/lib/plans';
 import PortfolioAssetLogo, { usePortfolioImages } from '@/components/PortfolioAssetLogo';
 import type { OrderProcessorResult } from '@/lib/portfolioOrderProcessor';
 
@@ -74,6 +76,7 @@ export default function DemoPortfolioModule({
   const [signInOpen, setSignInOpen] = useState(false);
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [premium, setPremium] = useState(false);
+  const [plan, setPlan] = useState<Plan>('free');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<Record<string, unknown> | null>(null);
@@ -153,6 +156,7 @@ export default function DemoPortfolioModule({
         if (!listResponse.ok) throw new Error(listPayload.error || 'Unable to load portfolios');
         if (controller.signal.aborted) return;
         setPremium(listPayload.plan === 'premium');
+        setPlan(listPayload.plan);
         const nextPortfolio = (listPayload.portfolios || []).find(
           (item: Portfolio) => item.portfolioType === type
         ) as Portfolio | undefined;
@@ -536,6 +540,7 @@ export default function DemoPortfolioModule({
           ))}
         </section>
 
+        <FeaturePlanCards feature="positions" count={positions.length} currentPlan={plan} />
         <section id="demo-portfolio-holdings" className="scroll-mt-24 overflow-hidden rounded-lg border border-terminal-border bg-terminal-panel">
               <div className="holdings-head" id="buy-portfolio">
                 <h2>Holdings <span>{positions.length}</span></h2>
@@ -691,7 +696,7 @@ export default function DemoPortfolioModule({
 
             {portfolio && (
               <PortfolioJsonImport key={portfolio.sessionId} type={type} portfolioId={portfolio.id}
-                sessionId={portfolio.sessionId} premium={premium} onImported={() => setRevision(value => value + 1)}
+                sessionId={portfolio.sessionId} premium={premium} currentPlan={plan} onImported={() => setRevision(value => value + 1)}
               />
             )}
 
