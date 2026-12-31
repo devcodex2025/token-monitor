@@ -38,9 +38,7 @@ try {
   await tabs.getByRole('tab', { name: 'New' }).press('Home');
   await checkSample('both');
   assert.ok(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth));
-  const venue = panel.locator('details').first();
-  const summary = venue.locator('summary');
-  const table = venue.locator('table');
+  const table = panel.locator('table');
   await table.waitFor();
   assert.ok(await table.locator('tbody tr').count() > 0);
   assert.ok(await table.locator('a[href*="geckoterminal.com/solana/pools/"]').count() > 0);
@@ -55,10 +53,19 @@ try {
     const link = await row.locator('td:last-child a').boundingBox();
     assert.ok(pair && link && pair.x + pair.width <= link.x, 'pair overlaps history at ' + width);
   }
-  await summary.click();
-  await table.waitFor({ state: 'hidden' });
-  await summary.click();
-  await table.waitFor();
+  const sortBy = panel.getByRole('combobox', { name: 'Sort by' });
+  const created = table.getByRole('button', { name: 'Pool created' });
+  await created.click();
+  const dates = () => table.locator('time').evaluateAll(elements => elements.map(el => el.dateTime));
+  assert.deepEqual(await dates(), (await dates()).sort().reverse());
+  await created.click();
+  assert.deepEqual(await dates(), (await dates()).sort());
+  assert.equal(await sortBy.inputValue(), 'created');
+  await page.setViewportSize({ width: 390, height: 900 });
+  await sortBy.selectOption('graduation');
+  await panel.getByRole('button', { name: 'Sort ascending' }).click();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  assert.equal(await table.locator('th[aria-sort]').innerText(), 'Token graduation');
   const venueSelect = panel.getByRole('combobox', { name: 'Venue', exact: true });
   const liquidity = panel.getByRole('spinbutton', { name: 'Min liquidity' });
   const volume = panel.getByRole('spinbutton', { name: 'Min 24h volume' });
@@ -69,8 +76,7 @@ try {
     options.find(o => o.value === 'Raydium')?.value ?? options.find(o => o.value && !o.text.startsWith('All '))?.value);
   assert.ok(selectedVenue);
   await venueSelect.selectOption(selectedVenue);
-  assert.equal(await panel.locator('details').count(), 1);
-  assert.ok((await panel.locator('summary').innerText()).includes(selectedVenue));
+  assert.ok((await table.locator('tbody tr').allInnerTexts()).every(row => row.includes(selectedVenue)));
   await liquidity.fill('1');
   await age.selectOption('24');
   await volume.fill('99999999999999999999');
@@ -93,7 +99,8 @@ try {
   assert.doesNotMatch(await panel.innerText(), /LaunchLab|Pump\.fun|Meteora DBC|graduation|Unclassified/i);
   await venueSelect.selectOption('Raydium');
   assert.ok((await panel.innerText()).includes('24h vol / liquidity'));
-  assert.equal(await panel.locator('details').count(), 1);
+  await sortBy.selectOption('turnover');
+  assert.ok((await table.locator('tbody tr').allInnerTexts()).every(row => row.includes('Raydium')));
   assert.deepEqual(errors, []);
   console.log('Launchpads tabs, keyboard, history, venue, pool links and responsive layout passed');
 } finally {

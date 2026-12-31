@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import axios from 'axios';
 import { clearCoinGeckoCache, fetchSolanaNewPools } from '../lib/coingecko';
 import { poolSample } from '../lib/launchpadSample';
-import { emptyFilters, filterLaunchGroups } from '../lib/launchpadFilters';
+import { emptyFilters, filterLaunchGroups, sortedPools } from '../lib/launchpadFilters';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Graduation } from '../app/analytics/launchpads/Graduation';
@@ -208,4 +208,23 @@ test('minute checks await fresh pages, share requests and retain timestamps on a
     Date.now = clock;
     clearCoinGeckoCache();
   }
+});
+
+test('sorting spans all venues, handles completed curves, nulls, ties and zero values', () => {
+  const rows = launchGroups(observedPools([
+    pool('b', 'pump-fun', '0'), pool('a', 'meteora-dbc', '10'), pool('c', 'raydium-launchlab'),
+  ]), []).flatMap(g => g.rows);
+  rows[0].completed = true;
+  rows[1].graduation = 86;
+  rows[1].reserve = 5;
+  const order = (key: Parameters<typeof sortedPools>[1], asc = false) =>
+    sortedPools(rows, key, asc).map(row => row.address).join('');
+  assert.equal(order('volume'), 'abc');
+  assert.equal(order('volume', true), 'bac');
+  assert.equal(order('name'), 'abc');
+  assert.equal(order('graduation'), 'bac');
+  assert.equal(order('graduation', true), 'abc');
+  assert.equal(order('turnover'), 'abc');
+  assert.equal(order('venue', true), 'abc');
+  assert.equal(rows[0].address, 'b');
 });

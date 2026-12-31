@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { RotateCcw, SearchX } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, SearchX } from 'lucide-react';
 import type { PoolKind } from '@/lib/launchpadSample';
-import { emptyFilters, filterLaunchGroups, volumeTotals, type PoolGroup as Group } from '@/lib/launchpadFilters';
+import { emptyFilters, filterLaunchGroups, sortedPools, turnover, volumeTotals, type SortKey, type PoolRow, type PoolGroup as Group } from '@/lib/launchpadFilters';
 import AssetLogo from '@/components/AssetLogo';
 import { DexLogo } from '@/components/DexLogo';
 import { formatUsd } from '@/lib/tokenDisplay';
@@ -57,46 +57,59 @@ function Pair({ row, logo }: { row: Group['rows'][number]; logo?: string }) {
         </a>
         <div className="mt-1 flex items-center gap-1.5 text-xs text-terminal-muted">
           <span aria-hidden="true"><DexLogo dexName={row.dex} dexLogo={logo} size={15} /></span>
-          {row.dex || 'No DEX ID'}
+          {row.venue}
         </div>
       </div>
     </div>
   );
 }
 
-function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
-  const count = group.rows.length;
-  const [limit, setLimit] = useState(5);
+function PoolTable({ rows, launches, logos, newest }: {
+  rows: PoolRow[]; launches: boolean; logos: Map<string, string | undefined>; newest: boolean;
+}) {
+  const columns: [SortKey, string][] = [
+    ['name', 'Pair'], ['created', 'Pool created'], ['volume', '24h volume'], ['reserve', 'Liquidity'],
+    launches ? ['graduation', 'Token graduation'] : ['turnover', '24h vol / liquidity'],
+  ];
+  const [key, setKey] = useState<SortKey>(newest ? 'created' : 'volume');
+  const [ascending, setAscending] = useState(false);
+  const [limit, setLimit] = useState(25);
+  const sorted = sortedPools(rows, key, ascending);
+  const count = rows.length;
+  const Direction = ascending ? ArrowUp : ArrowDown;
+  function sort(next: SortKey) {
+    setAscending(key === next ? !ascending : next === 'name' || next === 'venue');
+    setKey(next);
+    setLimit(25);
+  }
   return (
-    <details open={expanded} className={styles.venue}>
-      <summary>
-        <span className={styles.venueName}>
-          {group.venue !== 'Unclassified' && <span aria-hidden="true">
-            <DexLogo dexName={group.venue} dexLogo={group.logo} size={26} />
-          </span>}
-          {group.venue}
-          <small>{count} {count === 1 ? 'pool' : 'pools'}</small>
-        </span>
-        <span className={styles.volume}>24h volume <strong>{money(group.volume)}</strong></span>
-        <span className={styles.coverage}>{group.measured}/{count} reporting</span>
-        <svg className={styles.chevron} viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
-          <path d="m5 8 5 5 5-5" />
-        </svg>
-      </summary>
-      <table className={styles.pools} aria-label={group.venue + ' pools'}>
+    <section className={styles.venue}>
+      <div className={styles.tools}>
+        <h2>{launches ? 'Token launches' : 'Trading pairs'}</h2>
+        <select aria-label="Sort by" value={key} onChange={e => sort(e.target.value as SortKey)}>
+          {columns.map(([field, label]) => <option key={field} value={field}>{label}</option>)}
+          <option value="venue">{launches ? 'Launchpad' : 'DEX'}</option>
+        </select>
+        <button type="button" aria-label={ascending ? 'Sort descending' : 'Sort ascending'} onClick={() => sort(key)}>
+          <Direction size={16} />
+        </button>
+      </div>
+      <table className={styles.pools} aria-label={launches ? 'Token launches' : 'Trading pairs'}>
         <thead>
           <tr>
-            <th scope="col">Pair / {group.category === 'Launchpads' ? 'Launchpad' : 'DEX'}</th>
-            <th scope="col">Pool created</th>
-            <th scope="col" aria-sort="descending">24h volume <span aria-hidden="true">↓</span></th>
-            <th scope="col">Liquidity</th>
-            <th scope="col">{group.category === 'Launchpads' ? 'Token graduation' : '24h vol / liquidity'}</th>
+            {columns.map(([field, label]) => (
+              <th key={field} scope="col" aria-sort={key === field ? (ascending ? 'ascending' : 'descending') : undefined}>
+                <button type="button" onClick={() => sort(field)}>
+                  {label} {field === key ? <Direction size={14} /> : <ArrowUpDown size={13} />}
+                </button>
+              </th>
+            ))}
             <th scope="col">History</th>
           </tr>
         </thead>
-        <tbody>{group.rows.slice(0, limit).map(row => (
+        <tbody>{sorted.slice(0, limit).map(row => (
           <tr key={row.address}>
-            <td><Pair row={row} logo={group.logo} /></td>
+            <td><Pair row={row} logo={logos.get(row.venue)} /></td>
             <td data-label="Pool created">
               {row.created === null ? 'N/A' : <time dateTime={new Date(row.created).toISOString()}>
                 {utc(row.created).slice(0, 10)} <span>{utc(row.created).slice(11)}</span>
@@ -104,25 +117,25 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
             </td>
             <td data-label="24h volume">{money(row.volume)}</td>
             <td data-label="Liquidity">{money(row.reserve)}</td>
-            {group.category === 'Launchpads'
+            {launches
               ? <td data-label="Token graduation"><Graduation {...row} /></td>
-              : <td data-label="24h vol / liquidity">{row.volume !== null && row.reserve ? (row.volume / row.reserve).toFixed(2) + '×' : 'N/A'}</td>}
+              : <td data-label="24h vol / liquidity">{turnover(row) === null ? 'N/A' : turnover(row)?.toFixed(2) + '×'}</td>}
             <td>{row.mint ? <a className={styles.lifecycle} href={'/analytics/lifecycle?mint=' + row.mint}>
               Lifecycle <span aria-hidden="true">→</span>
             </a> : 'N/A'}</td>
           </tr>
         ))}</tbody>
       </table>
-      {count > 5 && <div className={styles.more}>
+      {count > 25 && <div className={styles.more}>
         <span>Showing {Math.min(count, limit)} of {count} pools</span>
         {limit < count && <button type="button" onClick={() => setLimit(limit + 20)}>Show more</button>}
-        {limit > 5 && <button type="button" onClick={() => setLimit(5)}>Show less</button>}
+        {limit > 25 && <button type="button" onClick={() => setLimit(25)}>Show less</button>}
       </div>}
-    </details>
+    </section>
   );
 }
 
-export function PoolList({ sample, checkedAt, kind }: { sample: Group[]; checkedAt: number; kind: PoolKind }) {
+export function PoolList({ sample, checkedAt, kind, newest }: { newest: boolean; sample: Group[]; checkedAt: number; kind: PoolKind }) {
   const launches = kind === 'launchpads';
   const [filters, setFilters] = useState(emptyFilters);
   const active = Object.values(filters).some(Boolean);
@@ -186,10 +199,7 @@ export function PoolList({ sample, checkedAt, kind }: { sample: Group[]; checked
           {launches ? <Share label="Mints with curve data" value={reported.size} total={mints.size} showTotal />
             : <div><dt>DEXs</dt><dd>{groups.length}</dd></div>}
         </dl>
-        <section className={styles.category}>
-          <h2>{launches ? 'Launchpads' : 'DEXs'} <small>{groups.length} venues</small></h2>
-          {groups.map((group, index) => <Venue key={group.venue} group={group} expanded={index === 0} />)}
-        </section>
+        <PoolTable rows={rows} launches={launches} newest={newest} logos={new Map(groups.map(g => [g.venue, g.logo]))} />
       </>}
     </>
   );

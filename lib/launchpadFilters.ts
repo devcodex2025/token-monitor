@@ -21,3 +21,28 @@ export function filterLaunchGroups(sample: PoolGroup[], filters: typeof emptyFil
     return rows.length ? [{ ...group, rows, ...volumeTotals(rows) }] : [];
   });
 }
+
+export type PoolRow = PoolGroup['rows'][number];
+export type SortKey = 'name' | 'venue' | 'volume' | 'reserve' | 'created' | 'graduation' | 'turnover';
+
+export function turnover(row: PoolRow) {
+  return row.volume !== null && row.reserve ? row.volume / row.reserve : null;
+}
+
+function sortValue(row: PoolRow, key: SortKey) {
+  if (key === 'turnover') return turnover(row);
+  if (key === 'graduation' && row.completed) return 100;
+  return row[key];
+}
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+export function sortedPools(rows: PoolRow[], key: SortKey, ascending: boolean) {
+  return [...rows].sort((a, b) => {
+    const x = sortValue(a, key);
+    const y = sortValue(b, key);
+    if ((x === null) !== (y === null)) return x === null ? 1 : -1;
+    const diff = typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y));
+    return diff ? (ascending ? diff : -diff) : a.address.localeCompare(b.address, 'en');
+  });
+}

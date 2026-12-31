@@ -30,7 +30,7 @@ async function Sample({ mode, kind }: { mode: SampleMode; kind: PoolKind }) {
       <SampleRefresh fetchedAt={times.length ? Math.min(...times) : null} checkedAt={checkedAt} />
       {missing.length > 0 && <DataIssue>Incomplete sample. Could not load {missing.map(s => s.key + ' pools (' + s.loaded + '/' + s.requested + ' pages loaded)').join(', ')}.</DataIssue>}
       {partialDetails && <DataIssue>Some graduation data is unavailable. Pool metrics are still shown.</DataIssue>}
-      {total > 0 ? <PoolList kind={kind} sample={groups} checkedAt={checkedAt} />
+      {total > 0 ? <PoolList newest={mode === 'new'} kind={kind} sample={groups} checkedAt={checkedAt} />
         : <DataIssue>No pools in this sample. Try another pool list.</DataIssue>}
       <footer className="space-y-1 text-xs leading-5 text-terminal-muted">
         <p>CoinGecko / GeckoTerminal · {resolveCoinGeckoConfig().dataSource} · Up to {limit} unique pools · {mode === 'both' ? 'New, trending and top pools by venue' : networkPages + ' network pages before venue filtering'}</p>
