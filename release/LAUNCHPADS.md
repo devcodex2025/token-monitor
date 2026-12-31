@@ -56,3 +56,11 @@
 - **Протестовано.** `git diff --cached --check`, `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` і `node --import tsx --test tests/launchpads.test.ts` (9/9), `node --input-type=module` з Playwright — exit 0 для кожної команди. Chrome на ширинах 320–1366 px.
 - **Виконано (VERIFIED).** Перевірено ручний запит і автоматичний запит через 60,45 с. Час отримання даних змінився з 07:22:15 UTC на 07:23:46 UTC. Тест кешу перевіряє повторне використання свіжих результатів, запит після хвилини, час старих даних у разі помилки та строк їх придатності.
   - Локальний коміт `615e109e229ea637f2b9db3093c965ffa1a8a2ea`
+
+- BLOCKED під час перевірки фільтрів. `node tests/launchpads-ui.mjs` — exit 1, getByLabel не знайшов поле Venue зі вкладеними групами опцій. У дереві доступності поле присутнє як combobox Venue, для тесту обрано цю роль.
+
+### Фільтри пулів
+
+- **Протестовано.** `git diff --cached --check`, `node --import tsx --test tests/launchpads.test.ts` (10/10), `node node_modules/typescript/bin/tsc --noEmit --incremental false` та `node tests/launchpads-ui.mjs` — exit 0 кожна. Перевірено межі фільтрів, відсутні виміри, перерахунок суми та кількості, порожній результат, збереження після Refresh і скидання. Chrome, 320–1366 px, дві теми. `node --input-type=module` з Playwright — exit 0. У Combined завантажено 200 пулів у 10 групах. Вибір Raydium і мінімальної ліквідності $1000 показав 17 пулів, Reset відновив вибірку. Оглянуто розмітку на ширинах 390 і 1366 px, помилок у браузері не виявлено.
+- **Виконано (VERIFIED).** Додано вибір групи або окремого майданчика, мінімальну ліквідність та обсяг за 24 години в USD, максимальний вік пулу й скидання. Зведення та суми синхронізовані з результатами фільтрації.
+  - Локальний коміт `35501d23737bd6a5363eef5604aa12ecf7915dbe`
