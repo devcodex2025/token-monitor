@@ -36,17 +36,6 @@
   color: rgb(var(--tm-secondary));
   font-size: 12px;
 }
-.person {
-  margin-top: 4px;
-  font-weight: 600;
-  font-size: 15px;
-}
-.person span {
-  margin-left: 3px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--tone);
-}
 .meta time { color: var(--soft); }
 .meta time::before { content: '· '; }
 .content strong {
@@ -56,13 +45,6 @@
   line-height: 1.35;
   letter-spacing: -.025em;
   margin: 4px 0 9px;
-}
-.person + strong {
-  margin-top: 1px;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: normal;
-  color: rgb(var(--tm-secondary));
 }
 .symbols b {
   font: 600 12px/1.5 ui-monospace, monospace;
