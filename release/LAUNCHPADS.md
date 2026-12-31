@@ -83,3 +83,9 @@
 - **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (11/11), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. Тести охоплюють коректний порядок в обох напрямках, порожні значення в кінці, нулі, однакові виміри, завершені запуски та керування з мобільного пристрою.
 - **Виконано (VERIFIED).** Сортування загальної таблиці за всіма майданчиками.
   - Локальний коміт f34af540317168366dceff0f96a44bf3a09c7a5d
+
+### Пагінація Launchpads і Liquidity Pools
+
+- **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (12/12), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. Chrome перевірив відсутність повторів на сусідніх сторінках, першу та останню сторінки, зміну розміру, збереження позиції після Refresh, скидання після зміни фільтра чи сортування. `node --input-type=module` з Playwright — exit 0, перевірено знімки обох маршрутів, на Launchpads 500 пулів та на Liquidity Pools 168 із 7 DEX.
+- **Виконано (VERIFIED).** Пагінація Launchpads і Liquidity Pools.
+  - Локальний коміт d5b4dd3bd9cad83ee9e80d003ec3c1d3d3f48f80
