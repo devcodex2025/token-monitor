@@ -125,7 +125,12 @@ export default function MarketPulse({ quotes }: { quotes: Quotes | null | undefi
         </button>
       </div>}
       {quotes.map((q,i) => <a key={q.id} className="pulse-row" href={'/markets/' + q.id} aria-label={q.symbol + ' price chart, ' + usd(q.price) + (complete ? ', volume share ' + (slices[i].value / total * 100).toFixed(1) + '%' : '')}>
-        <i style={{ background: palette[i] }}/>{q.symbol}
+        <span className="pulse-asset"><i aria-hidden style={{ background: palette[i] }}/>
+          <AssetLogo src={q.image} symbol={q.symbol} size={22}
+            fallback={q.id === 'solana' ? '/logos/solana-logomark.png' :
+              q.id === 'bitcoin' ? '/logos/tokens/btc.png' : q.id === 'ethereum' ? '/logos/tokens/eth.png' : undefined}/>
+          {q.symbol}
+        </span>
         <small>{complete ? (slices[i].value / total * 100).toFixed(1) + '%' : '—'}</small>
         <b>{usd(q.price)}</b>
         {q.change !== null && <small style={{color: q.change < 0 ? '#ff868e' : '#63df9c'}}>{q.change > 0 ? '+' : ''}{q.change.toFixed(2)}%</small>}

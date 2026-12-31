@@ -6,6 +6,7 @@ import PortfolioCheckout from './PortfolioCheckout';
 import SavedPortfolioPicker from './SavedPortfolioBuy';
 import { useSession } from 'next-auth/react';
 import HeroIcon from './HeroIcon';
+import AssetLogo from './AssetLogo';
 import ParticleRays from './ParticleRays';
 import { useThemeAccent } from './Preloader';
 import { MAX_IMPORT_BYTES, type WeightedImportRow } from '@/lib/portfolioImportFormat';
@@ -13,9 +14,9 @@ import { portfolioRows } from '@/lib/portfolioSwap';
 
 const skill = '/skills/token-monitor-portfolio/SKILL.md';
 const assets = [
-  { name: 'JUP', weight: '50', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
-  { name: 'BONK', weight: '30', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
-  { name: 'WIF', weight: '20', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
+  { name: 'JUP', logo: '/logos/tokens/jup.png', weight: '50', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
+  { name: 'BONK', logo: '/logos/tokens/bonk.jpg', weight: '30', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
+  { name: 'WIF', logo: '/logos/tokens/wif.jpg', weight: '20', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
 ];
 const sample = 'data:application/json;charset=utf-8,' + encodeURIComponent(
   JSON.stringify(assets.map(({ mint, weight }) => ({ mint, weight })), null, 2)
@@ -84,8 +85,9 @@ function Allocation() {
       </svg>
       <strong>100%</strong>
     </div>
-    <div>{assets.map(({ name, weight }) => <div key={name}>
-      <b>{name}</b><span>{weight}%</span><i style={{width: weight + '%'}}/>
+    <div>{assets.map(({ name, logo, weight }) => <div key={name}>
+      <div className="tour-asset"><AssetLogo src={logo} symbol={name} size={22}/><b>{name}</b><span>{weight}%</span></div>
+      <i style={{width: weight + '%'}}/>
     </div>)}</div>
   </div>;
 }

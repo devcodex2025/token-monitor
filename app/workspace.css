@@ -42,6 +42,7 @@
 .pulse-ring path[role=button]:focus-visible {outline:none;stroke:var(--bright);stroke-width:3px}
 .pulse-volume a {font-size:13px;padding:4px 0;font-weight:550}
 .pulse-volume i {width:10px;height:10px;border-radius:50%}
+.pulse-volume .pulse-asset {display:inline-flex;align-items:center;gap:7px;flex-shrink:0}
 .pulse-volume b {margin-left:auto;font-weight:550}
 .pulse a:hover {color:var(--ember)}
 @media(max-width:900px), (min-width:1024px) and (max-width:1160px) {
@@ -302,7 +303,8 @@
 .tour-ring circle:last-child, .tour-allocation > div + div > div:last-child {color:color-mix(in srgb,var(--ember) 52%,rgb(var(--tm-side)))}
 .tour-allocation > div + div > div {margin:10px 0; font-size:12px}
 .tour-allocation b, .tour-allocation span {color:rgb(var(--tm-text))}
-.tour-allocation span {float:right}
+.tour-asset {display:flex;align-items:center;gap:6px}
+.tour-asset > span:last-child {margin-left:auto}
 .tour-allocation i {display:block; height:5px; border-radius:8px; background:currentColor; margin-top:5px; transform-origin:left}
 .tour-action {display:block; width:100%; text-align:center; padding:12px; margin-top:16px; border-radius:30px; background:linear-gradient(110deg,var(--bright),var(--strong)); color:rgb(var(--tm-bg)); font-weight:650; font-size:14px}
 .tour-action:hover {filter:brightness(1.12)}
