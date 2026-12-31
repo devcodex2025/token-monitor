@@ -46,3 +46,13 @@
 - **Протестовано.** `git diff --cached --check`, `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` і `node --import tsx --test tests/launchpads.test.ts` (8/8), `node --input-type=module` з Playwright — exit 0 для кожної команди. Chrome на ширинах 320–1366 px.
 - **Виконано (VERIFIED).** Combined об’єднує по дві сторінки New й Trending і десять запитів до майданчиків. Окремі вкладки отримують до десяти сторінок кожна. Перевірено 200 унікальних пулів, десять груп, Show more та Show less, частковий збій джерела й обмеження конкурентних запитів.
   - Локальний коміт `2f192379716b1a7b7c7fad3bd9b8f26648cee8c1`
+
+- BLOCKED під час першої перевірки оновлення. `node node_modules/typescript/bin/tsc --noEmit --incremental false` — exit 1 через одночасні зміни в lib/billing.ts (TS2451). `node tests/launchpads-ui.mjs` — exit 1, таймаут Trending. `node --input-type=module` з Playwright — exit 1, сторінка оновилася достроково під час паралельних змін. Повторна перевірка без повідомлень dev-сервера про редагування коду.
+
+- Повторна перевірка. `node node_modules/typescript/bin/tsc --noEmit --incremental false` — exit 0. `node tests/launchpads-ui.mjs` та `node --input-type=module` з Playwright — exit 1 після вимкнення WebSocket dev-сервера. Відновлено штатну роботу з’єднання.
+
+### Оновлення Launchpads
+
+- **Протестовано.** `git diff --cached --check`, `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` і `node --import tsx --test tests/launchpads.test.ts` (9/9), `node --input-type=module` з Playwright — exit 0 для кожної команди. Chrome на ширинах 320–1366 px.
+- **Виконано (VERIFIED).** Перевірено ручний запит і автоматичний запит через 60,45 с. Час отримання даних змінився з 07:22:15 UTC на 07:23:46 UTC. Тест кешу перевіряє повторне використання свіжих результатів, запит після хвилини, час старих даних у разі помилки та строк їх придатності.
+  - Локальний коміт `615e109e229ea637f2b9db3093c965ffa1a8a2ea`
