@@ -46,3 +46,10 @@ export function sortedPools(rows: PoolRow[], key: SortKey, ascending: boolean) {
     return diff ? (ascending ? diff : -diff) : a.address.localeCompare(b.address, 'en');
   });
 }
+
+export function pageRange(total: number, requested: number, size: number) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(pages, Math.max(1, requested));
+  const start = (page - 1) * size;
+  return { pages, page, start, end: Math.min(start + size, total) };
+}

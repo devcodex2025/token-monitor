@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, SearchX } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RotateCcw, SearchX } from 'lucide-react';
 import type { PoolKind } from '@/lib/launchpadSample';
-import { emptyFilters, filterLaunchGroups, sortedPools, turnover, volumeTotals, type SortKey, type PoolRow, type PoolGroup as Group } from '@/lib/launchpadFilters';
+import { emptyFilters, filterLaunchGroups, pageRange, sortedPools, turnover, volumeTotals, type SortKey, type PoolRow, type PoolGroup as Group } from '@/lib/launchpadFilters';
 import AssetLogo from '@/components/AssetLogo';
 import { DexLogo } from '@/components/DexLogo';
 import { formatUsd } from '@/lib/tokenDisplay';
@@ -64,7 +64,8 @@ function Pair({ row, logo }: { row: Group['rows'][number]; logo?: string }) {
   );
 }
 
-function PoolTable({ rows, launches, logos, newest }: {
+function PoolTable({ rows, launches, logos, newest, requested, setPage }: {
+  requested: number; setPage: (page: number) => void;
   rows: PoolRow[]; launches: boolean; logos: Map<string, string | undefined>; newest: boolean;
 }) {
   const columns: [SortKey, string][] = [
@@ -73,19 +74,35 @@ function PoolTable({ rows, launches, logos, newest }: {
   ];
   const [key, setKey] = useState<SortKey>(newest ? 'created' : 'volume');
   const [ascending, setAscending] = useState(false);
-  const [limit, setLimit] = useState(25);
+  const [size, setSize] = useState(25);
+  const top = useRef<HTMLDivElement>(null);
+  const { pages, page, start, end } = pageRange(rows.length, requested, size);
+  function jump(target: number) {
+    setPage(target);
+    top.current?.focus({ preventScroll: true });
+    top.current?.scrollIntoView({ block: 'start' });
+  }
+  const neighbors = Array.from({ length: pages }, (_, i) => i + 1)
+    .filter(n => n === 1 || n === pages || Math.abs(page - n) <= 1);
+  const previous = <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => jump(page - 1)}>
+    <ChevronLeft size={17} />
+  </button>;
+  const nextPage = <button type="button" aria-label="Next page" disabled={page === pages} onClick={() => jump(page + 1)}>
+    <ChevronRight size={17} />
+  </button>;
   const sorted = sortedPools(rows, key, ascending);
   const count = rows.length;
   const Direction = ascending ? ArrowUp : ArrowDown;
   function sort(next: SortKey) {
     setAscending(key === next ? !ascending : next === 'name' || next === 'venue');
     setKey(next);
-    setLimit(25);
+    setPage(1);
   }
   return (
     <section className={styles.venue}>
-      <div className={styles.tools}>
+      <div className={styles.tools} ref={top} tabIndex={-1}>
         <h2>{launches ? 'Token launches' : 'Trading pairs'}</h2>
+        <span className={styles.range} role="status">{start + 1}–{end} of {count}</span>
         <select aria-label="Sort by" value={key} onChange={e => sort(e.target.value as SortKey)}>
           {columns.map(([field, label]) => <option key={field} value={field}>{label}</option>)}
           <option value="venue">{launches ? 'Launchpad' : 'DEX'}</option>
@@ -93,6 +110,7 @@ function PoolTable({ rows, launches, logos, newest }: {
         <button type="button" aria-label={ascending ? 'Sort descending' : 'Sort ascending'} onClick={() => sort(key)}>
           <Direction size={16} />
         </button>
+        {pages > 1 && <nav aria-label="Quick paging" className={styles.pager}>{previous}{nextPage}</nav>}
       </div>
       <table className={styles.pools} aria-label={launches ? 'Token launches' : 'Trading pairs'}>
         <thead>
@@ -107,7 +125,7 @@ function PoolTable({ rows, launches, logos, newest }: {
             <th scope="col">History</th>
           </tr>
         </thead>
-        <tbody>{sorted.slice(0, limit).map(row => (
+        <tbody>{sorted.slice(start, end).map(row => (
           <tr key={row.address}>
             <td><Pair row={row} logo={logos.get(row.venue)} /></td>
             <td data-label="Pool created">
@@ -126,18 +144,37 @@ function PoolTable({ rows, launches, logos, newest }: {
           </tr>
         ))}</tbody>
       </table>
-      {count > 25 && <div className={styles.more}>
-        <span>Showing {Math.min(count, limit)} of {count} pools</span>
-        {limit < count && <button type="button" onClick={() => setLimit(limit + 20)}>Show more</button>}
-        {limit > 25 && <button type="button" onClick={() => setLimit(25)}>Show less</button>}
-      </div>}
+      <div className={styles.bottom}>
+        <label>Rows per page
+          <select value={size} onChange={e => { setSize(Number(e.target.value)); jump(1); }}>
+            {[10, 25, 50, 100].map(n => <option key={n}>{n}</option>)}
+          </select>
+        </label>
+        <span>{start + 1}–{end} of {count}</span>
+        <nav aria-label="Pagination" className={styles.pager}>
+          {previous}
+          {neighbors.map((n, i) => (
+            <span className={styles.step} key={n}>
+              {n - neighbors[i - 1] > 1 && <span aria-hidden="true">…</span>}
+              <button type="button" aria-label={'Page ' + n} aria-current={n === page ? 'page' : undefined}
+                onClick={() => jump(n)}>{n}</button>
+            </span>
+          ))}
+          {nextPage}
+        </nav>
+      </div>
     </section>
   );
 }
 
 export function PoolList({ sample, checkedAt, kind, newest }: { newest: boolean; sample: Group[]; checkedAt: number; kind: PoolKind }) {
   const launches = kind === 'launchpads';
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, updateFilters] = useState(emptyFilters);
+  const [requested, setPage] = useState(1);
+  function setFilters(next: typeof emptyFilters) {
+    updateFilters(next);
+    setPage(1);
+  }
   const active = Object.values(filters).some(Boolean);
   const groups = active ? filterLaunchGroups(sample, filters, checkedAt) : sample;
   const count = (list: Group[]) => list.reduce((sum, g) => sum + g.rows.length, 0);
@@ -199,7 +236,7 @@ export function PoolList({ sample, checkedAt, kind, newest }: { newest: boolean;
           {launches ? <Share label="Mints with curve data" value={reported.size} total={mints.size} showTotal />
             : <div><dt>DEXs</dt><dd>{groups.length}</dd></div>}
         </dl>
-        <PoolTable rows={rows} launches={launches} newest={newest} logos={new Map(groups.map(g => [g.venue, g.logo]))} />
+        <PoolTable requested={requested} setPage={setPage} rows={rows} launches={launches} newest={newest} logos={new Map(groups.map(g => [g.venue, g.logo]))} />
       </>}
     </>
   );

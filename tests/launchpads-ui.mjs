@@ -53,9 +53,30 @@ try {
     const link = await row.locator('td:last-child a').boundingBox();
     assert.ok(pair && link && pair.x + pair.width <= link.x, 'pair overlaps history at ' + width);
   }
+  const nav = panel.getByRole('navigation', { name: 'Pagination' });
+  const size = panel.getByRole('combobox', { name: 'Rows per page' });
+  const next = panel.getByRole('navigation', { name: 'Quick paging' }).getByRole('button', { name: 'Next page' });
+  const links = () => table.locator('a[href*="geckoterminal"]').evaluateAll(nodes => nodes.map(n => n.href));
+  const first = await links();
+  assert.equal(first.length, 25);
+  assert.ok(await nav.getByRole('button', { name: 'Previous page' }).isDisabled());
+  await next.click();
+  assert.ok((await links()).every(link => !first.includes(link)));
+  assert.equal(await nav.locator('[aria-current]').innerText(), '2');
+  await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await panel.getByRole('button', { name: 'Refresh', exact: true }).waitFor();
+  assert.equal(await nav.locator('[aria-current]').innerText(), '2');
+  await size.selectOption('10');
+  assert.equal((await links()).length, 10);
+  assert.equal(await nav.locator('[aria-current]').innerText(), '1');
+  const last = Math.ceil(Number(await panel.locator('dl dd').first().innerText()) / 10);
+  await nav.getByRole('button', { name: 'Page ' + last, exact: true }).click();
+  assert.ok(await next.isDisabled());
+  await nav.getByRole('button', { name: 'Previous page' }).click();
   const sortBy = panel.getByRole('combobox', { name: 'Sort by' });
   const created = table.getByRole('button', { name: 'Pool created' });
   await created.click();
+  assert.equal(await nav.locator('[aria-current]').innerText(), '1');
   const dates = () => table.locator('time').evaluateAll(elements => elements.map(el => el.dateTime));
   assert.deepEqual(await dates(), (await dates()).sort().reverse());
   await created.click();
@@ -75,7 +96,9 @@ try {
   const selectedVenue = await venueSelect.locator('option').evaluateAll(options =>
     options.find(o => o.value === 'Raydium')?.value ?? options.find(o => o.value && !o.text.startsWith('All '))?.value);
   assert.ok(selectedVenue);
+  await next.click();
   await venueSelect.selectOption(selectedVenue);
+  assert.equal(await nav.locator('[aria-current]').innerText(), '1');
   assert.ok((await table.locator('tbody tr').allInnerTexts()).every(row => row.includes(selectedVenue)));
   await liquidity.fill('1');
   await age.selectOption('24');
@@ -100,9 +123,10 @@ try {
   await venueSelect.selectOption('Raydium');
   assert.ok((await panel.innerText()).includes('24h vol / liquidity'));
   await sortBy.selectOption('turnover');
+  assert.ok(await nav.isVisible());
   assert.ok((await table.locator('tbody tr').allInnerTexts()).every(row => row.includes('Raydium')));
   assert.deepEqual(errors, []);
-  console.log('Launchpads tabs, keyboard, history, venue, pool links and responsive layout passed');
+  console.log('Launchpads and liquidity pools: navigation, filters, sorting, pagination, refresh and responsive layout passed');
 } finally {
   await browser.close();
 }

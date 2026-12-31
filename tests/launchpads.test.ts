@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import axios from 'axios';
 import { clearCoinGeckoCache, fetchSolanaNewPools } from '../lib/coingecko';
 import { poolSample } from '../lib/launchpadSample';
-import { emptyFilters, filterLaunchGroups, sortedPools } from '../lib/launchpadFilters';
+import { emptyFilters, filterLaunchGroups, pageRange, sortedPools } from '../lib/launchpadFilters';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Graduation } from '../app/analytics/launchpads/Graduation';
@@ -227,4 +227,18 @@ test('sorting spans all venues, handles completed curves, nulls, ties and zero v
   assert.equal(order('turnover'), 'abc');
   assert.equal(order('venue', true), 'abc');
   assert.equal(rows[0].address, 'b');
+});
+
+test('pagination covers every result once and clamps to the last available page on refresh', () => {
+  for (const size of [10, 25, 50, 100]) {
+    const all = Array.from({ length: 500 }, (_, i) => i);
+    const seen = [];
+    for (let i = 1; i <= 500 / size; i++) {
+      const { start, end } = pageRange(all.length, i, size);
+      seen.push(...all.slice(start, end));
+    }
+    assert.deepEqual(seen, all);
+  }
+  assert.deepEqual(pageRange(51, 20, 25), { page: 3, pages: 3, start: 50, end: 51 });
+  assert.deepEqual(pageRange(0, 2, 25), { page: 1, pages: 1, start: 0, end: 0 });
 });
