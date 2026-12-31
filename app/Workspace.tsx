@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import WorkspaceIntro from '@/components/WorkspaceIntro';
+import CommunityActivity from '@/components/CommunityActivity';
 import DashboardShell from '@/components/DashboardShell';
 import MarketPulse, { Sparkline } from '@/components/MarketPulse';
 import { CountUp, FadeContent, SpotlightCard } from '@/components/react-bits/Effects';
@@ -82,6 +83,7 @@ export default function Home() {
   return <DashboardShell title="Home">
     <main className="workspace">
       <WorkspaceIntro />
+      <CommunityActivity />
       <div className="ws-head market-heading">
         <div className="flex items-center gap-3">
           <h2>Crypto markets</h2>
