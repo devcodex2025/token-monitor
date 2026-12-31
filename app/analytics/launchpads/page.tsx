@@ -4,6 +4,7 @@ import { DataIssue, utc } from '@/components/AnalyticsView';
 import { resolveCoinGeckoConfig } from '@/lib/coingecko';
 import { launchpadSample, type SampleMode } from '@/lib/launchpadSample';
 import { PoolList } from './PoolList';
+import { SampleRefresh } from './SampleRefresh';
 import RubberSegment from '@/components/react-bits/RubberSegment';
 import { Suspense } from 'react';
 import styles from './launchpads.module.css';
@@ -22,9 +23,12 @@ const samples = [
 async function Sample({ mode }: { mode: SampleMode }) {
   const { groups, coverage, total, curves, mintCount, partialDetails, tokenTime } = await launchpadSample(mode);
   const missing = coverage.filter(s => s.loaded < s.requested);
+  const times = coverage.flatMap(s => s.fetchedAt ? [s.fetchedAt] : []);
+  if (tokenTime) times.push(tokenTime);
   const dexTimes = coverage.flatMap(s => s.key !== 'new' && s.key !== 'trending' && s.fetchedAt ? [s.fetchedAt] : []);
   return (
     <>
+      <SampleRefresh fetchedAt={times.length ? Math.min(...times) : null} checkedAt={Date.now()} />
       {missing.length > 0 && <DataIssue>Incomplete sample. Could not load {missing.map(s => s.key + ' pools (' + s.loaded + '/' + s.requested + ' pages loaded)').join(', ')}.</DataIssue>}
       {partialDetails && <DataIssue>Some graduation data is unavailable. Pool metrics are still shown.</DataIssue>}
       {total > 0 ? <PoolList groups={groups} total={total} curves={curves} mintCount={mintCount} />

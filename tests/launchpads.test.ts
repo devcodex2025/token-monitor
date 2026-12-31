@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import axios from 'axios';
-import { clearCoinGeckoCache } from '../lib/coingecko';
+import { clearCoinGeckoCache, fetchSolanaNewPools } from '../lib/coingecko';
 import { launchpadSample } from '../lib/launchpadSample';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -138,6 +138,39 @@ test('samples cap at 200, include dedicated DEX pools and keep successful pages 
     assert.equal((await launchpadSample('new')).total, 200);
   } finally {
     axios.get = original;
+    clearCoinGeckoCache();
+  }
+});
+
+test('minute checks await fresh pages, share requests and retain timestamps on a provider outage', async () => {
+  const original = axios.get;
+  const clock = Date.now;
+  let now = clock();
+  let calls = 0;
+  const read = () => fetchSolanaNewPools(1, 'launchpads');
+  try {
+    clearCoinGeckoCache();
+    Date.now = () => now;
+    axios.get = (async () => {
+      if (++calls > 2) throw new Error('offline');
+      return { data: { data: [pool(String(calls), 'raydium')] } };
+    }) as typeof axios.get;
+    const first = await read();
+    now += 20_000;
+    assert.equal((await read()).fetchedAt, first.fetchedAt);
+    now += 40_000;
+    assert.equal((await fetchSolanaNewPools()).fetchedAt, first.fetchedAt);
+    const [a, b] = await Promise.all([read(), read()]);
+    assert.equal(calls, 2);
+    assert.equal(a.fetchedAt, now);
+    assert.equal(b.data[0].id, '2');
+    now += 60_000;
+    assert.equal((await read()).fetchedAt, a.fetchedAt);
+    now += 31 * 60_000;
+    await assert.rejects(read(), /offline/);
+  } finally {
+    axios.get = original;
+    Date.now = clock;
     clearCoinGeckoCache();
   }
 });

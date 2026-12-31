@@ -18,7 +18,7 @@ async function batches<T>(jobs: (() => Promise<T>)[]) {
 export async function launchpadSample(mode: SampleMode) {
   const lists = mode === 'both' ? (['new', 'trending'] as const) : [mode];
   const jobs = lists.flatMap(key => Array.from({ length: mode === 'both' ? 2 : 10 }, (_, i) => ({
-    key: key as string, load: () => sources[key](i + 1),
+    key: key as string, load: () => sources[key](i + 1, 'launchpads'),
   })));
   if (mode === 'both') {
     for (const [id, key] of [...venues, ...exchanges]) {
@@ -49,7 +49,7 @@ export async function launchpadSample(mode: SampleMode) {
   const chunks = [];
   for (let i = 0; i < mints.length; i += 30) {
     const addresses = mints.slice(i, i + 30);
-    chunks.push(() => fetchSolanaTokensMulti(addresses));
+    chunks.push(() => fetchSolanaTokensMulti(addresses, 'launchpads'));
   }
   const details = await batches(chunks);
   const times = details.flatMap(d => d?.fetchedAt ? [d.fetchedAt] : []);

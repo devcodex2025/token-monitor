@@ -209,13 +209,31 @@ export function resolveCoinGeckoConfig(): {
   };
 }
 
+// Launchpads waits for current data on a minute cadence. Other consumers retain
+// their normal cache lifetimes and stale-while-revalidate behavior.
+type CacheMode = boolean | 'launchpads';
+export const LAUNCHPAD_FRESH_MS = 55_000;
+
 async function fetchJsonWithCache<T>(
   cacheKey: string,
   url: string,
   headers: Record<string, string>,
   ttlMs: number,
-  bypassCache = false
+  bypassCache: CacheMode = false
 ): Promise<{ data: T; cached: boolean; expiresAt: number; fetchedAt: number }> {
+  if (bypassCache === 'launchpads') {
+    const cached = getCachedValue<T>(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < LAUNCHPAD_FRESH_MS) {
+      return { data: cached.value, cached: true, expiresAt: cached.expiresAt, fetchedAt: cached.fetchedAt };
+    }
+    try {
+      return await fetchJsonWithCache<T>(cacheKey, url, headers, ttlMs, true);
+    } catch (error) {
+      const stale = staleCache.get(cacheKey);
+      if (!stale || Date.now() >= stale.staleExpiresAt) throw error;
+      return { data: stale.value as T, cached: true, expiresAt: stale.expiresAt, fetchedAt: stale.fetchedAt };
+    }
+  }
   if (!bypassCache) {
     const cached = getCachedValue<T>(cacheKey);
     if (cached) {
@@ -289,7 +307,7 @@ export async function fetchCoinGeckoCoinList<T>(bypassCache = false): Promise<T[
 
 export async function fetchSolanaNewPools(
   page = 1,
-  bypassCache = false
+  bypassCache: CacheMode = false
 ): Promise<CgJsonApiResponse<CgPoolResource[]> & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
   const url = `${cfg.onchainBaseUrl}/networks/solana/new_pools?include=base_token,quote_token,dex&page=${page}`;
@@ -305,7 +323,7 @@ export async function fetchSolanaNewPools(
 
 export async function fetchSolanaTrendingPools(
   page = 1,
-  bypassCache = false
+  bypassCache: CacheMode = false
 ): Promise<CgJsonApiResponse<CgPoolResource[]> & { fetchedAt: number }> {
   const cfg = resolveCoinGeckoConfig();
   const url = `${cfg.onchainBaseUrl}/networks/solana/trending_pools?include=base_token,quote_token,dex&page=${page}`;
@@ -323,7 +341,7 @@ export async function fetchSolanaDexPools(dex: string) {
   const cfg = resolveCoinGeckoConfig();
   const url = cfg.onchainBaseUrl + '/networks/solana/dexes/' + encodeURIComponent(dex) + '/pools?include=base_token,quote_token,dex&page=1';
   const { data, fetchedAt } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource[]>>(
-    'cg:' + cfg.dataSource + ':dex_pools:' + dex, url, cfg.headers, RADAR_CACHE_TTL_MS
+    'cg:' + cfg.dataSource + ':dex_pools:' + dex, url, cfg.headers, RADAR_CACHE_TTL_MS, 'launchpads'
   );
   return { ...data, fetchedAt };
 }
@@ -392,7 +410,7 @@ export async function fetchSolanaPoolOhlcvDay(
 
 export async function fetchSolanaTokensMulti(
   addresses: string[],
-  bypassCache = false
+  bypassCache: CacheMode = false
 ): Promise<{
   tokens: CgTokenResource[];
   includedPools: Map<string, CgPoolResource>;
