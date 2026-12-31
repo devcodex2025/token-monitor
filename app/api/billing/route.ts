@@ -1,15 +1,14 @@
 import { CheckoutError } from '@/lib/tmrQuote';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/getAuthenticatedUser';
-import { membership } from '@/lib/entitlements';
-import { billingConfig, checkout, verifyPayment } from '@/lib/billing';
+import { billingAccount, billingConfig, checkout, verifyPayment } from '@/lib/billing';
 import { readRequestJson, RequestJsonError } from '@/lib/requestJson';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
   const user = await getAuthenticatedUser();
   return NextResponse.json(
-    { ...billingConfig(), account: user ? await membership(user.id) : null },
+    { ...billingConfig(), account: user ? await billingAccount(user.id) : null },
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
 }

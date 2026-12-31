@@ -17,6 +17,7 @@ import { postgres } from './postgres';
 import { CheckoutError, quotePlan } from './tmrQuote';
 import { TMR, prices, annualPrices, planPrice, planExpiry, type BillingPeriod, type PaidPlan } from './plans';
 import { membership } from './entitlements';
+import { concurrentPremiumExpiry, standardCredit, type StandardTerm } from './planUpgrade';
 
 const mint = new PublicKey(TMR);
 const memo = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
@@ -47,6 +48,30 @@ async function mainnet() {
   return rpc;
 }
 
+async function standardTerms(userId: string, start: number) {
+  return await postgres.prepare(`
+    SELECT valid_until AS "until", billing_period AS period FROM token_monitor.tmr_orders
+    WHERE user_id = ? AND plan = 'standard' AND signature IS NOT NULL AND valid_until > ?
+    ORDER BY valid_until
+  `).all(userId, start) as StandardTerm[];
+}
+
+export async function billingAccount(userId: string) {
+  const account = await membership(userId);
+  if (account.source !== 'payment') return account;
+  const start = account.plan === 'premium' ? account.until : Date.now();
+  const terms = await standardTerms(userId, start);
+  if (!terms.length) return account;
+  return {
+    ...account,
+    standardUntil: terms[terms.length - 1].until,
+    premiumCreditCents: {
+      monthly: standardCredit(terms, start, planExpiry(start, 'monthly')),
+      annual: standardCredit(terms, start, planExpiry(start, 'annual')),
+    },
+  };
+}
+
 export async function checkout(
   userId: string,
   plan: PaidPlan,
@@ -58,12 +83,17 @@ export async function checkout(
     throw new CheckoutError('The plan price changed. Reload to update prices, then request a fresh quote.');
   const config = billingConfig();
   if (!config.enabled) throw new CheckoutError('Checkout is unavailable.');
-  if ((await membership(userId)).plan !== 'free') throw new CheckoutError('You already have an active plan.');
+  const account = await billingAccount(userId);
+  if (account.source === 'grant') throw new CheckoutError('Premium is provided by your administrator.');
+  if (account.plan === 'premium' && plan === 'standard')
+    throw new CheckoutError('Wait until Premium expires before purchasing Standard.');
   const payer = new PublicKey(wallet);
   const recipient = new PublicKey(config.recipient);
   if (!PublicKey.isOnCurve(payer) || payer.equals(recipient))
     throw new CheckoutError('Select another payment wallet.');
-  const units = await quotePlan(plan, undefined, period);
+  const creditCents = plan === 'premium' && 'premiumCreditCents' in account
+    ? account.premiumCreditCents[period] : 0;
+  const units = await quotePlan(plan, undefined, period, creditCents);
   const rpc = await mainnet();
   const info = await rpc.getAccountInfo(mint);
   if (!info || !TOKEN_PROGRAM_ID.equals(info.owner))
@@ -73,9 +103,10 @@ export async function checkout(
   if (decimals !== 9) throw new CheckoutError('Invalid TMR mint.');
   const source = getAssociatedTokenAddressSync(mint, payer, false, program);
   const destination = getAssociatedTokenAddressSync(mint, recipient, false, program);
-  const account = await rpc.getAccountInfo(source);
-  const balance = account ? (await rpc.getTokenAccountBalance(source)).value.amount : '0';
-  if (BigInt(balance) < units) return { units: String(units), balance, insufficient: true };
+  const sourceAccount = await rpc.getAccountInfo(source);
+  const balance = sourceAccount ? (await rpc.getTokenAccountBalance(source)).value.amount : '0';
+  const quote = { units: String(units), balance, creditCents };
+  if (BigInt(balance) < units) return { ...quote, insufficient: true };
   const reference = randomUUID();
   const block = await rpc.getLatestBlockhash();
   const tx = new Transaction({ feePayer: payer, ...block }).add(
@@ -87,14 +118,13 @@ export async function checkout(
   await postgres
     .prepare(
       `INSERT INTO token_monitor.tmr_orders
-    (reference,user_id,plan,payer,destination,units,created_at,billing_period) VALUES(?,?,?,?,?,?,?,?)`,
+    (reference,user_id,plan,payer,destination,units,created_at,billing_period,credit_cents) VALUES(?,?,?,?,?,?,?,?,?)`,
     )
-    .run(reference, userId, plan, wallet, destination.toBase58(), units.toString(), Date.now(), period);
+    .run(reference, userId, plan, wallet, destination.toBase58(), units.toString(), Date.now(), period, creditCents);
   return {
     reference,
     transaction,
-    units: String(units),
-    balance,
+    ...quote,
     expires: Date.now() + 45000,
     ...block,
   };
@@ -147,9 +177,9 @@ export function matchesPayment(order: Order, tx: ParsedTransactionWithMeta) {
 export async function verifyPayment(userId: string, reference: string, signature: string) {
   const order = (await postgres
     .prepare('SELECT * FROM token_monitor.tmr_orders WHERE user_id=? AND reference=?')
-    .get(userId, reference)) as (Order & { billing_period: BillingPeriod }) | undefined;
+    .get(userId, reference)) as (Order & { plan: PaidPlan; billing_period: BillingPeriod; credit_cents: number }) | undefined;
   if (!order) throw new CheckoutError('Order not found for this account.');
-  if (order.signature === signature) return membership(userId);
+  if (order.signature === signature) return billingAccount(userId);
   if (order.signature) throw new CheckoutError('Already paid.');
   const rpc = await mainnet();
   const tx = await rpc.getParsedTransaction(signature, {
@@ -163,20 +193,31 @@ export async function verifyPayment(userId: string, reference: string, signature
   try {
     return await postgres.transaction(async () => {
       const now = Date.now();
-      const latest = await postgres.prepare(
-        'SELECT max(valid_until) AS "until" FROM token_monitor.tmr_orders WHERE user_id = ? AND signature IS NOT NULL AND valid_until > ?',
-      ).get(userId, now) as { until: number | null };
+      // Premium starts immediately or extends Premium only. A Standard payment
+      // already in flight when Premium activates queues behind the paid time.
+      const latest = await postgres.prepare(`
+        SELECT max(valid_until) AS "until" FROM token_monitor.tmr_orders
+        WHERE user_id = ? AND signature IS NOT NULL AND valid_until > ?
+          AND (plan = 'premium' OR plan = ?)
+      `).get(userId, now, order.plan) as { until: number | null };
+      const start = latest.until ?? now;
+      // Honor the quoted credit during the payment window. A deliberately
+      // deferred verification must not reuse Standard time already consumed.
+      const recheckCredit = latest.until !== null || now > order.created_at + 600000;
+      const until = order.credit_cents > 0 && recheckCredit
+        ? concurrentPremiumExpiry(await standardTerms(userId, start), start, order.billing_period, order.credit_cents)
+        : planExpiry(start, order.billing_period);
       const update = await postgres.prepare(`
         UPDATE token_monitor.tmr_orders SET signature=?,valid_until=?
         WHERE user_id=? AND reference=? AND signature IS NULL
-      `).run(signature, planExpiry(latest.until ?? now, order.billing_period), userId, reference);
+      `).run(signature, until, userId, reference);
       if (!update.changes) {
         const saved = await postgres.prepare(
           'SELECT signature FROM token_monitor.tmr_orders WHERE user_id=? AND reference=?',
         ).get(userId, reference) as Pick<Order, 'signature'> | undefined;
         if (saved?.signature !== signature) throw new CheckoutError('Already paid.');
       }
-      return membership(userId);
+      return billingAccount(userId);
     });
   } catch (error) {
     if ((error as { code?: string }).code === '23505') {

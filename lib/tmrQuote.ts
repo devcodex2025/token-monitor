@@ -22,8 +22,10 @@ async function jupiter(inputMint: string, outputMint: string, amount: bigint) {
 
 // First estimate the purchase, then size against the minimum proceeds of a full sale.
 // Never use spot, a cached rate or a client-supplied token price for settlement.
-export async function quotePlan(plan: PaidPlan, request = jupiter, period: BillingPeriod = 'monthly') {
-  const target = BigInt(planPrice(plan, period)) * 1000000n;
+export async function quotePlan(plan: PaidPlan, request = jupiter, period: BillingPeriod = 'monthly', creditCents = 0) {
+  const cents = planPrice(plan, period) * 100 - creditCents;
+  if (!Number.isSafeInteger(cents) || cents <= 0 || creditCents < 0) throw new CheckoutError(quoteFailure);
+  const target = BigInt(cents) * 10000n;
   async function rate(input: string, output: string, amount: bigint) {
     const q = await request(input, output, amount);
     if (

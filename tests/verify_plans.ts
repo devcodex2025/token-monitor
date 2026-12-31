@@ -12,6 +12,7 @@ import { membership, limits } from '../lib/entitlements';
 import { quotePlan } from '../lib/tmrQuote';
 import { TMR, USDC, annualSavings, annualMonthlyEquivalent, plans, planPrice, planExpiry } from '../lib/plans';
 import { matchesPayment, checkout } from '../lib/billing';
+import { concurrentPremiumExpiry, standardCredit } from '../lib/planUpgrade';
 const mock = async (inputMint: string, outputMint: string, amount: bigint) => {
   const out = String(inputMint === USDC ? amount * 1000n : amount / 1000n);
   return {
@@ -40,6 +41,15 @@ assert.equal(await quotePlan('standard', mock), 7000000000n);
 assert.equal(await quotePlan('premium', mock), 12000000000n);
 assert.equal(await quotePlan('standard', mock, 'annual'), 70000000000n);
 assert.equal(await quotePlan('premium', mock, 'annual'), 120000000000n);
+const day = 86400000;
+const terms = [{ until: 15 * day, period: 'monthly' }, { until: 380 * day, period: 'annual' }] as const;
+assert.equal(standardCredit([...terms], 0, 15 * day), 350);
+assert.equal(standardCredit([...terms], 0, 30 * day), 638);
+assert.equal(standardCredit([...terms], 15 * day, 380 * day), 7000);
+assert.equal(standardCredit([...terms], 380 * day, 400 * day), 0);
+assert.equal(concurrentPremiumExpiry([], 30 * day, 'monthly', 350), 51.25 * day);
+assert.equal(await quotePlan('premium', mock, 'monthly', 350), 8500000000n);
+await assert.rejects(quotePlan('premium', mock, 'monthly', 1200), /paused/);
 process.env.TMR_RECIPIENT = Keypair.generate().publicKey.toBase58();
 await assert.rejects(checkout('test', 'standard', 'unused', 7, 'annual'), /price changed/);
 await assert.rejects(

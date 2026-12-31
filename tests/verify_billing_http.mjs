@@ -4,7 +4,10 @@ import { createServer } from 'node:http';
 import { Keypair, Transaction } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID, decodeTransferCheckedInstruction } from '@solana/spl-token';
 import { encode } from 'next-auth/jwt';
-import { upsertAuthUser } from '../lib/authDb';
+import { upsertAuthUser, mergeFavorites, listFavorites } from '../lib/authDb';
+import { executeMarketOrder } from '../lib/portfolioTrading';
+import { getPortfolioById, listPortfolioPositions } from '../lib/portfolioDb';
+import { PRICE_UNITS_PER_CENT } from '../lib/portfolioAccounting';
 import { postgres } from '../lib/postgres';
 import { TMR, USDC } from '../lib/plans';
 import { localDatabase } from './localDatabase';
@@ -82,6 +85,7 @@ try {
     },
   };
   let rpcReads = 0;
+  const transactions = new Map([[legacySignature, legacyTx]]);
   const withSlot = value => ({ context: { slot: 1 }, value });
   const rpc = {
     getGenesisHash: () => '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
@@ -93,7 +97,7 @@ try {
     getLatestBlockhash: () => withSlot({ blockhash, lastValidBlockHeight: 100 }),
     getTransaction: ([signature]) => {
       rpcReads++;
-      return signature === legacySignature ? legacyTx : null;
+      return transactions.get(signature) ?? null;
     },
   };
 
@@ -129,7 +133,8 @@ try {
       token: await encode({ secret: process.env.NEXTAUTH_SECRET, token: { id, name: plan + ' test' } }),
     };
   }
-  const until = created + 86400000;
+  const day = 86400000;
+  const until = created + 15 * day;
   const insertOrder = postgres.prepare(`
     INSERT INTO token_monitor.tmr_orders
     (reference,user_id,plan,payer,destination,units,created_at,signature,valid_until,billing_period)
@@ -164,6 +169,7 @@ try {
         plan: name === 'legacy' ? 'free' : name,
         source: { standard: 'payment', premium: 'grant' }[name] ?? 'free',
         until: name === 'standard' ? until : null,
+        ...(name === 'standard' ? { standardUntil: until, premiumCreditCents: { monthly: 350, annual: 350 } } : {}),
       },
     });
   }
@@ -179,10 +185,10 @@ try {
   }
   assert.deepEqual(buyTargets, []);
   assert.deepEqual(await postgres.prepare('SELECT plan FROM token_monitor.tmr_orders WHERE user_id=?').all(free.id), []);
-  for (const active of [standard, premium]) {
-    const { status, data } = await billing(active, prepare('standard', 'monthly', 7));
+  for (const request of [prepare('standard', 'monthly', 7), prepare('premium', 'monthly', 12)]) {
+    const { status, data } = await billing(premium, request);
     assert.equal(status, 409);
-    assert.match(data.error, /active plan/);
+    assert.match(data.error, /administrator/);
   }
 
   for (const [plan, period, price, units] of [
@@ -200,7 +206,7 @@ try {
   assert.deepEqual(buyTargets, [7000000n, 12000000n, 70000000n, 120000000n]);
   balance = '1';
   assert.deepEqual(await billing(free, prepare('standard', 'annual', 70)),
-    { status: 200, data: { units: '70000000000', balance: '1', insufficient: true } });
+    { status: 200, data: { units: '70000000000', balance: '1', creditCents: 0, insufficient: true } });
   balance = '1000000000000';
   quotesAvailable = false;
   const unavailable = await billing(free, prepare('premium', 'annual', 120));
@@ -236,12 +242,77 @@ try {
     const { verifyPricingBrowser } = await import('./verify_pricing_browser.mjs');
     await verifyPricingBrowser(origin, profiles, [...wallet.toBytes()]);
   }
+  // Settle the actual prepared order against a finalized fixture, without signing or sending.
+  async function settle(offer, signature) {
+    const { reference, units } = offer;
+    const tx = structuredClone(legacyTx);
+    tx.blockTime = Math.floor(Date.now() / 1000);
+    tx.transaction.signatures = [signature];
+    const { accountKeys, instructions } = tx.transaction.message;
+    const to = Transaction.from(Buffer.from(offer.transaction, 'base64')).instructions[1].keys[2].pubkey.toBase58();
+    accountKeys[1].pubkey = to;
+    instructions[0].parsed = 'TMR:' + reference;
+    instructions[1].parsed.info.destination = to;
+    instructions[1].parsed.info.tokenAmount.amount = units;
+    tx.meta.postTokenBalances[0].uiTokenAmount.amount = units;
+    transactions.set(signature, tx);
+    const request = { action: 'verify', reference, signature };
+    const result = await billing(standard, request);
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    assert.deepEqual(await billing(standard, request), result);
+    return result.data.account;
+  }
+  const userId = standard.id;
+  const { id: portfolioId } = await postgres.prepare(
+    'SELECT id FROM token_monitor.demo_portfolios WHERE user_id=?').get(userId);
+  await mergeFavorites(userId, [{ assetId: 'saved', note: 'keep', addedAt: new Date().toISOString() }]);
+  await executeMarketOrder({
+    userId, portfolioId, assetMint: 'asset', side: 'buy', quantityText: '3', idempotencyKey: randomUUID(),
+    quoteOverride: {
+      mintAddress: 'asset', name: 'Asset', symbol: 'AAA', issuer: null, priceUsdCents: 100n,
+      priceUsdUnits: 100n * PRICE_UNITS_PER_CENT, legacyPriceAccurate: true, dataSource: 'demo',
+      quoteTimestamp: Date.now(), stale: false, freshnessSeconds: 0,
+    },
+  });
+  const assets = () => Promise.all([
+    getPortfolioById(portfolioId, userId), listPortfolioPositions(portfolioId), listFavorites(userId),
+    postgres.prepare('SELECT * FROM token_monitor.demo_portfolio_trades WHERE portfolio_id=?').all(portfolioId),
+  ]);
+  const original = await assets();
+  assert.equal(original[1].length, 1);
+  const discounted = await billing(standard, { ...prepare('premium', 'monthly', 12), creditCents: 1199 });
+  assert.equal(discounted.data.creditCents, 350);
+  assert.equal(discounted.data.units, '8500000000');
+  const renewal = await billing(standard, prepare('standard', 'monthly', 7));
+  const extended = await settle(renewal.data, '5'.repeat(88));
+  assert.equal(extended.until, until + 30 * day);
+  assert.deepEqual(extended.premiumCreditCents, { monthly: 700, annual: 1050 });
+  assert.deepEqual(await assets(), original);
+  const upgrade = await billing(standard, prepare('premium', 'monthly', 12));
+  assert.equal(upgrade.data.creditCents, 700);
+  assert.equal(upgrade.data.units, '5000000000');
+  const started = Date.now();
+  const upgraded = await settle(upgrade.data, '6'.repeat(88));
+  assert.equal(upgraded.plan, 'premium');
+  assert.ok(upgraded.until >= started + 30 * day && upgraded.until <= Date.now() + 30 * day);
+  assert.equal(upgraded.standardUntil, extended.until);
+  assert.deepEqual(await assets(), original);
+  assert.equal((await billing(standard, prepare('standard', 'monthly', 7))).status, 409);
+  const annual = await billing(standard, prepare('premium', 'annual', 120));
+  assert.equal(annual.data.creditCents, 350);
+  assert.equal(annual.data.units, '116500000000');
+  const renewed = await settle(annual.data, '7'.repeat(88));
+  assert.equal(renewed.until, upgraded.until + yearMs);
+  assert.deepEqual(await assets(), original);
+  const secondTab = await settle(discounted.data, '8'.repeat(88));
+  assert.equal(secondTab.until, renewed.until + 21.25 * day);
   await postgres.prepare('UPDATE token_monitor.tmr_orders SET valid_until=? WHERE user_id=? AND signature IS NOT NULL')
     .run(Date.now() - 1, standard.id);
   const afterExpiry = await billing(standard, prepare('standard', 'annual', 70));
   assert.equal(afterExpiry.status, 200, JSON.stringify(afterExpiry.data));
   assert.equal(afterExpiry.data.units, '70000000000');
-  console.log('Billing HTTP passed: price contract, four transfer totals, stale prices, legacy settlement, replay, access, expiry and import gates.');
+  assert.deepEqual(await assets(), original);
+  console.log('Billing HTTP passed: prices, settlement, replay, upgrade credits, renewals, asset retention, expiry and import gates.');
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
