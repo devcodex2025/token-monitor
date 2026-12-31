@@ -11,3 +11,10 @@
 - **Докази вигляду:** `outputs/feature-plan-access/feature-import-{390,1365}-{standard,orange}.png` і `feature-monitor-{390,1365}-{standard,orange}.png`. Переглянуто мобільний імпорт і десктопний Monitor.
 - **Межі перевірки:** браузерні API підмінено локальними fixtures; реальні платежі, зовнішні API, push та deploy не виконувалися. Чинний dev-сервер використано без перезапуску. Production build не запускався.
 - **Локальний коміт реалізації:** `44c6bc79c57ff14393e0977992b53469adf5ad3b` — `Show required plan cards for restricted features and limits`.
+
+## Окрема гілка для push
+
+- **Протестовано. Виконано (VERIFIED):** `feature/required-plan-cards` створено від `origin/main` (`58b200f`), перенесено лише зміни цього завдання. Конфлікт у `PlanCheckout` вирішено додаванням `id` і `scrollMarginTop` до чинних віддалених карток, без перенесення інших локальних змін checkout.
+- **Коміт реалізації в цій гілці:** `a93a11d`; первинні локальні коміти збережені у вихідній `main`.
+- **Повторні перевірки в ізольованому worktree:** `npm run typecheck` — exit **0**; `node node_modules/tsx/dist/cli.mjs tests/verify_feature_plans.ts` — PASS, exit **0**; `node node_modules/tsx/dist/cli.mjs --test tests/verify_monitor_access.ts` — **14 passed**, exit **0**; `git diff --cached --check` — exit **0**.
+- **Браузер:** `$env:TEST_CHROME_PATH='C:/Program Files/Google/Chrome/Application/chrome.exe'; $env:TEST_PUBLIC_ORIGIN='http://localhost:3191'; node tests/verify_feature_plans_browser.mjs` — **16 профілів PASS**, exit **0**. Окремий Playwright smoke через `node --input-type=module -e` відкрив `/pricing#plan-premium`, перевірив HTTP 200 і всі три `article#plan-{free,standard,premium}` — PASS, exit **0**.
