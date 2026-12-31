@@ -1,70 +1,87 @@
-.feed {
-  margin-top: 20px;
-  border: 1px solid var(--edge);
-  border-radius: var(--panel-radius);
-  background: rgb(var(--tm-panel));
-  padding: 0 clamp(14px, 2vw, 24px);
-  container-type: inline-size;
-}
-.heading, .feed button, .symbols {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.heading { min-height: 56px; }
-.heading > svg, .feed button, .feed a { color: var(--ember); }
-.heading small, .feed time, .feed p { font-size: 12px; color: var(--soft); }
-.heading small { margin-left: 6px; }
-.feed button { gap: 4px; font-size: 12px; font-weight: 600; min-height: 30px; }
-.feed button:hover, .feed a:hover { text-decoration: underline; }
-.heading button { margin-left: auto; }
-.heading button[aria-expanded=true] svg { transform: rotate(180deg); }
-.feed p { padding-bottom: 16px; }
-.row {
+.toast {
   --tone: #63df9c;
+  position: fixed;
+  z-index: 25;
+  right: max(16px, var(--gutter), env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: auto 180px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  border-top: 1px solid var(--edge);
-  padding: 10px 0;
-  font-size: 13px;
-  color: rgb(var(--tm-secondary));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  width: min(354px, calc(100vw - 32px));
+  border-radius: 18px;
+  padding: 16px;
+  color: var(--foreground);
+  background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--tone) 10%, transparent), transparent 68%), rgb(var(--tm-panel));
+  border: 1px solid color-mix(in srgb, var(--tone) 20%, rgb(var(--tm-line)));
+  box-shadow: 0 12px 42px #0005, 0 2px 8px #0003;
 }
-.row[data-action=sell] { --tone: #ff868e; }
-.row[data-action=watch] { --tone: #ffcb72; }
-.row[data-action=checkout] { --tone: #86baff; }
+.toast[data-action=sell] { --tone: #ff868e; }
+.toast[data-action=watch] { --tone: #ffcb72; }
+.toast[data-action=checkout] { --tone: #86baff; }
 .icon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
 }
-.symbols { flex-wrap: wrap; gap: 6px; }
+.meta, .symbols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: rgb(var(--tm-secondary));
+  font-size: 12px;
+}
+.meta span {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 600;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+}
+.meta time { color: var(--soft); }
+.meta time::before { content: '· '; }
+.content strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  margin: 4px 0 9px;
+}
 .symbols b {
   font: 600 12px/1.5 ui-monospace, monospace;
   color: var(--foreground);
   letter-spacing: .025em;
-  padding: 3px 8px;
+  padding: 2px 7px;
   background: rgb(var(--tm-hover));
+  border: 1px solid var(--edge);
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
-.feed time { white-space: nowrap; }
-@container (max-width: 660px) {
-  .heading small { display: none; }
-  .row { grid-template-columns: auto 1fr auto; gap: 6px 8px; }
-  .symbols { grid-row: 2; grid-column: 2 / -1; }
+.toast button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -8px -8px 0 0;
+  border-radius: 50%;
+  color: var(--soft);
 }
-@container (max-width: 330px) {
-  .heading { gap: 4px; }
-  .heading > svg { display: none; }
-  .row { font-size: 12px; }
+.toast button:hover { color: var(--foreground); background: rgb(var(--tm-hover)); }
+@media (max-width: 420px) {
+  .toast { padding: 13px; gap: 9px; }
+  .icon { width: 32px; height: 32px; border-radius: 10px; }
+  .content strong { font-size: 14px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .row { animation: arrive .35s ease-out; }
-  @keyframes arrive { from { opacity: 0; transform: translateY(-4px); } }
+  .toast { animation: enter .38s cubic-bezier(.22, 1, .36, 1) both; }
+  .toast[data-leaving=true] { animation: exit .3s ease-in both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+  @keyframes exit { to { opacity: 0; transform: translateY(10px); } }
 }

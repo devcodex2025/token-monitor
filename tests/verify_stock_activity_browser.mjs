@@ -1,55 +1,120 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({channel: 'chrome', headless: true});
 try {
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
-  await page.clock.install();
+  const page = await browser.newPage({reducedMotion: 'reduce'});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const minute = Math.floor(Date.now() / 60000) * 60000;
-  let items = [
-    { action: 'buy', minute, symbols: ['AAPL', 'AMD', 'MSFT', 'NVDA', 'TSLA', 'V'] },
-    { action: 'checkout', minute: minute - 420000, symbols: ['META', 'NVDA'] },
-    { action: 'watch', minute: minute - 1200000, symbols: ['TSLA'] },
-    { action: 'sell', minute: minute - 3600000, symbols: ['AMD'] },
-  ];
+  await page.clock.install({time: minute});
+  await page.clock.pauseAt(minute + 1000);
+  let items = [];
+  let requests = 0;
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname;
-    if (path === '/api/stock-activity') return route.fulfill({ status: items ? 200 : 503, json: {items} });
-    if (path === '/api/auth/session') return route.fulfill({ json: {} });
+    if (path === '/api/stock-activity') {
+      requests++;
+      return route.fulfill({status: items ? 200 : 503, json: {items}});
+    }
+    if (path === '/api/auth/session') return route.fulfill({json: {}});
     return route.fulfill({status: 503, json: {}});
   });
-  await page.goto(process.argv[2] || 'http://localhost:3000', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  const feed = page.getByRole('region', {name:'Community activity'});
-  const rows = feed.getByRole('listitem');
-  await feed.getByText('Portfolio buy on Solana').waitFor();
-  assert.equal(await rows.count(), 3);
-  assert.equal(await rows.first().locator('b').count(), 4);
-  for (const width of [1440, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    await feed.scrollIntoViewIfNeeded();
-    assert(await feed.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
-    if (process.env.ACTIVITY_PREVIEW) await feed.screenshot({ path: process.env.ACTIVITY_PREVIEW + width + '.png' });
+  const url = process.argv[2] || 'http://localhost:3000';
+  async function home() {
+    const hydrated = page.waitForResponse('**/api/markets');
+    await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 90000});
+    await hydrated;
+    await page.clock.fastForward(1700);
   }
-  await feed.getByText('+2 more').click();
-  assert.equal(await rows.first().locator('b').count(), 6);
-  await feed.getByText('Show more').click();
-  assert.equal(await rows.count(), 4);
-  items = [{ action: 'sell', minute: minute + 60000, symbols: ['INTC'] }, ...items];
-  await page.clock.fastForward(61000);
-  await rows.first().getByText('INTC').waitFor();
-  const refresh = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const toast = page.locator('[data-leaving][data-action]');
+  const demo = toast.getByText('Demo', {exact: true});
+  async function preview(name) {
+    if (!process.env.ACTIVITY_PREVIEW) return;
+    await toast.screenshot({
+      path: process.env.ACTIVITY_PREVIEW + name + '.png',
+      style: 'nextjs-portal { display: none !important; }',
+    });
+  }
+  async function disappear(motion = false) {
+    if (motion) assert.match(await toast.evaluate(el => getComputedStyle(el).animationName), /enter/);
+    await page.clock.fastForward(5700);
+    await page.locator('[data-leaving=true]').waitFor({state: 'attached'});
+    if (motion) assert.match(await toast.evaluate(el => getComputedStyle(el).animationName), /exit/);
+    await page.clock.fastForward(300);
+    await toast.waitFor({state: 'detached'});
+  }
+  await home();
+  await demo.waitFor();
+  assert.equal(await toast.evaluate(el => getComputedStyle(el).animationName), 'none');
+  assert.equal(await toast.locator('time').count(), 0);
+  assert.equal(await toast.count(), 1);
+  const first = await toast.innerText();
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
+    assert(await toast.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return getComputedStyle(el).position === 'fixed' && el.scrollWidth <= el.clientWidth &&
+        rect.left > 0 && rect.right <= innerWidth && rect.bottom < innerHeight && rect.bottom > innerHeight - 60;
+    }));
+    await preview(width);
+  }
+  await disappear();
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await page.clock.fastForward(8000);
+  await demo.waitFor();
+  assert.notEqual(await toast.innerText(), first);
+  await disappear(true);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+
+  // Advance to the first automatic poll while the demo rotation is running.
+  items = [{action: 'checkout', minute, symbols: ['META', 'AMD', 'V', 'INTC']}];
+  const polled = page.waitForResponse('**/api/stock-activity');
+  await page.clock.fastForward(41000);
+  await polled;
+  await page.waitForFunction(() => !!localStorage.getItem('tm-stock-activity-live'), null, {polling: 50});
+  if (await demo.count()) {
+    await disappear();
+    await page.clock.fastForward(8000);
+  }
+  await toast.getByText('Portfolio buy on Solana').waitFor();
+  assert.equal(await demo.count(), 0);
+  assert.equal(await toast.locator('time').count(), 1);
+  assert.equal(await toast.locator('b').count(), 3);
+  assert.equal(await toast.getByText('+1').count(), 1);
+  await preview('real');
+  await disappear();
+  await page.clock.fastForward(8000);
+  assert.equal(await toast.count(), 0);
+
+  async function poll() {
+    const response = page.waitForResponse('**/api/stock-activity');
+    await page.clock.fastForward(61000);
+    await (await response).finished();
+  }
+  await poll();
+  assert.equal(await toast.count(), 0, 'already displayed event must not replay');
   items = null;
-  await refresh();
-  await feed.getByText(/Updates paused/).waitFor();
-  assert.equal(await rows.count(), 5);
+  await poll();
+  assert.equal(await toast.count(), 0, 'failed poll must not restart examples');
   items = [];
-  await refresh();
-  await feed.getByText(/No recent stock activity/).waitFor();
-  assert.equal(await rows.count(), 0);
+  await home();
+  assert.equal(await toast.count(), 0, 'empty feed after reload must stay in live mode');
+  items = [{action: 'sell', minute, symbols: ['AAPL']}];
+  await poll();
+  await toast.getByText('Sold from paper portfolio').waitFor();
+  await toast.getByRole('button').focus();
+  await page.clock.fastForward(7000);
+  assert.equal(await toast.getAttribute('data-leaving'), 'false');
+  await page.keyboard.press('Enter');
+  await toast.waitFor({state: 'detached'});
+  const beforeMute = requests;
+  await home();
+  await page.clock.fastForward(61000);
+  assert.equal(requests, beforeMute);
+  assert.equal(await toast.count(), 0);
   assert.deepEqual(errors, []);
-  console.log('Verified 1440/768/390/320px, both expansions, automatic refresh, stale data and empty state on Home.');
+  console.log('Verified 320–1440 px, demo rotation, auto-dismiss, live handover, deduplication, failures, reload, focus and mute.');
 } finally {
   await browser.close();
 }
