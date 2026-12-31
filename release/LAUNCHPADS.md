@@ -38,3 +38,11 @@
 - **Протестовано.** `git diff --cached --check`, `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` і `node --import tsx --test tests/launchpads.test.ts` (7/7) — exit 0 для кожної команди. Chrome на ширинах 320–1366 px.
 - **Виконано (VERIFIED).** Пули згруповано окремо за кривими запуску та торговими DEX. Для торгових пулів замість недоступного прогресу показано відношення обсягу за добу до ліквідності.
   - Локальний коміт `4d7eba22a460a61ebe0f209eef65acbfe0e74149`
+
+- BLOCKED під час розширення вибірки. `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` та `node --input-type=module` з Playwright — exit 1. Виявлено недоступну змінну логотипа в Pair, неявний тип сторінок і таймаут вкладки. Виправлено передавання логотипа, тип і очікування рядків після кліку.
+
+### Вибірка пулів
+
+- **Протестовано.** `git diff --cached --check`, `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` і `node --import tsx --test tests/launchpads.test.ts` (8/8), `node --input-type=module` з Playwright — exit 0 для кожної команди. Chrome на ширинах 320–1366 px.
+- **Виконано (VERIFIED).** Combined об’єднує по дві сторінки New й Trending і десять запитів до майданчиків. Окремі вкладки отримують до десяти сторінок кожна. Перевірено 200 унікальних пулів, десять груп, Show more та Show less, частковий збій джерела й обмеження конкурентних запитів.
+  - Локальний коміт `2f192379716b1a7b7c7fad3bd9b8f26648cee8c1`
