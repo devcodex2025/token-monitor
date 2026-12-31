@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import axios from 'axios';
+import { clearCoinGeckoCache } from '../lib/coingecko';
+import { launchpadSample } from '../lib/launchpadSample';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Graduation } from '../app/analytics/launchpads/Graduation';
@@ -96,4 +99,45 @@ test('a missing or non-Solana mint does not inherit another token’s progress',
   const [row] = launchGroups(observedPools([sample]), [token(45)])[0].rows;
   assert.equal(row.mint, null);
   assert.equal(row.graduation, null);
+});
+
+test('samples cap at 200, include dedicated DEX pools and keep successful pages on failure', async () => {
+  const original = axios.get;
+  const calls: string[] = [];
+  let concurrent = 0;
+  let peak = 0;
+  axios.get = (async (input: string) => {
+    const url = new URL(input);
+    const key = url.pathname + '/' + url.searchParams.get('page');
+    calls.push(key);
+    peak = Math.max(peak, ++concurrent);
+    await Promise.resolve();
+    concurrent--;
+    if (key.endsWith('/trending_pools/3')) throw new Error('offline');
+    const dex = key.match(/dexes\/([^/]+)/)?.[1] ?? 'orca';
+    const data = Array.from({ length: 20 }, (_, i) => {
+      const row = pool(key + '-' + i, dex);
+      delete row.relationships!.base_token;
+      return row;
+    });
+    return { data: { data } };
+  }) as typeof axios.get;
+  try {
+    clearCoinGeckoCache();
+    const combined = await launchpadSample('both');
+    assert.equal(combined.total, 200);
+    assert.ok(peak <= 4);
+    for (const venue of ['Raydium', 'Raydium CLMM', 'Raydium LaunchLab', 'PumpSwap', 'Meteora', 'Orca']) {
+      assert.ok(combined.groups.some(g => g.venue === venue));
+    }
+    assert.ok(calls.some(key => key.endsWith('/dexes/orca/pools/1')));
+    const trending = await launchpadSample('trending');
+    assert.equal(trending.total, 180);
+    assert.equal(trending.coverage[0].loaded, 9);
+    assert.ok(trending.groups.every(g => g.rows.every(r => r.address.includes('trending_pools'))));
+    assert.equal((await launchpadSample('new')).total, 200);
+  } finally {
+    axios.get = original;
+    clearCoinGeckoCache();
+  }
 });

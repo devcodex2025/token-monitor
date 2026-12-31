@@ -101,6 +101,19 @@
   border-radius: 10px;
 }
 .lifecycle:hover { border-color: var(--ember); background: rgb(var(--tm-tint)); }
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  border-top: 1px solid var(--edge);
+  padding: 4px var(--inset);
+  font-size: 12px;
+  color: var(--soft);
+}
+.more span { margin-right: auto; }
+.more button { color: var(--bright); padding: 11px 0; font-weight: 600; }
+.more button:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: no-preference) {
   .chevron { transition: transform .18s ease; }
   .pools tbody tr, .lifecycle { transition: background-color .15s ease, border-color .15s ease; }

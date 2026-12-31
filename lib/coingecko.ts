@@ -319,6 +319,15 @@ export async function fetchSolanaTrendingPools(
   return { ...data, fetchedAt };
 }
 
+export async function fetchSolanaDexPools(dex: string) {
+  const cfg = resolveCoinGeckoConfig();
+  const url = cfg.onchainBaseUrl + '/networks/solana/dexes/' + encodeURIComponent(dex) + '/pools?include=base_token,quote_token,dex&page=1';
+  const { data, fetchedAt } = await fetchJsonWithCache<CgJsonApiResponse<CgPoolResource[]>>(
+    'cg:' + cfg.dataSource + ':dex_pools:' + dex, url, cfg.headers, RADAR_CACHE_TTL_MS
+  );
+  return { ...data, fetchedAt };
+}
+
 export async function fetchSolanaPoolDetails(
   poolAddress: string,
   bypassCache = false
