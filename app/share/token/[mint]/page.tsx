@@ -89,6 +89,9 @@ export default async function ShareTokenPage({
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-terminal-border pt-4 text-xs">
           <div className="flex flex-wrap gap-4">
+            <Link href={`/tokens/${encodeURIComponent(mint)}#buy-swap`} className="text-terminal-link hover:underline">
+              Buy / Swap with USDC or SOL →
+            </Link>
             <Link href={`/tokens/${encodeURIComponent(mint)}`} className="text-terminal-link hover:underline">
               Open full token intelligence →
             </Link>

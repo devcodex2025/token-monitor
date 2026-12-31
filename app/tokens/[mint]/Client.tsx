@@ -1,6 +1,7 @@
 'use client';
 
 import AssetLogo from '@/components/AssetLogo';
+import AssetSwapCard from '@/components/AssetSwapCard';
 import MarketChart from '@/components/MarketChart';
 import { PreloaderPanel } from '@/components/Preloader';
 import { formatUsd } from '@/lib/tokenDisplay';
@@ -162,6 +163,11 @@ export default function TokenDetailPage({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {token && (
+                <a href="#buy-swap" className="terminal-button-primary text-xs">
+                  Buy / Swap
+                </a>
+              )}
               <Link href="/analytics/discovery" className="terminal-button-secondary text-xs">
                 Discovery
               </Link>
@@ -263,34 +269,37 @@ export default function TokenDetailPage({
                 )}
               </div>
 
-              <div className="terminal-panel p-4">
-                <h2 className="font-bold text-white">Flow &amp; Events</h2>
-                <dl className="mt-4 space-y-3 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-terminal-muted">24h buys</dt>
-                    <dd className="font-mono text-terminal-success">
-                      {token.availability.flow24h ? token.netFlow24h.buys : 'N/A'}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-terminal-muted">24h sells</dt>
-                    <dd className="font-mono text-terminal-danger">
-                      {token.availability.flow24h ? token.netFlow24h.sells : 'N/A'}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-terminal-muted">Sentiment</dt>
-                    <dd className="text-terminal-text">{token.availability.flow24h ? token.netFlow24h.sentiment : 'N/A'}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-terminal-muted">New pool alert</dt>
-                    <dd>{token.migration.hasNewPoolAlert ? 'Yes' : 'No'}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-terminal-muted">Migration</dt>
-                    <dd>{token.migration.hasLiquidityMigration ? 'Detected' : 'Not detected'}</dd>
-                  </div>
-                </dl>
+              <div className="space-y-4">
+                <AssetSwapCard mint={token.mint} symbol={token.symbol} name={token.name} assetType="token" />
+                <div className="terminal-panel p-4">
+                  <h2 className="font-bold text-white">Flow &amp; Events</h2>
+                  <dl className="mt-4 space-y-3 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-terminal-muted">24h buys</dt>
+                      <dd className="font-mono text-terminal-success">
+                        {token.availability.flow24h ? token.netFlow24h.buys : 'N/A'}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-terminal-muted">24h sells</dt>
+                      <dd className="font-mono text-terminal-danger">
+                        {token.availability.flow24h ? token.netFlow24h.sells : 'N/A'}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-terminal-muted">Sentiment</dt>
+                      <dd className="text-terminal-text">{token.availability.flow24h ? token.netFlow24h.sentiment : 'N/A'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-terminal-muted">New pool alert</dt>
+                      <dd>{token.migration.hasNewPoolAlert ? 'Yes' : 'No'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-terminal-muted">Migration</dt>
+                      <dd>{token.migration.hasLiquidityMigration ? 'Detected' : 'Not detected'}</dd>
+                    </div>
+                  </dl>
+                </div>
               </div>
             </section>
 

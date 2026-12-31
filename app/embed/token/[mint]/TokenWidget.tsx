@@ -75,6 +75,14 @@ export default function TokenWidget({
           <footer className="mt-4 flex flex-wrap justify-between gap-2 border-t border-terminal-line pt-3 text-[10px] text-[#8290a4]">
             <span>{result.meta.source} · {snapshotTimes(result.meta)}</span>
             <a
+              href={`/tokens/${encodeURIComponent(params.mint)}#buy-swap`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-terminal-link"
+            >
+              Buy / Swap ↗
+            </a>
+            <a
               href={`/tokens/${encodeURIComponent(params.mint)}`}
               target="_blank"
               rel="noopener noreferrer"

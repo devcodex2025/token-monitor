@@ -1,6 +1,7 @@
 'use client';
 
 import MarketChart from '@/components/MarketChart';
+import AssetSwapCard from '@/components/AssetSwapCard';
 import { StockLogo } from '@/components/AssetLogo';
 import { DexLogo } from '@/components/DexLogo';
 import { PreloaderPanel } from '@/components/Preloader';
@@ -118,22 +119,32 @@ export default function StockDetailPage({
                       <p className="mt-1 text-sm text-[#8e9db1]">{asset.issuer.name}</p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={toggleWatchlist}
-                    className={`rounded-md border px-3 py-2 text-xs ${
-                      watching
-                        ? 'border-[#318b68] text-[#63d7a0]'
-                        : 'border-[#2b4f78] text-terminal-link'
-                    }`}
-                  >
-                    {watching ? 'Remove from Watchlist' : 'Add to Watchlist'}
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <a href="#buy-swap" className="terminal-button-primary text-xs">
+                      Buy / Swap
+                    </a>
+                    <button
+                      type="button"
+                      onClick={toggleWatchlist}
+                      className={`rounded-md border px-3 py-2 text-xs ${
+                        watching
+                          ? 'border-[#318b68] text-[#63d7a0]'
+                          : 'border-[#2b4f78] text-terminal-link'
+                      }`}
+                    >
+                      {watching ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                    </button>
+                  </div>
                 </div>
               </header>
 
-              <MarketChart key={asset.mintAddress} history={history} symbol={asset.tokenTicker}
-                price={asset.tokenPriceUsd} change={asset.change24hPct} stock />
+              <section className="grid gap-5 lg:grid-cols-3">
+                <div className="min-w-0 lg:col-span-2">
+                  <MarketChart key={asset.mintAddress} history={history} symbol={asset.tokenTicker}
+                    price={asset.tokenPriceUsd} change={asset.change24hPct} stock />
+                </div>
+                <AssetSwapCard mint={asset.mintAddress} symbol={asset.tokenTicker} name={asset.companyName} assetType="stock" />
+              </section>
               <section className="grid gap-5 lg:grid-cols-2">
                 <div className="rounded-lg border border-terminal-border bg-terminal-panel p-5">
                   <h2 className="font-semibold">Market statistics</h2>

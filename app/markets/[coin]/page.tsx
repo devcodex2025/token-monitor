@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import DashboardShell from '@/components/DashboardShell';
 import AssetLogo from '@/components/AssetLogo';
+import AssetSwapCard from '@/components/AssetSwapCard';
 import MarketChart from '@/components/MarketChart';
 import { marketOverview, marketHistory } from '@/lib/coingecko';
 
@@ -69,13 +70,33 @@ export default async function CoinPage({ params }: Props) {
             ))}
           </nav>
         </div>
-        <MarketChart
-          key={coin.id}
-          symbol={coin.symbol}
-          history={history}
-          price={quote?.price ?? null}
-          change={quote?.change ?? null}
-        />
+        {coin.id === 'solana' ? (
+          <section className="grid gap-5 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2">
+              <MarketChart
+                key={coin.id}
+                symbol={coin.symbol}
+                history={history}
+                price={quote?.price ?? null}
+                change={quote?.change ?? null}
+              />
+            </div>
+            <AssetSwapCard
+              mint="So11111111111111111111111111111111111111112"
+              symbol="SOL"
+              name="Solana"
+              assetType="token"
+            />
+          </section>
+        ) : (
+          <MarketChart
+            key={coin.id}
+            symbol={coin.symbol}
+            history={history}
+            price={quote?.price ?? null}
+            change={quote?.change ?? null}
+          />
+        )}
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           {[
             ['Market cap', compact(quote?.marketCap)],

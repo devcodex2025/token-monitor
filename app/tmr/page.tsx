@@ -1,6 +1,7 @@
 import { pageMetadata } from '@/lib/search';
 import SearchGraph from '@/components/SearchGraph';
 import DashboardShell from '@/components/DashboardShell';
+import AssetSwapCard from '@/components/AssetSwapCard';
 import MintCopy from '@/components/MintCopy';
 import { TMR, USDC, bags, swapUrl } from '@/lib/plans';
 export const metadata = pageMetadata('/tmr');
@@ -34,6 +35,7 @@ export default function Token() {
               <a href={'/tokens/' + TMR}>Market data →</a>
             </div>
           </section>
+          <AssetSwapCard mint={TMR} symbol="TMR" name="Token Monitor" assetType="token" />
           <section className="tm-card">
             <h2>Get $TMR</h2>
             <p>
