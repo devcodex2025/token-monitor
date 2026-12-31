@@ -77,3 +77,9 @@
 - **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (10/10), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. На локальному сервері Chrome отримав 500 записів Combined. Перевірено окремі ключі кешу для сторінок, дедуплікацію, ліміт у 200 для торгових пулів та обробку часткового збою.
 - **Виконано (VERIFIED).** Вибірка до 500 пулів запуску.
   - Локальний коміт c324c9a0b11e3a96a276eeba98f748d018772e3a
+
+### Сортування загальної таблиці за всіма майданчиками
+
+- **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (11/11), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. Тести охоплюють коректний порядок в обох напрямках, порожні значення в кінці, нулі, однакові виміри, завершені запуски та керування з мобільного пристрою.
+- **Виконано (VERIFIED).** Сортування загальної таблиці за всіма майданчиками.
+  - Локальний коміт f34af540317168366dceff0f96a44bf3a09c7a5d
