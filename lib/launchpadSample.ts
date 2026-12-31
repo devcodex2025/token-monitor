@@ -56,8 +56,8 @@ export async function launchpadSample(mode: SampleMode) {
   const { tokensById } = buildIncludedMaps(included);
   const groups = launchGroups(pools, details.flatMap(d => d?.tokens ?? []), Array.from(tokensById.values()));
   return {
-    groups, coverage: Array.from(coverage.values()), total: pools.length, curves: classified.length,
-    mintCount: mints.length, partialDetails: details.includes(null),
+    groups, coverage: Array.from(coverage.values()), total: pools.length,
+    partialDetails: details.includes(null),
     tokenTime: times.length ? Math.min(...times) : null,
   };
 }

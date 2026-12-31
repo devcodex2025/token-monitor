@@ -1,6 +1,7 @@
 import type { CgPoolResource, CgTokenResource } from '@/types/coingecko';
 import { canonicalMintAddress } from '@/lib/portfolioQuotes';
 import { DEX_INFO } from '@/lib/constants';
+import { volumeTotals } from './launchpadFilters';
 
 // Only direct bonding-curve DEX identifiers. A destination AMM is not proof of origin.
 // https://docs.coingecko.com/reference/pool-address
@@ -88,11 +89,9 @@ export function launchGroups(pools: Pool[], tokens: CgTokenResource[], included:
         graduation: pct !== null && pct <= 100 ? pct : null,
       };
     });
-    const measured = rows.flatMap(row => row.volume === null ? [] : [row.volume]);
     return {
-      venue, rows, measured: measured.length, logo: dexLogo(rows[0].dex),
+      venue, rows, ...volumeTotals(rows), logo: venue === 'Unclassified' ? undefined : dexLogo(rows[0].dex),
       category: venues.has(rows[0].dex) ? 'Launchpads' : exchanges.has(rows[0].dex) ? 'DEXs' : 'Other pools',
-      volume: measured.length ? measured.reduce((sum, n) => sum + n, 0) : null,
     };
   }).sort((a, b) => Number(a.venue === 'Unclassified') - Number(b.venue === 'Unclassified') ||
     b.rows.length - a.rows.length);

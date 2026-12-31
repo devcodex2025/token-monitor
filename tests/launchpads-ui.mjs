@@ -55,6 +55,29 @@ try {
   await table.waitFor({ state: 'hidden' });
   await summary.click();
   await table.waitFor();
+  const venueSelect = panel.getByRole('combobox', { name: 'Venue', exact: true });
+  const liquidity = panel.getByRole('spinbutton', { name: 'Min liquidity' });
+  const volume = panel.getByRole('spinbutton', { name: 'Min 24h volume' });
+  const age = panel.getByRole('combobox', { name: 'Pool age', exact: true });
+  const reset = panel.getByRole('button', { name: 'Reset', exact: true });
+  assert.ok(await reset.isDisabled());
+  const selectedVenue = await venueSelect.locator('option').evaluateAll(options =>
+    options.find(o => o.value === 'Raydium')?.value ?? options.find(o => o.value && !o.text.startsWith('All '))?.value);
+  assert.ok(selectedVenue);
+  await venueSelect.selectOption(selectedVenue);
+  assert.equal(await panel.locator('details').count(), 1);
+  assert.ok((await panel.locator('summary').innerText()).includes(selectedVenue));
+  await liquidity.fill('1');
+  await age.selectOption('24');
+  await volume.fill('99999999999999999999');
+  await panel.getByText('No pools match these filters').waitFor();
+  await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await panel.getByRole('button', { name: 'Refresh', exact: true }).waitFor();
+  assert.equal(await age.inputValue(), '24');
+  assert.equal(await liquidity.inputValue(), '1');
+  await panel.getByRole('button', { name: 'Clear filters' }).click();
+  assert.ok(await reset.isDisabled());
+  await table.waitFor();
   const meter = table.getByRole('progressbar').first();
   if (await meter.count()) {
     assert.equal(await meter.evaluate(el => getComputedStyle(el.firstElementChild ?? el).animationName), 'none');

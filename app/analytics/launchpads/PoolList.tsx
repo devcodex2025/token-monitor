@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { launchGroups } from '@/lib/launchpads';
+import { RotateCcw, SearchX } from 'lucide-react';
+import { emptyFilters, filterLaunchGroups, type PoolGroup as Group } from '@/lib/launchpadFilters';
 import AssetLogo from '@/components/AssetLogo';
 import { DexLogo } from '@/components/DexLogo';
 import { formatUsd } from '@/lib/tokenDisplay';
@@ -25,7 +26,7 @@ function Share({ label, value, total, showTotal }: { label: string; value: numbe
               <circle cx="24" cy="24" r="21" stroke="currentColor" pathLength="100"
                 strokeDasharray={percent + ' 100'} transform="rotate(-90 24 24)" />
             </svg>
-            {Math.round(percent)}%
+            {Number(percent.toFixed(1))}%
           </span>
         )}
       </dd>
@@ -37,7 +38,7 @@ function money(value: number | null) {
   return value !== null && value >= 1 && value < 1000 ? '$' + value.toFixed(2) : formatUsd(value);
 }
 
-type Group = ReturnType<typeof launchGroups>[number];
+const categories = ['Launchpads', 'DEXs', 'Other pools'];
 
 function Pair({ row, logo }: { row: Group['rows'][number]; logo?: string }) {
   const separator = row.name.indexOf(' / ');
@@ -122,34 +123,82 @@ function Venue({ group, expanded }: { group: Group; expanded: boolean }) {
   );
 }
 
-export function PoolList({ groups, total, curves, mintCount }: {
-  groups: Group[]; total: number; curves: number; mintCount: number;
-}) {
-  const reported = new Set(groups.flatMap(g => g.rows.flatMap(row =>
-    row.mint && (row.completed !== null || row.graduation !== null) ? [row.mint] : [])));
+export function PoolList({ sample, checkedAt }: { sample: Group[]; checkedAt: number }) {
+  const [filters, setFilters] = useState(emptyFilters);
+  const active = Object.values(filters).some(Boolean);
+  const groups = active ? filterLaunchGroups(sample, filters, checkedAt) : sample;
+  const count = (list: Group[]) => list.reduce((sum, g) => sum + g.rows.length, 0);
+  const total = count(groups);
+  const curves = groups.filter(g => g.category === 'Launchpads').flatMap(g => g.rows);
+  const mints = new Set(curves.flatMap(row => row.mint ? [row.mint] : []));
+  const reported = new Set(curves.flatMap(row =>
+    row.mint && (row.completed !== null || row.graduation !== null) ? [row.mint] : []));
+  const venues = new Set(sample.map(g => g.venue));
+  const reset = () => setFilters(emptyFilters);
   return (
     <>
-    <dl className={styles.stats}>
-      <div>
-        <dt>Unique pools</dt>
-        <dd>{total}
-          <svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-            {[12, 6, 0].map(y => <path key={y} transform={'translate(0 ' + y + ')'} fill="currentColor"
-              fillOpacity={0.12 + y / 70} d="M4 18 24 7l20 11-20 11Z" />)}
-          </svg>
-        </dd>
+      <div className={styles.filters} role="group" aria-label="Pool filters">
+        <label>Venue
+          <select value={filters.venue} onChange={e => setFilters({ ...filters, venue: e.target.value })}>
+            <option value="">All venues</option>
+            {filters.venue && !categories.includes(filters.venue) && !venues.has(filters.venue) &&
+              <option value={filters.venue}>{filters.venue} (0)</option>}
+            {categories.map(category => {
+              const list = sample.filter(group => group.category === category);
+              return (list.length > 0 || filters.venue === category) && <optgroup key={category} label={category}>
+                {category !== 'Other pools' && <option value={category}>All {category}</option>}
+                {list.map(group => <option key={group.venue} value={group.venue}>{group.venue}</option>)}
+              </optgroup>;
+            })}
+          </select>
+        </label>
+        {(['liquidity', 'volume'] as const).map(field => <label key={field}>
+          {field === 'liquidity' ? 'Min liquidity' : 'Min 24h volume'}
+          <span><span aria-hidden="true">$</span>
+            <input type="number" min="0" step="any" inputMode="decimal" placeholder="Any" value={filters[field]}
+              onChange={e => setFilters({ ...filters, [field]: e.target.valueAsNumber < 0 ? '' : e.target.value })} />
+          </span>
+        </label>)}
+        <label>Pool age
+          <select value={filters.age} onChange={e => setFilters({ ...filters, age: e.target.value })}>
+            <option value="">Any age</option>
+            <option value="1">Last hour</option>
+            <option value="6">Last 6 hours</option>
+            <option value="24">Last 24 hours</option>
+            <option value="168">Last 7 days</option>
+            <option value="720">Last 30 days</option>
+          </select>
+        </label>
+        <button type="button" onClick={reset} disabled={!active}><RotateCcw size={14}/> Reset</button>
       </div>
-      <Share label="Launchpad pools" value={curves} total={total} />
-      <Share label="DEX pools" value={groups.filter(g => g.category === 'DEXs').reduce((n, g) => n + g.rows.length, 0)} total={total} />
-      <Share label="Mints with curve data" value={reported.size} total={mintCount} showTotal />
-    </dl>
-    {['Launchpads', 'DEXs', 'Other pools'].map(category => {
-      const matching = groups.filter(group => group.category === category);
-      return matching.length > 0 && <section key={category} className={styles.category}>
-        <h2>{category} <small>{matching.length === 1 ? '1 group' : matching.length + ' groups'}</small></h2>
-        {matching.map((group, index) => <Venue key={group.venue} group={group} expanded={index === 0} />)}
-      </section>;
-    })}
+      <span role="status" className="sr-only">{total} matching pools</span>
+      {total === 0 ? <div className={styles.noMatches}>
+        <SearchX size={26} aria-hidden="true" />
+        <strong>No pools match these filters</strong>
+        <button type="button" onClick={reset}>Clear filters</button>
+      </div> : <>
+        <dl className={styles.stats}>
+          <div>
+            <dt>Unique pools</dt>
+            <dd>{total}{active && <small> / {count(sample)}</small>}
+              <svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                {[12, 6, 0].map(y => <path key={y} transform={'translate(0 ' + y + ')'} fill="currentColor"
+                  fillOpacity={0.12 + y / 70} d="M4 18 24 7l20 11-20 11Z" />)}
+              </svg>
+            </dd>
+          </div>
+          <Share label="Launchpad pools" value={curves.length} total={total} />
+          <Share label="DEX pools" value={count(groups.filter(g => g.category === 'DEXs'))} total={total} />
+          <Share label="Mints with curve data" value={reported.size} total={mints.size} showTotal />
+        </dl>
+        {categories.map(category => {
+          const matching = groups.filter(group => group.category === category);
+          return matching.length > 0 && <section key={category} className={styles.category}>
+            <h2>{category} <small>{matching.length === 1 ? '1 group' : matching.length + ' groups'}</small></h2>
+            {matching.map((group, index) => <Venue key={group.venue} group={group} expanded={index === 0} />)}
+          </section>;
+        })}
+      </>}
     </>
   );
 }

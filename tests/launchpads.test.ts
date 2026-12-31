@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import axios from 'axios';
 import { clearCoinGeckoCache, fetchSolanaNewPools } from '../lib/coingecko';
 import { launchpadSample } from '../lib/launchpadSample';
+import { emptyFilters, filterLaunchGroups } from '../lib/launchpadFilters';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Graduation } from '../app/analytics/launchpads/Graduation';
@@ -92,6 +93,30 @@ test('unknown and invalid progress never turn into a percentage', () => {
   for (const v of [null, 101, -1, Infinity]) assert.equal(launchGroups(pools, [token(v)])[0].rows[0].graduation, null);
   assert.equal(launchGroups(pools, [token(0)])[0].rows[0].graduation, 0);
   assert.deepEqual(launchGroups([], []), []);
+});
+test('filters combine inclusive USD and age limits, excluding missing measurements and future dates', () => {
+  const now = Date.UTC(2026, 11, 31);
+  const sample = [
+    pool('match', 'raydium', '200'), pool('old', 'raydium', '300'),
+    pool('missing', 'raydium'), pool('future', 'orca', '0'), pool('curve', 'pump-fun', '90'),
+  ];
+  for (const [i, hours] of [1, 2, null, -1, 0].entries()) {
+    if (hours === null) continue;
+    sample[i].attributes.pool_created_at = new Date(now - hours * 3600000).toISOString();
+    sample[i].attributes.reserve_in_usd = '100';
+  }
+  const groups = launchGroups(observedPools(sample), []);
+  const filter = (f: Partial<typeof emptyFilters>) => filterLaunchGroups(groups, { ...emptyFilters, ...f }, now);
+  const [match] = filter({ venue: 'Raydium', liquidity: '100', volume: '200', age: '1' });
+  assert.deepEqual(match.rows.map(row => row.address), ['match']);
+  assert.equal(match.volume, 200);
+  assert.equal(match.measured, 1);
+  assert.equal(filter({ venue: 'DEXs', age: '1' }).length, 1);
+  assert.equal(filter({ venue: 'Launchpads' })[0].venue, 'Pump.fun');
+  assert.equal(filter({ liquidity: '100.01' }).length, 0);
+  assert.equal(filter({ volume: '0' })[0].rows.length, 2);
+  assert.equal(filter({ venue: 'Orca', volume: '0' })[0].volume, 0);
+  assert.equal(filter({})[0].rows.length, 3);
 });
 test('a missing or non-Solana mint does not inherit another token’s progress', () => {
   const sample = pool('p', 'pump-fun');

@@ -21,17 +21,18 @@ const samples = [
 }));
 
 async function Sample({ mode }: { mode: SampleMode }) {
-  const { groups, coverage, total, curves, mintCount, partialDetails, tokenTime } = await launchpadSample(mode);
+  const { groups, coverage, total, partialDetails, tokenTime } = await launchpadSample(mode);
+  const checkedAt = Date.now();
   const missing = coverage.filter(s => s.loaded < s.requested);
   const times = coverage.flatMap(s => s.fetchedAt ? [s.fetchedAt] : []);
   if (tokenTime) times.push(tokenTime);
   const dexTimes = coverage.flatMap(s => s.key !== 'new' && s.key !== 'trending' && s.fetchedAt ? [s.fetchedAt] : []);
   return (
     <>
-      <SampleRefresh fetchedAt={times.length ? Math.min(...times) : null} checkedAt={Date.now()} />
+      <SampleRefresh fetchedAt={times.length ? Math.min(...times) : null} checkedAt={checkedAt} />
       {missing.length > 0 && <DataIssue>Incomplete sample. Could not load {missing.map(s => s.key + ' pools (' + s.loaded + '/' + s.requested + ' pages loaded)').join(', ')}.</DataIssue>}
       {partialDetails && <DataIssue>Some graduation data is unavailable. Pool metrics are still shown.</DataIssue>}
-      {total > 0 ? <PoolList groups={groups} total={total} curves={curves} mintCount={mintCount} />
+      {total > 0 ? <PoolList sample={groups} checkedAt={checkedAt} />
         : <DataIssue>No pools in this sample. Try another pool list.</DataIssue>}
       <footer className="space-y-1 text-xs leading-5 text-terminal-muted">
         <p>CoinGecko / GeckoTerminal · {resolveCoinGeckoConfig().dataSource} · Up to 200 unique pools · {mode === 'both' ? 'New, trending and top pools by venue' : 'First 10 pages'}</p>
