@@ -214,7 +214,7 @@ test('single-asset swap supports USDC and SOL with tight CU limit, exact WSOL fe
       return makeSwapResponse(WSOL_MINT, solAmount, wsolFeeAddress, true);
     };
     const solRpc = {
-      getAccountInfo: async () => mintInfo,
+      getMultipleAccountsInfo: async () => [mintInfo],
       getGenesisHash: async () => '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
       getMultipleAccountsInfoAndContext: async () => ({ context: { slot: 10 }, value: [null, null, null, mintInfo] }),
       getLatestBlockhash: async () => ({ blockhash: PublicKey.default.toBase58(), lastValidBlockHeight: 100 }),
@@ -232,7 +232,7 @@ test('single-asset swap supports USDC and SOL with tight CU limit, exact WSOL fe
             unitsConsumed: 120_000,
             accounts: [
               { lamports: 500_000_000 - Number(solAmount) - networkFee - rent * 2 },
-              null,
+              { lamports: 0, executable: false, owner: '11111111111111111111111111111111', data: ['', 'base64'], rentEpoch: 0 },
               { ...token(WSOL_MINT, feeOwner, solFee), lamports: rent + Number(solFee), owner: TOKEN_PROGRAM_ID.toBase58(), data: [token(WSOL_MINT, feeOwner, solFee).data.toString('base64'), 'base64'] },
               { ...token(asset, payer, 200_000_000n), lamports: rent, owner: TOKEN_PROGRAM_ID.toBase58(), data: [token(asset, payer, 200_000_000n).data.toString('base64'), 'base64'] },
             ],

@@ -382,7 +382,7 @@ export async function prepareAssetSwap(
   requireCheck(!payer.equals(feeOwner) && PublicKey.isOnCurve(payer.toBytes()), 'Connect a buyer wallet.');
   const fee = calculateSwapFeeUnits(amount);
   const source = getAssociatedTokenAddressSync(input.mint, payer);
-  const outputMintInfo = await connection.getAccountInfo(outputMint, 'confirmed');
+  const [outputMintInfo] = await connection.getMultipleAccountsInfo([outputMint], 'confirmed');
   requireCheck(
     outputMintInfo && (outputMintInfo.owner.equals(TOKEN_PROGRAM_ID) || outputMintInfo.owner.equals(TOKEN_2022_PROGRAM_ID)),
     'This token uses an unsupported token program.',
@@ -507,7 +507,14 @@ export async function prepareAssetSwap(
   );
   const sourceAfter = after[1];
   if (inputAsset === 'SOL' && !hasExistingWsol) {
-    requireCheck(sourceAfter === null, 'Temporary WSOL account was not closed.');
+    // Solana RPC returns null or a zero-lamport empty System-owned record for accounts closed in simulation.
+    const isClosed = sourceAfter === null || (
+      sourceAfter.lamports === 0 &&
+      sourceAfter.owner === SystemProgram.programId.toBase58() &&
+      sourceAfter.data[1] === 'base64' &&
+      sourceAfter.data[0] === ''
+    );
+    requireCheck(isClosed, 'Temporary WSOL account was not closed.');
   } else {
     requireCheck(sourceAfter && sourceAfter.data[1] === 'base64');
     const sourceDelta = balanceOf(0, { ...sourceAfter, owner: new PublicKey(sourceAfter.owner), data: Buffer.from(sourceAfter.data[0], 'base64') }) - before[0];
