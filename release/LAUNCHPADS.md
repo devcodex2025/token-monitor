@@ -64,3 +64,10 @@
 - **Протестовано.** `git diff --cached --check`, `node --import tsx --test tests/launchpads.test.ts` (10/10), `node node_modules/typescript/bin/tsc --noEmit --incremental false` та `node tests/launchpads-ui.mjs` — exit 0 кожна. Перевірено межі фільтрів, відсутні виміри, перерахунок суми та кількості, порожній результат, збереження після Refresh і скидання. Chrome, 320–1366 px, дві теми. `node --input-type=module` з Playwright — exit 0. У Combined завантажено 200 пулів у 10 групах. Вибір Raydium і мінімальної ліквідності $1000 показав 17 пулів, Reset відновив вибірку. Оглянуто розмітку на ширинах 390 і 1366 px, помилок у браузері не виявлено.
 - **Виконано (VERIFIED).** Додано вибір групи або окремого майданчика, мінімальну ліквідність та обсяг за 24 години в USD, максимальний вік пулу й скидання. Зведення та суми синхронізовані з результатами фільтрації.
   - Локальний коміт `35501d23737bd6a5363eef5604aa12ecf7915dbe`
+
+### Розділення Launchpads та Liquidity Pools
+
+- BLOCKED під час перевірки. Перша загальна перевірка TypeScript — exit 1 через TS2367 у паралельних змінах components/PlanCheckout.tsx. Повторний запуск після оновлення цього файлу пройшов.
+- **Протестовано.** `git diff --cached --check` для файлів пункту, `node --import tsx --test tests/launchpads.test.ts` (10/10), `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `node tests/launchpads-ui.mjs` — exit 0 кожна. Перевірено обидва маршрути, перехід із меню, фільтрацію Raydium, відсутність чужих груп, адаптивність від 320 до 1366 px.
+- **Виконано (VERIFIED).** Розділення Launchpads та Liquidity Pools.
+  - Локальний коміт c134d872aacd4fcb3d891ddfe76935bbe3aba0f6
