@@ -34,11 +34,15 @@ export async function quotePlan(plan: PaidPlan, request = jupiter, period: Billi
       q.outputMint !== output ||
       q.inAmount !== String(amount) ||
       q.swapMode !== 'ExactIn' ||
-      !q.routePlan?.length ||
-      !/^[1-9]\d*$/.test(q.otherAmountThreshold) ||
-      !/^[1-9]\d*$/.test(q.outAmount) ||
+      !Array.isArray(q.routePlan) || !q.routePlan.length ||
+      typeof q.otherAmountThreshold !== 'string' || !/^[1-9]\d{0,19}$/.test(q.otherAmountThreshold) ||
+      typeof q.outAmount !== 'string' || !/^[1-9]\d{0,19}$/.test(q.outAmount) ||
+      BigInt(q.outAmount) > 18446744073709551615n ||
       BigInt(q.otherAmountThreshold) > BigInt(q.outAmount) ||
-      q.priceImpactPct == null ||
+      BigInt(q.otherAmountThreshold) < BigInt(q.outAmount) * 99n / 100n ||
+      (typeof q.priceImpactPct !== 'number' &&
+        (typeof q.priceImpactPct !== 'string' || !/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(q.priceImpactPct))) ||
+      (q.outUsdValue !== undefined && !(Number.isFinite(q.outUsdValue) && q.outUsdValue > 0)) ||
       !Number.isFinite(Number(q.priceImpactPct)) ||
       Math.abs(Number(q.priceImpactPct)) > 0.05
     )

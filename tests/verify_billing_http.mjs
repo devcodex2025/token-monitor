@@ -39,6 +39,8 @@ try {
   mintData[45] = 1;
   let balance = '1000000000000';
   let quotesAvailable = true;
+  let simulationError = null;
+  let simulatedTransaction;
   const buyTargets = [];
   globalThis.fetch = (input, init) => {
     const url = new URL(input.url ?? input);
@@ -95,6 +97,13 @@ try {
     }),
     getTokenAccountBalance: () => withSlot({ amount: balance, decimals: 9, uiAmount: Number(balance) / 1e9 }),
     getLatestBlockhash: () => withSlot({ blockhash, lastValidBlockHeight: 100 }),
+    simulateTransaction: ([encoded, options]) => {
+      assert.equal(options.sigVerify, false);
+      assert.equal(options.commitment, 'confirmed');
+      assert.equal(options.minContextSlot, withSlot(null).context.slot);
+      simulatedTransaction = encoded;
+      return withSlot({ err: simulationError, logs: [] });
+    },
     getTransaction: ([signature]) => {
       rpcReads++;
       return transactions.get(signature) ?? null;
@@ -198,12 +207,22 @@ try {
     const { status, data } = await billing(free, prepare(plan, period, price));
     assert.equal(status, 200, JSON.stringify(data));
     assert.equal(data.units, String(units));
+    assert.equal(data.simulated, true);
+    assert.equal(data.recipient, process.env.TMR_RECIPIENT);
+    assert.equal(data.transaction, simulatedTransaction);
     const tx = Transaction.from(Buffer.from(data.transaction, 'base64'));
     assert.equal(decodeTransferCheckedInstruction(tx.instructions[1]).data.amount, units);
     assert.deepEqual(await postgres.prepare('SELECT units, billing_period FROM token_monitor.tmr_orders WHERE reference=?')
       .get(data.reference), { units: String(units), billing_period: period });
   }
   assert.deepEqual(buyTargets, [7000000n, 12000000n, 70000000n, 120000000n]);
+  simulationError = 'InsufficientFundsForFee';
+  const rejected = await billing(free, prepare('standard', 'monthly', 7));
+  assert.equal(rejected.status, 409);
+  assert.match(rejected.data.error, /simulation failed/);
+  assert.equal(rejected.data.transaction, undefined);
+  assert.equal((await postgres.prepare('SELECT reference FROM token_monitor.tmr_orders WHERE user_id=?').all(free.id)).length, 4);
+  simulationError = null;
   balance = '1';
   assert.deepEqual(await billing(free, prepare('standard', 'annual', 70)),
     { status: 200, data: { units: '70000000000', balance: '1', creditCents: 0, insufficient: true } });

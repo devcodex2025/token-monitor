@@ -47,7 +47,10 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
                 isPhantom: true, isConnected: true,
                 publicKey: { toBytes: () => new Uint8Array(walletBytes) },
                 on() {}, off() {},
-                signAndSendTransaction() { throw new Error('Fixture must never send a transfer'); },
+                signAndSendTransaction(tx) {
+                  window.fixtureWalletReview = { instructions: tx.instructions.length, signed: !!tx.signature };
+                  throw new Error('Fixture declined payment');
+                },
               };
               window.phantom = { solana };
               window.isPhantomInstalled = true;
@@ -173,6 +176,11 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
               await summary.getByText('Annual savings · Save 14 USDC (16.67%)').waitFor();
               await summary.getByText('70 USDC · 70 $TMR', { exact: true }).waitFor();
               await summary.getByRole('button', { name: 'Pay 70 $TMR' }).waitFor();
+              await summary.getByText('Simulation passed on Solana mainnet.').waitFor();
+              await summary.getByRole('button', { name: 'Pay 70 $TMR' }).click();
+              await summary.getByText(/Fixture declined payment/).waitFor();
+              assert.deepEqual(await page.evaluate(() => window.fixtureWalletReview), { instructions: 3, signed: false });
+              assert.equal(await summary.getByRole('button', { name: /Pay .*TMR/ }).count(), 0);
             }
             await monthly.click();
             await checkPrices([0, 7, 12]);

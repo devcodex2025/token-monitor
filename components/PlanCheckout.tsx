@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useWallet, useConnection } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
-import { Transaction } from '@solana/web3.js';
+import { clusterApiUrl, Transaction } from '@solana/web3.js';
 import { ArrowRight, Check, Gem, Layers, Zap } from 'lucide-react';
 import { MAX_IMPORT_ROWS } from '@/lib/portfolioImportFormat';
 import { MAX_PRICE_ALERT_RULES } from '@/lib/priceAlertLimits';
@@ -42,6 +42,8 @@ type Offer = {
   wallet: string;
   reference: string;
   transaction: string;
+  simulated?: boolean;
+  recipient?: string;
   units: string;
   balance: string;
   creditCents: number;
@@ -161,10 +163,15 @@ export default function PlanCheckout() {
   async function pay() {
     if (!offer || offer.period !== period || offer.wallet !== wallet || offer.expires <= Date.now() || pending)
       throw new Error('Request a new quote.');
-    if ((await connection.getGenesisHash()) !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')
+    if (!offer.simulated || offer.recipient !== recipient) throw new Error('Request a new quote.');
+    // The server verified mainnet and simulated this transaction. The public
+    // RPC rejects browser requests, so only probe custom wallet endpoints.
+    if (connection.rpcEndpoint.replace(/\/$/, '') !== clusterApiUrl('mainnet-beta').replace(/\/$/, '') &&
+        (await connection.getGenesisHash()) !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')
       throw new Error('Select Solana mainnet.');
     if (offer.expires <= Date.now()) throw new Error('Quote expired. Request a new quote.');
-    const tx = Transaction.from(Buffer.from(offer.transaction, 'base64'));
+    const tx = Transaction.from(Uint8Array.from(atob(offer.transaction), c => c.charCodeAt(0)));
+    if (tx.feePayer?.toBase58() !== wallet) throw new Error('Wallet changed. Request a new quote.');
     setOffer(null);
     const signature = await sendTransaction(tx, connection);
     const receipt = { reference: offer.reference, signature };
@@ -180,14 +187,12 @@ export default function PlanCheckout() {
       return;
     }
     setOffer(null);
-    void run(async () =>
-      setOffer({
-        ...(await api({ action: 'prepare', plan, wallet, period, price: planPrice(plan, period) })),
-        wallet,
-        plan,
-        period,
-      }),
-    );
+    void run(async () => {
+      const result = await api({ action: 'prepare', plan, wallet, period, price: planPrice(plan, period) });
+      if (!result.insufficient && (result.simulated !== true || result.recipient !== recipient))
+        throw new Error('Checkout changed. Reload before paying.');
+      setOffer({ ...result, wallet, plan, period });
+    });
   }
   const activeOffer = offer?.period === period && offer.wallet === wallet ? offer : null;
   const premiumCredit = activeOffer?.plan === 'premium'
@@ -317,6 +322,7 @@ export default function PlanCheckout() {
                       </button>
                     ) : (
                       <>
+                        <p>Simulation passed on Solana mainnet.</p>
                         <p>Recipient <code>{recipient}</code></p>
                         <p>
                           Review the transfer in your wallet before {new Date(quote.expires).toLocaleTimeString()}.

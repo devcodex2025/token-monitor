@@ -4,6 +4,7 @@ import {
   PublicKey,
   Transaction,
   TransactionInstruction,
+  VersionedTransaction,
   type ParsedTransactionWithMeta,
 } from '@solana/web3.js';
 import {
@@ -99,8 +100,8 @@ export async function checkout(
   if (!info || !TOKEN_PROGRAM_ID.equals(info.owner))
     throw new CheckoutError('Cannot verify the TMR mint.');
   const program = info.owner;
-  const { decimals } = unpackMint(mint, info, program);
-  if (decimals !== 9) throw new CheckoutError('Invalid TMR mint.');
+  const { decimals, isInitialized } = unpackMint(mint, info, program);
+  if (!isInitialized || decimals !== 9) throw new CheckoutError('Invalid TMR mint.');
   const source = getAssociatedTokenAddressSync(mint, payer, false, program);
   const destination = getAssociatedTokenAddressSync(mint, recipient, false, program);
   const sourceAccount = await rpc.getAccountInfo(source);
@@ -108,13 +109,20 @@ export async function checkout(
   const quote = { units: String(units), balance, creditCents };
   if (BigInt(balance) < units) return { ...quote, insufficient: true };
   const reference = randomUUID();
-  const block = await rpc.getLatestBlockhash();
+  const { context, value: block } = await rpc.getLatestBlockhashAndContext();
   const tx = new Transaction({ feePayer: payer, ...block }).add(
     createAssociatedTokenAccountIdempotentInstruction(payer, destination, recipient, mint, program),
     createTransferCheckedInstruction(source, mint, destination, payer, units, decimals, [], program),
     new TransactionInstruction({ programId: memo, keys: [], data: Buffer.from('TMR:' + reference) }),
   );
-  const transaction = tx.serialize({ requireAllSignatures: false }).toString('base64');
+  // Use the same blockhash and instructions for simulation and wallet approval.
+  const unsigned = new VersionedTransaction(tx.compileMessage());
+  const simulation = await rpc.simulateTransaction(unsigned, {
+    sigVerify: false, commitment: 'confirmed', minContextSlot: context.slot,
+  });
+  if (simulation.value.err !== null)
+    throw new CheckoutError('Transfer simulation failed. Check your $TMR and SOL balances, then request a fresh quote.');
+  const transaction = Buffer.from(unsigned.serialize()).toString('base64');
   await postgres
     .prepare(
       `INSERT INTO token_monitor.tmr_orders
@@ -124,6 +132,8 @@ export async function checkout(
   return {
     reference,
     transaction,
+    simulated: true,
+    recipient: config.recipient,
     ...quote,
     expires: Date.now() + 45000,
     ...block,

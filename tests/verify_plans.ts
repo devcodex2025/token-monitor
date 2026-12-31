@@ -50,6 +50,17 @@ assert.equal(standardCredit([...terms], 380 * day, 400 * day), 0);
 assert.equal(concurrentPremiumExpiry([], 30 * day, 'monthly', 350), 51.25 * day);
 assert.equal(await quotePlan('premium', mock, 'monthly', 350), 8500000000n);
 await assert.rejects(quotePlan('premium', mock, 'monthly', 1200), /paused/);
+for (const invalid of [
+  { priceImpactPct: '-1', outUsdValue: 0 }, { priceImpactPct: '' }, { priceImpactPct: false },
+  { outUsdValue: 0 }, { otherAmountThreshold: '1' }, { routePlan: 'unknown' },
+  { outAmount: '18446744073709551616', otherAmountThreshold: '18446744073709551616' },
+]) {
+  for (const input of [TMR, USDC]) {
+    await assert.rejects(quotePlan('standard', async (i, o, a) => ({
+      ...(await mock(i, o, a)), ...(i === input ? invalid : {}),
+    })), /paused/);
+  }
+}
 process.env.TMR_RECIPIENT = Keypair.generate().publicKey.toBase58();
 await assert.rejects(checkout('test', 'standard', 'unused', 7, 'annual'), /price changed/);
 await assert.rejects(
