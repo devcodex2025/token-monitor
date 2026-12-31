@@ -29,7 +29,7 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
     if (captures) await mkdir(captures, { recursive: true });
     for (const width of [390, 1365]) {
       for (const theme of ['standard', 'orange']) {
-        for (const profile of ['guest', 'free', 'standard', 'premium']) {
+        for (const profile of ['guest', 'free', 'standard', 'premium', 'legacy']) {
           const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
           try {
             const page = await context.newPage();
@@ -69,6 +69,7 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
             const cellValues = label => cellRow(label).locator('.tm-cell-value').allTextContents();
             const checkPrices = async (values) => {
               const prices = values.map(value => value + ' USDC');
+              if (profile === 'standard') prices[2] = (values[2] - 3.5).toFixed(2) + ' USDC';
               assert.deepEqual(await cellValues('Price'), prices);
               for (const [index, card] of [free, standard, premium].entries()) {
                 const price = card.locator('.tm-price');
@@ -79,7 +80,12 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
               assert.ok(overflow <= 1, 'Page overflow: ' + overflow);
             };
 
-            await standard.getByText('Recommended', { exact: true }).waitFor();
+            if (profile === 'guest' || profile === 'free') await standard.getByText('Recommended', { exact: true }).waitFor();
+            await main.getByText(/Keep your demo holdings/).waitFor();
+            for (const [card, count] of [[free, '10'], [standard, '50'], [premium, '200']]) {
+              assert.deepEqual(await card.locator('dd').allTextContents(), Array(3).fill(count));
+              assert.equal(await card.getByRole('listitem').count(), 3);
+            }
             await free.getByRole('link', { name: /Open watchlist/ }).waitFor();
             assert.equal(await free.getByRole('button').count(), 0);
             assert.equal(await free.getByText(/Save |Annual savings/).count(), 0);
@@ -89,15 +95,30 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
               await page.getByRole('dialog').waitFor();
               await page.getByRole('dialog').getByRole('button', { name: 'Close sign in' }).click();
             } else if (profile === 'free') {
+              await standard.getByRole('button', { name: 'Upgrade to Standard' }).click();
               await standard.getByRole('button', { name: 'Connect wallet' }).click();
               await page.getByRole('button', { name: /Phantom/ }).click();
               await standard.getByRole('button', { name: 'Get $TMR quote' }).waitFor();
+            } else if (profile === 'premium') {
+              await main.getByText(/granted by an administrator/).waitFor();
+              assert.equal(await premium.getByRole('button').count(), 0);
+              assert.equal(await standard.getByRole('button').count(), 0);
             } else {
-              const current = (profile === 'standard' ? standard : premium).getByRole('button', { name: 'Current plan' });
-              await current.waitFor();
-              assert.equal(await current.isDisabled(), true);
-              assert.equal(await (profile === 'standard' ? premium : standard).getByRole('button').isDisabled(), true);
-              await main.getByText(profile === 'standard' ? /Active through/ : /granted by an administrator/).waitFor();
+              const current = profile === 'standard' ? standard : premium;
+              await main.getByText(/Active through/).waitFor();
+              await current.getByText('Current plan', { exact: true }).waitFor();
+              if (captures) await page.screenshot({ path: resolve(captures, 'plans-' + profile + '-' + width + '-' + theme + '.png') });
+              await current.getByRole('button', { name: /Renew/ }).click();
+              await current.getByText(/New expiry/).waitFor();
+              if (profile === 'standard') {
+                await premium.getByRole('button', { name: 'Upgrade to Premium' }).click();
+                await premium.getByRole('button', { name: 'Connect wallet' }).click();
+                await page.getByRole('button', { name: /Phantom/ }).click();
+                await premium.getByRole('button', { name: 'Get $TMR quote' }).click();
+                await premium.getByText('8.50 USDC · 8.5 $TMR', { exact: true }).waitFor();
+                await premium.getByRole('button', { name: 'Pay 8.5 $TMR' }).waitFor();
+                if (captures) await premium.screenshot({ path: resolve(captures, 'upgrade-' + width + '-' + theme + '.png') });
+              }
             }
 
             await checkPrices([0, 7, 12]);
@@ -108,7 +129,8 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
               ['—', 'Save 14 USDC (16.67%)', 'Save 24 USDC (16.67%)']);
             for (const [card, base, saving, equivalent] of [[standard, 84, 14, '5.83'], [premium, 144, 24, '10.00']]) {
               await card.getByText('12 × 30 days · ' + base + ' USDC', { exact: true }).waitFor();
-              await card.getByText(equivalent + ' USDC / month equivalent', { exact: true }).waitFor();
+              const monthlyPrice = profile === 'standard' && card === premium ? '9.71' : equivalent;
+              await card.getByText(monthlyPrice + ' USDC / month equivalent', { exact: true }).waitFor();
               await card.getByText('Annual savings · Save ' + saving + ' USDC (16.67%)', { exact: true }).waitFor();
             }
 
@@ -144,6 +166,7 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
             }
 
             if (profile === 'free') {
+              await standard.getByRole('button', { name: 'Upgrade to Standard' }).click();
               await standard.getByRole('button', { name: 'Get $TMR quote' }).click();
               const summary = standard.getByRole('region', { name: 'Order summary' });
               await summary.getByText('Standard · 365 days', { exact: true }).waitFor();
@@ -157,6 +180,7 @@ export async function verifyPricingBrowser(origin, profiles, walletBytes) {
             assert.equal(await main.getByRole('region', { name: 'Order summary' }).count(), 0);
             assert.equal(await main.getByRole('button', { name: /Pay .*TMR/ }).count(), 0);
             if (profile === 'free') {
+              await standard.getByRole('button', { name: 'Upgrade to Standard' }).click();
               await standard.getByRole('button', { name: 'Get $TMR quote' }).click();
               await standard.getByText('7 USDC · 7 $TMR', { exact: true }).waitFor();
               assert.equal(await standard.getByText(/Annual savings/).count(), 0);

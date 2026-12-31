@@ -1,20 +1,17 @@
-import { MAX_IMPORT_ROWS } from './portfolioImportFormat';
-
 export const TMR = 'AUJgYtx8hif6tWxd79hGdwiitKMxsVRrSpz8hT4uBAGS';
 export const swapUrl = (sell = 'So11111111111111111111111111111111111111112') =>
   'https://jup.ag/swap?sell=' + sell + '&buy=' + TMR;
 export const plans = {
-  free: { name: 'Free', limit: 10, description: 'Explore market analytics and try demo trading.' },
+  free: { name: 'Free', limit: 10, description: 'Explore markets and practice trading with virtual funds.' },
   standard: {
     name: 'Standard',
     limit: 50,
-    description: 'Keep larger watchlists and test more positions.',
+    description: 'Track more assets and use Live Monitor with a shared key.',
   },
   premium: {
     name: 'Premium',
     limit: 200,
-    features: [`Percentage-based JSON import for stock and crypto demo portfolios (up to ${MAX_IMPORT_ROWS} assets per import)`],
-    description: 'Manage large demo portfolios and import assets in batches.',
+    description: 'Build larger portfolios and import allocations in batches.',
   },
 } as const;
 export type Plan = keyof typeof plans;

@@ -60,9 +60,10 @@ function PlanCell({ plan, children }: { plan: Plan; children: ReactNode }) {
   );
 }
 
-export default function PlanComparison({ period, savings }: {
+export default function PlanComparison({ period, savings, premiumDue }: {
   period: BillingPeriod;
   savings: Record<PaidPlan, string>;
+  premiumDue: string;
 }) {
   const annual = period === 'annual';
   return (
@@ -81,8 +82,10 @@ export default function PlanComparison({ period, savings }: {
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Price <small>{annual ? '365 days, paid upfront' : '30 days'}</small></th>
-              {planIds.map((plan) => <PlanCell plan={plan} key={plan}>{planPrice(plan, period)} USDC</PlanCell>)}
+              <th scope="row">Price <small>{annual ? '365 days, paid upfront' : '30 days'}</small>
+                {Number(premiumDue) < planPrice('premium', period) && <small>Premium includes your Standard credit.</small>}
+              </th>
+              {planIds.map((plan) => <PlanCell plan={plan} key={plan}>{plan === 'premium' ? premiumDue : planPrice(plan, period)} USDC</PlanCell>)}
             </tr>
             {annual && (
               <tr>
