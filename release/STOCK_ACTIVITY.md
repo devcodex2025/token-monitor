@@ -33,3 +33,17 @@
 **Виконано (VERIFIED)**. Замість постійного списку на головній з’являється по одній картці на 6 секунд з паузою 8 секунд. Перший приклад у новому браузері позначений Demo. Після першої непорожньої відповіді API браузер запам’ятовує перехід на реальну активність. Приклади не містять часу та не записуються до бази.
 
 Локальний коміт реалізації `51d158d3024ab0cb4a8e432573d5b8124ca70d4a`.
+
+## Імена й нікнейми в прикладах сповіщень
+
+**Протестовано** в Chrome та TypeScript.
+
+| Команда | Результат | Код завершення |
+| --- | --- | --- |
+| `$env:ACTIVITY_PREVIEW='scratch/activity-sample-'; node tests/verify_stock_activity_browser.mjs http://localhost:3187` | Chrome, 320 / 390 / 768 / 1440 px. Перевірено зміну імен та нікнеймів, відсутність бейджа Demo та перехід на анонімні події за змодельованою відповіддю API | 0 |
+| `node node_modules/typescript/bin/tsc --noEmit --incremental false` | Помилок немає | 0 |
+| `git diff --check -- components/CommunityActivity.tsx components/CommunityActivity.module.css tests/verify_stock_activity_browser.mjs` | Без помилок форматування | 0 |
+
+**Виконано (VERIFIED)**. Шість прикладів із вигаданими іменами й нікнеймами мають заголовок Sample activity. Для подій API збережено Community activity, час та анонімність.
+
+Локальний коміт реалізації `305c7588e98c2882e8e6226f8720ebacfab089d7`.
