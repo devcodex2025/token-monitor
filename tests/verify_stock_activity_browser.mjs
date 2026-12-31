@@ -28,7 +28,7 @@ try {
     await page.clock.fastForward(1700);
   }
   const toast = page.locator('[data-leaving][data-action]');
-  const demo = toast.getByText('Demo', {exact: true});
+  const sample = toast.getByText('Sample activity', {exact: true});
   async function preview(name) {
     if (!process.env.ACTIVITY_PREVIEW) return;
     await toast.screenshot({
@@ -45,7 +45,9 @@ try {
     await toast.waitFor({state: 'detached'});
   }
   await home();
-  await demo.waitFor();
+  await sample.waitFor();
+  assert.equal(await toast.getByText('Demo', {exact: true}).count(), 0);
+  assert.match(await toast.innerText(), /Mira K\.\s+@mira_loop/);
   assert.equal(await toast.evaluate(el => getComputedStyle(el).animationName), 'none');
   assert.equal(await toast.locator('time').count(), 0);
   assert.equal(await toast.count(), 1);
@@ -62,7 +64,8 @@ try {
   await disappear();
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await page.clock.fastForward(8000);
-  await demo.waitFor();
+  await sample.waitFor();
+  assert.match(await toast.innerText(), /Leo B\.\s+@leoatlas/);
   assert.notEqual(await toast.innerText(), first);
   await disappear(true);
   await page.emulateMedia({reducedMotion: 'reduce'});
@@ -73,12 +76,14 @@ try {
   await page.clock.fastForward(41000);
   await polled;
   await page.waitForFunction(() => !!localStorage.getItem('tm-stock-activity-live'), null, {polling: 50});
-  if (await demo.count()) {
+  if (await sample.count()) {
     await disappear();
     await page.clock.fastForward(8000);
   }
   await toast.getByText('Portfolio buy on Solana').waitFor();
-  assert.equal(await demo.count(), 0);
+  assert.equal(await sample.count(), 0);
+  assert.doesNotMatch(await toast.innerText(), /@|Demo/);
+  assert.match(await toast.innerText(), /Community activity/);
   assert.equal(await toast.locator('time').count(), 1);
   assert.equal(await toast.locator('b').count(), 3);
   assert.equal(await toast.getByText('+1').count(), 1);

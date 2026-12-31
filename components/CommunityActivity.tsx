@@ -13,14 +13,14 @@ const actions = {
 };
 
 // Examples never enter the API or carry invented transaction times.
-type Example = Pick<StockActivity, 'action' | 'symbols'>;
+type Example = Pick<StockActivity, 'action' | 'symbols'> & { name: string; handle: string };
 const examples: Example[] = [
-  { action: 'buy', symbols: ['NVDA', 'AAPL', 'MSFT'] },
-  { action: 'watch', symbols: ['TSLA', 'AMD'] },
-  { action: 'checkout', symbols: ['GOOGL', 'AMZN', 'META'] },
-  { action: 'buy', symbols: ['NFLX', 'DIS'] },
-  { action: 'sell', symbols: ['TSLA'] },
-  { action: 'watch', symbols: ['AVGO', 'NVDA', 'INTC'] },
+  { name: 'Mira K.', handle: 'mira_loop', action: 'buy', symbols: ['NVDA', 'AAPL', 'MSFT'] },
+  { name: 'Leo B.', handle: 'leoatlas', action: 'watch', symbols: ['TSLA', 'AMD'] },
+  { name: 'Anya S.', handle: 'anya_orbit', action: 'checkout', symbols: ['GOOGL', 'AMZN', 'META'] },
+  { name: 'Max R.', handle: 'max_river', action: 'buy', symbols: ['NFLX', 'DIS'] },
+  { name: 'Zoe L.', handle: 'zoefern', action: 'sell', symbols: ['TSLA'] },
+  { name: 'Kai T.', handle: 'kai_north', action: 'watch', symbols: ['AVGO', 'NVDA', 'INTC'] },
 ];
 
 const liveKey = 'tm-stock-activity-live';
@@ -129,12 +129,17 @@ export default function CommunityActivity() {
   return <div className={styles.toast} ref={toast} data-action={item.action} data-leaving={leaving}>
     <span className={styles.icon}><Icon size={20} strokeWidth={1.8} aria-hidden /></span>
     <div role="status" aria-atomic="true" className={styles.content}>
-      <div className={styles.meta}>
-        Community activity
-        {'minute' in item
-          ? <time dateTime={new Date(item.minute).toISOString()}>{elapsed(item.minute)}</time>
-          : <span>Demo</span>}
-      </div>
+      {'minute' in item ? (
+        <div className={styles.meta}>
+          Community activity
+          <time dateTime={new Date(item.minute).toISOString()}>{elapsed(item.minute)}</time>
+        </div>
+      ) : (
+        <>
+          <div className={styles.meta}>Sample activity</div>
+          <div className={styles.person}>{item.name} <span>@{item.handle}</span></div>
+        </>
+      )}
       <strong>{label}</strong>
       <div className={styles.symbols}>
         {item.symbols.slice(0, 3).map(symbol => <b key={symbol}>{symbol}</b>)}
